@@ -93,7 +93,7 @@ Browser ──► nginx (frontend :8080→4200) ──/api, /health──► Nes
 - **PR title** (`pr-title.yml`): exige títulos en formato Conventional Commits.
 - **Dependabot**: npm, GitHub Actions y Docker, cada semana.
 
-La rama `master` está protegida: se cambia solo por PR, con los checks de CI en verde y revisión aprobada.
+La rama `master` se protege con [`.github/branch-protection.json`](.github/branch-protection.json): PR obligatorio, 1 aprobación de CODEOWNERS, los 5 checks de CI en verde, historial lineal, conversaciones resueltas, sin force-push ni borrado y reglas aplicadas también a admins. Para aplicarla: `./scripts/protect-master.sh`. En repos privados hace falta GitHub Pro o Team.
 
 ## Agentes de AI
 
