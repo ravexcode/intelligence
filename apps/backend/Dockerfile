@@ -2,7 +2,7 @@
 # Build context: repository root (see docker-compose.yml).
 # Targets: `migrate` (one-shot `prisma migrate deploy`) and `runner` (the API).
 
-FROM node:24-alpine AS base
+FROM node:26-alpine AS base
 ENV CI=true PNPM_HOME=/pnpm PATH=/pnpm:$PATH
 RUN npm install -g pnpm@12.15.0 && apk add --no-cache libc6-compat
 WORKDIR /repo
@@ -28,7 +28,7 @@ FROM build AS migrate
 WORKDIR /repo/packages/database
 CMD ["pnpm", "migrate:deploy"]
 
-FROM node:24-alpine AS runner
+FROM node:26-alpine AS runner
 ENV NODE_ENV=production PORT=3000
 WORKDIR /app
 RUN apk add --no-cache libc6-compat tini \
