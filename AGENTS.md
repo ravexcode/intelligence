@@ -13,13 +13,14 @@ puerta de merge con revisión humana). Contexto de producto y fechas: [`docs/ROA
 
 ## Stack fijado (no cambiar sin ADR)
 
-| Capa          | Tecnología                                                       | Carpeta              |
-| ------------- | ---------------------------------------------------------------- | -------------------- |
-| Back          | NestJS 12 + Fastify 5 (ESM), Zod, Prisma 7                       | `apps/backend`       |
-| Front         | Angular 22 (zoneless, signals, standalone)                       | `apps/frontend`      |
-| Base de datos | PostgreSQL de Supabase (local en Docker, Cloud en prod) + Prisma | `packages/database`  |
-| Infra local   | Docker Compose: `db` + `migrate` + `backend` + `frontend`        | `docker-compose.yml` |
-| Monorepo      | pnpm 12 workspaces, Node 24                                      | raíz                 |
+| Capa          | Tecnología                                                                                  | Carpeta              |
+| ------------- | ------------------------------------------------------------------------------------------- | -------------------- |
+| Back          | NestJS 12 + Fastify 5 (ESM), Zod, Prisma 7                                                  | `apps/backend`       |
+| Front         | Angular 22 (zoneless, signals, standalone)                                                  | `apps/frontend`      |
+| Base de datos | PostgreSQL 17 agnóstico (local Docker; prod Supabase o Neon) + Prisma, RLS por organización | `packages/database`  |
+| Cifrado       | Envelope AES-256-GCM por campo, índice ciego HMAC (`@intelligence/crypto`)                  | `packages/crypto`    |
+| Infra local   | Docker Compose: `db` + `migrate` + `backend` + `frontend`                                   | `docker-compose.yml` |
+| Monorepo      | pnpm 12 workspaces, Node 24                                                                 | raíz                 |
 
 Agentes: **Claude Code** es el único que escribe código. **Codex** revisa PRs y bloquea ante hallazgos críticos.
 
@@ -32,18 +33,23 @@ Agentes: **Claude Code** es el único que escribe código. **Codex** revisa PRs 
 ├── .github/                  # CI, dependabot, CODEOWNERS, plantilla de PR
 ├── docker-compose.yml        # stack local completo
 ├── apps/backend/             # API (Module → Service → Controller) — tiene su AGENTS.md
-├── apps/frontend/            # UI Angular — tiene su AGENTS.md
-└── packages/database/        # Prisma schema, migraciones, RLS, storage — tiene su AGENTS.md
+├── apps/frontend/            # UI Angular (se rehará sobre el diseño de Figma) — tiene su AGENTS.md
+├── packages/database/        # Prisma schema, migraciones + down.sql, RLS por organización, seed — tiene su AGENTS.md
+├── packages/crypto/          # cifrado por campo, índice ciego, UUIDv7 (lo usan database y backend)
+├── brand/                    # (pendiente) tokens y logo oficiales
+└── scripts/                  # setup-local (secretos locales aleatorios), protect-master
 ```
 
 ## Comandos de raíz
 
 ```bash
 pnpm install                 # dependencias de todo el workspace
-pnpm db:generate             # compila @intelligence/database (cliente Prisma); necesario antes de typecheck/dev
+pnpm setup:local             # genera .env locales con secretos aleatorios (los ejemplos van vacíos)
+pnpm db:generate             # compila @intelligence/crypto + @intelligence/database; necesario antes de typecheck/dev
 pnpm docker:up               # stack completo → http://localhost:4200 (API :3000, DB :54322)
 pnpm docker:db               # solo la DB, para desarrollo con hot reload
-pnpm db:deploy               # migraciones + storage.sql contra DIRECT_URL
+pnpm db:deploy               # migraciones contra DIRECT_URL
+pnpm db:test-rollback        # aplica → revierte todo → verifica → re-aplica (CI)
 pnpm dev                     # backend (:3000) + frontend (:4200, proxy /api)
 pnpm lint && pnpm typecheck && pnpm test && pnpm build   # = lo que corre CI
 pnpm docker:reset            # borra el volumen de la DB local
@@ -52,10 +58,12 @@ pnpm docker:reset            # borra el volumen de la DB local
 ## Reglas de la raíz
 
 1. **Cambios transversales** (contratos API ↔ front, schema ↔ servicios) se hacen en este orden:
-   `packages/database` → `apps/backend` → `apps/frontend`. Un PR por cambio lógico.
+   `packages/crypto` → `packages/database` → `apps/backend` → `apps/frontend`. Un PR por cambio lógico.
+   Prioridad actual: **backend primero**; el front se rehace después sobre el diseño de Figma.
 2. El contrato API vive en el backend (`*.schemas.ts`); el front lo refleja en `src/app/services/**/models.ts`.
    Si cambia uno, cambia el otro en el mismo PR.
-3. Nunca commitear `.env`. Solo `*.env.example`. Secretos en GitHub Secrets / plataforma.
+3. Nunca commitear `.env`. Los `*.env.example` van **sin valores secretos**. Secretos en GitHub Secrets / plataforma.
+   Ningún dato real en local, seeds ni tests: solo datos ficticios.
 4. `master` está protegida: todo entra por PR con CI verde y revisión humana. Sin `--force`, sin `--no-verify`.
 5. Commits: Conventional Commits (`feat(backend): ...`, `fix(frontend): ...`, `chore(db): ...`).
 6. Antes de dar algo por terminado: `pnpm lint && pnpm typecheck && pnpm test && pnpm build`.

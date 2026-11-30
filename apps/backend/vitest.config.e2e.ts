@@ -1,19 +1,19 @@
 import { defineConfig } from 'vitest/config';
 
+/**
+ * API e2e against a REAL PostgreSQL with migrations applied (RLS included).
+ * Local: `pnpm docker:db && pnpm db:deploy` at the repo root (uses apps/backend/.env).
+ * CI: the `database` job provides the database and generated secrets.
+ */
 export default defineConfig({
   resolve: { tsconfigPaths: true },
   test: {
     globals: true,
     root: './',
-    include: ['**/*.e2e-spec.ts'],
-    // ConfigModule.forRoot() validates process.env when app.module is imported,
-    // so test variables must exist before any test file loads.
-    env: {
-      NODE_ENV: 'test',
-      DATABASE_URL: 'postgresql://unused:unused@127.0.0.1:1/unused',
-      SUPABASE_JWT_SECRET: 'test-secret-test-secret-test-secret-123',
-      SUPABASE_URL: '',
-      SWAGGER_ENABLED: 'false',
-    },
+    include: ['test/**/*.e2e-spec.ts'],
+    setupFiles: ['./test/setup-env.ts'],
+    fileParallelism: false,
+    testTimeout: 20_000,
+    hookTimeout: 30_000,
   },
 });

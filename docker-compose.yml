@@ -1,21 +1,25 @@
-# Local stack: Supabase Postgres + NestJS API + Angular (nginx).
+# Local stack: PostgreSQL 17 + migrations/seed + NestJS API + Angular (nginx).
+#   pnpm setup:local    -> generate local secrets (.env files) — required once
 #   pnpm docker:up      -> build & start everything (http://localhost:4200)
 #   pnpm docker:db      -> only the database (for `pnpm dev`)
 #   pnpm docker:reset   -> stop and DELETE the local database volume
+# Plain PostgreSQL on purpose: the same schema runs on Supabase or Neon in production.
 name: intelligence
 
-x-db-url: &db-url postgresql://postgres:${POSTGRES_PASSWORD:-postgres}@db:5432/postgres
+x-db-url: &db-url postgresql://postgres:${POSTGRES_PASSWORD:?run pnpm setup:local}@db:5432/postgres
+x-crypto: &crypto
+  ENCRYPTION_KEKS: ${ENCRYPTION_KEKS:?run pnpm setup:local}
+  ENCRYPTION_ACTIVE_KEK_ID: ${ENCRYPTION_ACTIVE_KEK_ID:-kek-v1}
+  BLIND_INDEX_KEY: ${BLIND_INDEX_KEY:?run pnpm setup:local}
 
 services:
   db:
-    image: supabase/postgres:17.12.0.005
+    image: postgres:17-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-      JWT_SECRET: ${SUPABASE_JWT_SECRET:-super-secret-jwt-token-with-at-least-32-characters-long}
-      JWT_EXP: 3600
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run pnpm setup:local}
     ports:
-      - '${DB_PORT:-54322}:5432'
+      - '127.0.0.1:${DB_PORT:-54322}:5432'
     volumes:
       - db-data:/var/lib/postgresql/data
     healthcheck:
@@ -24,12 +28,15 @@ services:
       timeout: 5s
       retries: 20
 
+  # One-shot: migrations + fictitious seed, then exits.
   migrate:
     build:
       context: .
       dockerfile: apps/backend/Dockerfile
       target: migrate
+    command: ['sh', '-c', 'pnpm migrate:deploy && pnpm seed']
     environment:
+      <<: *crypto
       DIRECT_URL: *db-url
       DATABASE_URL: *db-url
     depends_on:
@@ -44,17 +51,25 @@ services:
       target: runner
     restart: unless-stopped
     environment:
-      NODE_ENV: production
+      <<: *crypto
+      # Production build, local mode: plain HTTP on localhost and (optionally) the fictitious dev login,
+      # both of which the API refuses when NODE_ENV=production.
+      NODE_ENV: development
       PORT: 3000
       DATABASE_URL: *db-url
-      SUPABASE_JWT_SECRET: ${SUPABASE_JWT_SECRET:-super-secret-jwt-token-with-at-least-32-characters-long}
-      SUPABASE_URL: ${SUPABASE_URL:-}
-      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:4200}
-      THROTTLE_LIMIT: ${THROTTLE_LIMIT:-100}
+      APP_URL: http://localhost:${FRONTEND_PORT:-4200}
+      CORS_ORIGINS: http://localhost:${FRONTEND_PORT:-4200}
+      COOKIE_SECURE: 'false'
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?run pnpm setup:local}
+      COOKIE_SECRET: ${COOKIE_SECRET:?run pnpm setup:local}
+      AUTH_DEV_LOGIN: ${AUTH_DEV_LOGIN:-false}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+      GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:-}
       TRUST_PROXY: 'true'
-      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-true}
+      SWAGGER_ENABLED: 'true'
     ports:
-      - '${BACKEND_PORT:-3000}:3000'
+      - '127.0.0.1:${BACKEND_PORT:-3000}:3000'
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -77,12 +92,8 @@ services:
     restart: unless-stopped
     environment:
       API_UPSTREAM: http://backend:3000
-      SUPABASE_URL: ${SUPABASE_URL:-}
-      SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY:-}
-      # Local only: lets you paste a token from `pnpm --filter backend token:dev`.
-      DEV_AUTH: ${DEV_AUTH:-true}
     ports:
-      - '${FRONTEND_PORT:-4200}:8080'
+      - '127.0.0.1:${FRONTEND_PORT:-4200}:8080'
     depends_on:
       backend:
         condition: service_healthy

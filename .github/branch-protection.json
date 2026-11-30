@@ -3,7 +3,7 @@
     "strict": true,
     "contexts": [
       "Lint · Typecheck · Test · Build",
-      "Migrations · Drift · RLS",
+      "Migrations · Rollback · RLS · API e2e",
       "Docker images",
       "Dependency audit",
       "Conventional Commits title"

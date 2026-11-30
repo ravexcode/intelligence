@@ -1,92 +1,89 @@
 # AGENTS.md — Base de datos (`packages/database`)
 
-> Aplica solo a tareas dentro de `packages/database/`. Paquete `@intelligence/database`: schema, migraciones,
-> RLS, storage y el cliente Prisma que consume `apps/backend`.
+> Aplica solo a tareas dentro de `packages/database/`. Paquete `@intelligence/database`: schema, migraciones
+> (con rollback), RLS por organización, seed ficticio y el cliente Prisma que consume `apps/backend`.
+> Reglas de producto y seguridad: [`docs/database.md`](../../docs/database.md).
 
 ## Stack
 
-- **PostgreSQL de Supabase**: local con `supabase/postgres:17` en Docker (puerto **54322**), Cloud en producción.
-- **Prisma 7** (`prisma-client` generator, ESM, driver adapter `@prisma/adapter-pg`). Config en `prisma.config.ts`.
-- Cliente generado en `src/generated/prisma` (ignorado por git; se crea con `pnpm generate` / `pnpm build`).
+- **PostgreSQL 17 agnóstico**: local `postgres:17-alpine` en Docker (puerto **54322**). Producción: **Supabase o
+  Neon (decisión pendiente)**. Nada en el schema depende del proveedor (ni `auth.*`, ni `storage.*`, ni roles de Supabase).
+- **Prisma 7** (`prisma-client`, ESM, adapter `@prisma/adapter-pg`). Config en `prisma.config.ts`.
+- Cliente generado en `src/generated/prisma` (ignorado por git; `pnpm build`). Cifrado: `@intelligence/crypto`.
 
 ## Conexiones
 
-| Variable       | Uso                         | Local                                                     | Supabase Cloud                                                      |
-| -------------- | --------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------- |
-| `DATABASE_URL` | Runtime de la API           | `postgresql://postgres:postgres@localhost:54322/postgres` | Transaction pooler **:6543** + `?pgbouncer=true&connection_limit=1` |
-| `DIRECT_URL`   | CLI (migrate, studio, seed) | igual que arriba                                          | Session pooler **:5432** o conexión directa                         |
+| Variable       | Uso                         | Local (`pnpm setup:local`)                           | Supabase                                 | Neon               |
+| -------------- | --------------------------- | ---------------------------------------------------- | ---------------------------------------- | ------------------ |
+| `DATABASE_URL` | Runtime de la API           | `postgresql://postgres:<generada>@localhost:54322/…` | Transaction pooler `:6543` + `pgbouncer` | Endpoint `-pooler` |
+| `DIRECT_URL`   | CLI (migrate, seed, studio) | igual                                                | Session pooler `:5432` / directa         | Endpoint directo   |
 
-Copia `.env.example` → `.env`. Nunca uses el pooler de transacciones (6543) para migraciones.
+Los `.env.example` van **vacíos**: los secretos locales los genera `pnpm setup:local` en la raíz.
 
 ## Comandos
 
 ```bash
-pnpm generate          # genera el cliente
-pnpm build             # generate + tsc → dist/
-pnpm migrate:dev --name <cambio>   # crea y aplica migración (local)
-pnpm migrate:deploy    # aplica migraciones + prisma/sql/storage.sql (CI/Docker/Cloud)
-pnpm storage           # re-aplica buckets y políticas de storage (idempotente)
-pnpm seed              # datos locales (se niega en production)
-pnpm studio
-pnpm lint              # prisma validate + format --check
+pnpm build                     # prisma generate + tsc → dist/
+pnpm migrate:dev --create-only --name <cambio>   # crea migración (añade SQL a mano si hace falta)
+pnpm migrate:deploy            # aplica migraciones
+pnpm migrate:down [n]          # ejecuta down.sql de las últimas n migraciones aplicadas
+pnpm migrate:test-rollback     # deploy → rollback TOTAL → verifica schema vacío → deploy (lo corre CI)
+pnpm seed                      # datos FICTICIOS, emails cifrados (se niega en production)
+pnpm lint                      # validate + format --check + "toda migración tiene down.sql"
 ```
 
-Desde la raíz: `pnpm db:migrate`, `pnpm db:deploy`, `pnpm db:seed`, `pnpm db:storage`.
+Desde la raíz: `pnpm db:deploy`, `pnpm db:down`, `pnpm db:test-rollback`, `pnpm db:seed`.
 
-## Estructura de datos (convenciones)
+## Modelo (Q1)
 
-- Tablas y columnas en `snake_case` (`@@map` / `@map`), modelos Prisma en `PascalCase`, campos en `camelCase`.
-- PK `uuid` (`@default(uuid(7))`, ordenable por tiempo). Timestamps `timestamptz(3)` `created_at`/`updated_at`.
-- `profiles.id` = `auth.users.id` (el `sub` del JWT). Toda tabla de usuario lleva `owner_id uuid` (o FK a una que lo tenga).
-- Índice compuesto para cada patrón de lectura (`@@index([ownerId, createdAt(sort: Desc)])`). FKs con `onDelete` explícito.
-- Strings con límite (`@db.VarChar(n)`) coherente con los `max()` de Zod en el backend.
-- Datos sensibles: el roadmap exige cifrado por campo; no guardes secretos/tokens de terceros en claro.
+`encryption_keys` · `users` · `auth_sessions` · `organizations` · `organization_members` · `projects` · `repos` ·
+`issues` · `audit_logs`. Q2+: `workflows`, `workflow_runs`, `reviews`, `review_decisions`, `mcp_tokens`, `connected_services`.
 
-## RLS (obligatorio)
+- `snake_case` en DB (`@@map`/`@map`), PK **UUIDv7** (`@default(uuid(7))`), `timestamptz(3)`.
+- **Todo dato de negocio lleva `organization_id`** (tenant). Índices compuestos que empiezan por `organization_id`.
+- Strings con `@db.VarChar(n)` coherentes con los `max()` de Zod del backend. FKs con `onDelete` explícito.
+- `audit_logs` sin FKs a propósito (sobrevive a borrados) y **append-only** (trigger bloquea UPDATE/DELETE/TRUNCATE).
 
-- **Toda tabla en `public` debe tener RLS habilitado en la misma migración que la crea.** Sin política = sin acceso.
-- Políticas por operación (`select/insert/update/delete`), `TO authenticated`, usando `(SELECT auth.uid())`
-  (el `SELECT` evita reevaluar por fila). `REVOKE ALL ... FROM anon` salvo que sea público a propósito.
-- La API conecta como owner (bypass de RLS) y autoriza en services; RLS protege el acceso directo vía
-  Supabase (PostgREST/Realtime/Storage). Ambas capas deben coincidir.
-- Prisma no genera RLS: crea la migración con `pnpm migrate:dev --create-only --name <x>`, añade el SQL
-  y luego aplícala. Ejemplo completo: `prisma/migrations/20261130000100_rls_storage/migration.sql`.
-- Los shims de compatibilidad (roles, `auth.uid()`) solo se crean si faltan (shadow DB / CI); no los modifiques.
-- Verificación manual:
+## Cifrado por campo
+
+- Envelope **AES-256-GCM**, una DEK por valor, envuelta con la KEK activa (`ENCRYPTION_KEKS`, fuera de la base).
+  Columnas `*_encrypted bytea` + `*_key_id` (FK a `encryption_keys`) por registro. Contexto AAD = `tabla.campo:<id>`.
+- Búsqueda exacta con **índice ciego** HMAC-SHA256 (`*_blind_index bytea UNIQUE`, `BLIND_INDEX_KEY` separada).
+- Rotación: nueva KEK `kek-v2` → activa; las viejas quedan `decrypt_only`; `rewrap` re-envuelve sin tocar datos.
+  Nunca se reemplaza una key en sitio.
+
+## RLS por organización (obligatorio)
+
+- Migración `20261201000100_tenant_security`. **Todas** las tablas tienen RLS (CI falla si una no).
+- La API se conecta como owner y, por transacción, hace `SET LOCAL ROLE intelligence_app` +
+  `set_config('app.user_id', <uuid>, true)` (`withTenant()` en `src/index.ts`). Ese rol no es owner → RLS aplica
+  aunque una query olvide filtrar por `organization_id`. Funciona con poolers en modo transacción.
+- Helpers en schema `app`: `current_user_id()`, `member_role(org)`, `has_role(org, ...)`, `shares_org(user)`
+  (SECURITY DEFINER, `search_path` fijo). `intelligence_app` **no** tiene acceso a `auth_sessions` ni `encryption_keys`.
+- Matriz: miembros leen; `owner`/`developer` escriben; `reviewer` cambia estado de issues; solo `owner` borra y
+  administra miembros. Debe coincidir con `apps/backend/src/common/access/org-access.ts`.
+- Prueba manual:
   ```sql
-  begin; set local role authenticated;
-  select set_config('request.jwt.claim.sub', '<uuid>', true);
-  select * from public.projects;  -- solo filas de <uuid>
+  begin; set local role intelligence_app;
+  select set_config('app.user_id', '<uuid>', true);
+  select count(*) from projects;   -- solo proyectos de sus organizaciones
   rollback;
   ```
 
-## Storage (buckets)
-
-- Definidos en `prisma/sql/storage.sql` (idempotente). El schema `storage` lo crea Supabase Storage, así que en la
-  DB Docker "pelada" el script no hace nada (NOTICE); en Cloud o con `supabase start` crea buckets y políticas.
-- Buckets **privados** por defecto, con `file_size_limit` y `allowed_mime_types`. Ruta de objetos `<auth.uid()>/<archivo>`.
-- Políticas sobre `storage.objects` filtrando `bucket_id` y `(storage.foldername(name))[1] = auth.uid()::text`.
-- Archivos públicos solo con bucket público dedicado y decisión explícita.
-
-## OAuth (Supabase Auth)
-
-- Proveedores (GitHub, Google…) se configuran en Supabase Dashboard → Authentication → Providers
-  (local: `supabase/config.toml` si se usa la CLI). Redirect URLs: `http://localhost:4200/**` y el dominio de prod.
-- El front inicia el flujo con `supabase.auth.signInWithOAuth`; la API solo verifica el JWT resultante.
-- Tokens de proveedor (p. ej. GitHub para leer repos) nunca en texto plano en tablas públicas.
-
 ## Reglas
 
-- Nunca editar una migración ya aplicada/mergeada: crear una nueva.
-- Migraciones destructivas (drop/rename) en dos pasos (expand → migrate → contract) y anotadas en el PR.
-- Tras cambiar el schema: `pnpm build` aquí y `pnpm typecheck` en `apps/backend`.
+- **Una migración sin `down.sql` probado no se aplica**: cada carpeta lleva `migration.sql` + `down.sql`
+  (`pnpm lint` lo verifica; CI corre `migrate:test-rollback`).
+- Nunca editar una migración ya mergeada: crear una nueva. Destructivas en dos pasos (expand → migrate → contract).
+- Nada de secretos ni datos reales en migraciones, seeds o tests. Solo datos ficticios.
+- Tras cambiar el schema: `pnpm build` aquí, `pnpm typecheck` y `pnpm test:e2e` en `apps/backend`.
 
 ## Skills (`.agents/skills`, enlazadas en `.claude/skills`)
 
-| Skill                                                 | Úsala para                                                     |
-| ----------------------------------------------------- | -------------------------------------------------------------- |
-| `supabase`                                            | Auth (OAuth), Storage (buckets), RLS, CLI, Cloud vs local      |
-| `supabase-postgres-best-practices`                    | Índices, RLS performante, tipos, seguridad de Postgres         |
-| `prisma-orm-setup`, `prisma-cli`, `prisma-client-api` | Prisma 7: config/conexión, migraciones, queries                |
-| `database-schema-designer`                            | Diseño/normalización de tablas e índices                       |
-| `oauth`                                               | Flujos OAuth 2.0/2.1 + OIDC, PKCE, validación de JWT (Fastify) |
+| Skill                                                 | Úsala para                                             |
+| ----------------------------------------------------- | ------------------------------------------------------ |
+| `supabase-postgres-best-practices`                    | Índices, RLS performante, tipos, seguridad de Postgres |
+| `supabase`                                            | Solo si se elige Supabase para producción              |
+| `prisma-orm-setup`, `prisma-cli`, `prisma-client-api` | Prisma 7: config/conexión, migraciones, queries        |
+| `database-schema-designer`                            | Diseño/normalización de tablas e índices               |
+| `oauth`                                               | Flujos OAuth 2.0/2.1 + PKCE                            |

@@ -1,9 +1,7 @@
-/** Identity extracted from a verified Supabase access token. */
+/** Identity extracted from a verified access token. */
 export interface AuthUser {
-  /** `sub` claim = `auth.users.id` = `profiles.id`. */
+  /** `users.id` (the JWT `sub`). */
   id: string;
-  email?: string;
-  role: string;
 }
 
 declare module 'fastify' {

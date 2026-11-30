@@ -37,14 +37,12 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
-      - name: Backend e2e (no database)
-        run: pnpm --filter backend test:e2e
       - run: pnpm build
 
   database:
-    name: Migrations · Drift · RLS
+    name: Migrations · Rollback · RLS · API e2e
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:17-alpine
@@ -57,6 +55,7 @@ jobs:
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
       DIRECT_URL: postgresql://postgres:postgres@localhost:5432/postgres
+      ENCRYPTION_ACTIVE_KEK_ID: kek-v1
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -64,21 +63,32 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
-      - run: pnpm install --frozen-lockfile --filter @intelligence/database...
-      - name: Build database package (Prisma client + types)
+      - run: pnpm install --frozen-lockfile
+      # Throwaway keys generated per run: no secret lives in the repo or in GitHub for tests.
+      - name: Generate ephemeral test keys
+        run: |
+          {
+            echo "ENCRYPTION_KEKS=kek-v1:$(openssl rand -base64 32)"
+            echo "BLIND_INDEX_KEY=$(openssl rand -base64 32)"
+            echo "JWT_ACCESS_SECRET=$(openssl rand -base64 48)"
+            echo "COOKIE_SECRET=$(openssl rand -base64 48)"
+          } >> "$GITHUB_ENV"
+      - name: Build workspace packages (crypto + Prisma client)
         run: pnpm db:generate
-      - name: Apply migrations + storage script
-        run: pnpm db:deploy
+      - name: Every migration has a down.sql; deploy -> full rollback -> clean schema -> deploy
+        run: pnpm db:test-rollback
       - name: Schema drift (schema.prisma vs migrations)
         working-directory: packages/database
         run: pnpm exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
-      - name: Every public table has RLS enabled
+      - name: Every table has RLS enabled
         run: |
           missing=$(psql "$DIRECT_URL" -Atc "select string_agg(tablename, ', ') from pg_tables where schemaname = 'public' and not rowsecurity")
           if [ -n "$missing" ]; then echo "::error::Tables without RLS: $missing"; exit 1; fi
           echo "RLS enabled on every public table"
-      - name: Seed runs
+      - name: Seed runs (fictitious data, encrypted)
         run: pnpm db:seed
+      - name: API e2e — permission matrix, org isolation, sessions, audit
+        run: pnpm --filter backend test:e2e
 
   docker:
     name: Docker images
@@ -87,6 +97,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v4
+      - name: Throwaway compose env (random values, never used outside this job)
+        run: node scripts/setup-local.mjs
       - name: Build backend, migrate and frontend images
         run: docker compose build
 

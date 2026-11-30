@@ -13,26 +13,29 @@
   },
   "files": [
     "dist",
-    "prisma"
+    "prisma",
+    "scripts"
   ],
   "scripts": {
     "generate": "prisma generate",
     "build": "prisma generate && tsc -p tsconfig.build.json",
     "typecheck": "prisma generate && tsc -p tsconfig.json --noEmit",
-    "lint": "prisma validate && prisma format --check",
+    "lint": "prisma validate && prisma format --check && node scripts/migrations.mjs check",
     "test": "echo \"database: no unit tests (validated by backend e2e + CI migrations)\"",
     "migrate:dev": "prisma migrate dev",
-    "migrate:deploy": "prisma migrate deploy && pnpm storage",
+    "migrate:deploy": "prisma migrate deploy",
     "migrate:status": "prisma migrate status",
     "migrate:reset": "prisma migrate reset",
     "seed": "prisma db seed",
     "studio": "prisma studio",
-    "storage": "prisma db execute --file prisma/sql/storage.sql"
+    "migrate:down": "node scripts/migrations.mjs down",
+    "migrate:test-rollback": "node scripts/migrations.mjs test"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
-    "pg": "^8.16.0"
+    "pg": "^8.16.0",
+    "@intelligence/crypto": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

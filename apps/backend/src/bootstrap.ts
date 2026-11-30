@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
+import cookie from '@fastify/cookie';
 import helmet from '@fastify/helmet';
 import {
   ConsoleLogger,
@@ -33,6 +34,7 @@ export async function createApp(env: Env): Promise<NestFastifyApplication> {
     : ['log', 'warn', 'error', 'fatal', 'debug'];
 
   const app = await NestFactory.create<NestFastifyApplication>(AppModule, adapter, {
+    rawBody: true, // GitHub webhook signatures are computed over the raw bytes
     logger: new ConsoleLogger({
       json: production,
       logLevels: env.NODE_ENV === 'test' ? ['error', 'fatal'] : logLevels,
@@ -45,6 +47,9 @@ export async function createApp(env: Env): Promise<NestFastifyApplication> {
     void reply.header('X-Request-Id', request.id);
     done();
   });
+
+  // Signed cookies (OAuth state). The refresh token cookie is an opaque random value.
+  await app.register(cookie, { secret: env.COOKIE_SECRET });
 
   await app.register(helmet, {
     contentSecurityPolicy: {
@@ -62,7 +67,7 @@ export async function createApp(env: Env): Promise<NestFastifyApplication> {
     origin: parseCorsOrigins(env.CORS_ORIGINS),
     credentials: true,
     methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Authorization', 'Content-Type', 'X-Request-Id'],
+    allowedHeaders: ['Authorization', 'Content-Type', 'X-Request-Id', 'X-Intelligence-Client'],
     exposedHeaders: ['X-Request-Id', 'Retry-After'],
     maxAge: 600,
   });
@@ -75,7 +80,9 @@ export async function createApp(env: Env): Promise<NestFastifyApplication> {
   if (env.SWAGGER_ENABLED) {
     const config = new DocumentBuilder()
       .setTitle('Intelligence API')
-      .setDescription('NestJS + Fastify + Prisma (Supabase Postgres)')
+      .setDescription(
+        'Intelligence by Ravexcode — NestJS + Fastify + Prisma (PostgreSQL, RLS by organization)',
+      )
       .setVersion('1.0')
       .addBearerAuth()
       .build();

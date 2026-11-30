@@ -8,7 +8,7 @@ import type { Env } from '../../config/env.js';
 /**
  * Global rate limiting (429 + Retry-After).
  * - Authenticated callers are counted per user, anonymous ones per IP.
- * - Imported AFTER AuthModule: global guards run in module order, so `req.user` is set here.
+ * - Imported AFTER AuthCoreModule: global guards run in module order, so `req.user` is set here.
  * - Counters are in memory. With more than one instance, plug a shared storage (Redis).
  * - Tighten a route with @Throttle({ default: { limit, ttl } }); opt out with @SkipThrottle().
  */

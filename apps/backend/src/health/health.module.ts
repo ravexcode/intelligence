@@ -3,7 +3,7 @@ import { TerminusModule } from '@nestjs/terminus';
 import { DatabaseHealthIndicator, HealthController } from './health.controller.js';
 
 @Module({
-  imports: [TerminusModule.forRoot({ gracefulShutdownTimeoutMs: 2000 })],
+  imports: [TerminusModule],
   controllers: [HealthController],
   providers: [DatabaseHealthIndicator],
 })

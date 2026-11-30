@@ -5,11 +5,12 @@ puerta de merge con revisión humana en un solo lugar. Producto, alcance y fecha
 
 Este repositorio es un monorepo con la API, la web y la base de datos.
 
-| Paquete                                  | Stack                                                       | Puerto local     |
-| ---------------------------------------- | ----------------------------------------------------------- | ---------------- |
-| [`apps/backend`](apps/backend)           | NestJS 12 + Fastify 5, Zod, Prisma 7, Supabase Auth (JWT)   | `3000` (`/docs`) |
-| [`apps/frontend`](apps/frontend)         | Angular 22 (zoneless, signals), GSAP, nginx en producción   | `4200`           |
-| [`packages/database`](packages/database) | PostgreSQL de Supabase + Prisma (migraciones, RLS, storage) | `54322`          |
+| Paquete                                  | Stack                                                                   | Puerto local     |
+| ---------------------------------------- | ----------------------------------------------------------------------- | ---------------- |
+| [`apps/backend`](apps/backend)           | NestJS 12 + Fastify 5, Zod, Prisma 7, auth propio con GitHub OAuth      | `3000` (`/docs`) |
+| [`apps/frontend`](apps/frontend)         | Angular 22 — **pendiente de rehacer sobre el diseño de Figma**          | `4200`           |
+| [`packages/database`](packages/database) | PostgreSQL 17 + Prisma (migraciones con rollback, RLS por organización) | `54322`          |
+| [`packages/crypto`](packages/crypto)     | Cifrado por campo (envelope AES-256-GCM), índice ciego HMAC, UUIDv7     | —                |
 
 ## Requisitos
 
@@ -17,85 +18,76 @@ Este repositorio es un monorepo con la API, la web y la base de datos.
 - Docker con Compose v2
 - Opcional: [Engram](https://github.com/Gentleman-Programming/engram), memoria persistente para agentes (`.mcp.json`)
 
-## Inicio rápido: todo en Docker
+## Inicio rápido
 
 ```bash
-cp .env.example .env          # ajusta SUPABASE_JWT_SECRET
 pnpm install
-pnpm db:generate             # compila @intelligence/database (cliente Prisma)
-pnpm docker:up                # db → migrate → backend → frontend
+pnpm setup:local      # genera .env locales con secretos ALEATORIOS (ningún ejemplo trae secretos)
+pnpm db:generate      # compila @intelligence/crypto y @intelligence/database
+pnpm docker:up        # db → migrate (+ seed ficticio) → backend → frontend
 ```
 
-- Web: http://localhost:4200
 - API: http://localhost:3000/api/v1 · Swagger: http://localhost:3000/docs · Salud: `/health`, `/ready`
-
-Para iniciar sesión en local, genera un token de desarrollo y pégalo en `/login`:
-
-```bash
-pnpm --filter backend token:dev
-```
+- Login local (usuario ficticio, solo con `AUTH_DEV_LOGIN=true`):
+  `curl -X POST localhost:3000/api/v1/auth/dev-login -H 'Origin: http://localhost:4200' -H 'Content-Type: application/json' -d '{"username":"dev-user"}'`
+- GitHub OAuth: crea una OAuth App con callback `http://localhost:4200/api/v1/auth/github/callback` y pon
+  `GITHUB_CLIENT_ID`/`GITHUB_CLIENT_SECRET` en `.env` y `apps/backend/.env`.
 
 ## Desarrollo con hot reload
 
 ```bash
-pnpm db:generate                                 # cliente Prisma + tipos (tras cada install/cambio de schema)
-pnpm docker:db                                   # solo Postgres (Supabase) en :54322
-cp packages/database/.env.example packages/database/.env
-cp apps/backend/.env.example apps/backend/.env
-pnpm db:deploy && pnpm db:seed                   # migraciones + RLS + storage + datos demo
-pnpm dev                                         # API :3000 + web :4200 (proxy /api)
+pnpm docker:db                  # solo Postgres en :54322
+pnpm db:deploy && pnpm db:seed  # migraciones (RLS incluido) + datos ficticios cifrados
+pnpm --filter backend dev       # API :3000
+pnpm --filter backend test:e2e  # matriz de permisos, aislamiento RLS, sesiones y audit contra la DB real
 ```
 
-## Supabase: local y Cloud
+## Base de datos: local, Supabase o Neon
 
-|                            | Local (Docker)                                            | Supabase Cloud                                                    |
-| -------------------------- | --------------------------------------------------------- | ----------------------------------------------------------------- |
-| `DATABASE_URL` (runtime)   | `postgresql://postgres:postgres@localhost:54322/postgres` | Transaction pooler `:6543` + `?pgbouncer=true&connection_limit=1` |
-| `DIRECT_URL` (migraciones) | igual                                                     | Session pooler `:5432` o conexión directa                         |
-| Verificación de JWT        | `SUPABASE_JWT_SECRET` (HS256)                             | `SUPABASE_URL` (JWKS), con HS256 como respaldo                    |
-| OAuth (GitHub, etc.)       | no disponible (usa `token:dev`)                           | `SUPABASE_URL` + `SUPABASE_ANON_KEY` en el front                  |
-| Storage (buckets)          | se omite: la imagen no trae el schema `storage`           | `pnpm db:deploy` crea buckets y políticas                         |
-
-Para tener Auth y Storage completos en local puedes usar la CLI de Supabase (`supabase start`) y apuntar
-`DATABASE_URL`/`DIRECT_URL` a su base.
+El schema es Postgres estándar (sin `auth.*` ni `storage.*`), así que corre igual en local, Supabase o Neon
+(decisión de producción pendiente). `DATABASE_URL` = conexión con pooler (runtime), `DIRECT_URL` = directa
+(migraciones). Detalle en [`packages/database/AGENTS.md`](packages/database/AGENTS.md).
 
 ## Scripts de raíz
 
-| Script                                                            | Qué hace                                      |
-| ----------------------------------------------------------------- | --------------------------------------------- |
-| `pnpm dev`                                                        | backend y frontend en modo watch              |
-| `pnpm build` · `pnpm test` · `pnpm lint` · `pnpm typecheck`       | lo mismo que corre CI, para todo el workspace |
-| `pnpm format` / `pnpm format:check`                               | Prettier                                      |
-| `pnpm db:migrate`                                                 | crea y aplica una migración (dev)             |
-| `pnpm db:deploy`                                                  | aplica migraciones y `storage.sql`            |
-| `pnpm db:seed` · `pnpm db:studio` · `pnpm db:storage`             | seed, Prisma Studio, re-aplicar storage       |
-| `pnpm docker:up` · `docker:down` · `docker:reset` · `docker:logs` | stack local (`reset` borra la DB)             |
+| Script                                                            | Qué hace                                                 |
+| ----------------------------------------------------------------- | -------------------------------------------------------- |
+| `pnpm setup:local`                                                | genera `.env` locales con secretos aleatorios            |
+| `pnpm dev`                                                        | backend y frontend en modo watch                         |
+| `pnpm build` · `pnpm test` · `pnpm lint` · `pnpm typecheck`       | lo mismo que corre CI, para todo el workspace            |
+| `pnpm db:migrate` · `pnpm db:deploy` · `pnpm db:down`             | crear / aplicar / revertir migraciones                   |
+| `pnpm db:test-rollback`                                           | aplica, revierte todo, verifica schema vacío y re-aplica |
+| `pnpm db:seed` · `pnpm db:studio`                                 | seed ficticio, Prisma Studio                             |
+| `pnpm docker:up` · `docker:down` · `docker:reset` · `docker:logs` | stack local (`reset` borra la DB)                        |
 
 ## Arquitectura
 
 ```
-Browser ──► nginx (frontend :8080→4200) ──/api, /health──► NestJS/Fastify (:3000) ──► Postgres (Supabase)
-               │ SPA Angular + /config.json en runtime           │ Guard JWT global → Throttler → services/*
-               └─ OAuth con Supabase Auth (Cloud)                 └─ Prisma 7 (adapter pg)     RLS en todas las tablas
+Cliente (web / Zed / MCP / agente) ──► NestJS + Fastify (:3000) ──► PostgreSQL
+                                        │ AccessTokenGuard → Throttler → modules/* (dominio)
+                                        │ TenantService: SET LOCAL ROLE intelligence_app + app.user_id → RLS
+                                        │ FieldCrypto (envelope AES-256-GCM, KEK fuera de la DB) · audit append-only
+                                        └ services/* (integraciones): GitHub OAuth, webhooks firmados
 ```
 
-- **API (MSC)**: cada servicio conectado es un módulo en `apps/backend/src/services/<nombre>` con Module, Service y
-  Controller, y se registra en `services.module.ts`. Las rutas viven en `/api/v1/...`.
-- **Seguridad**: todas las rutas son privadas salvo que lleven `@Public()`. Cada query se filtra por dueño. Las
-  entradas se validan con Zod estricto. Helmet, CORS con lista de orígenes, límite de body de 1 MiB, rate limiting por
-  usuario o IP con respuesta 429 y `Retry-After`, y RLS en Postgres como segunda línea de defensa.
-- **Errores**: todos usan la forma `{ statusCode, code, message, details?, requestId }`. El front traduce `code`
-  a mensajes en español.
+- **Dominio** en `apps/backend/src/modules` (auth, users, organizations, projects, repos, issues).
+  **Integraciones** en `apps/backend/src/services`. Rutas `/api/v1/organizations/:orgId/...`.
+- **Seguridad**: todo privado salvo `@Public()`; roles por organización verificados en el service **y** en Postgres
+  (RLS); refresh token rotativo en cookie httpOnly; datos sensibles cifrados por campo; audit en la misma transacción.
+- **Errores**: `{ statusCode, code, message, details?, requestId }`.
+- Decisiones: [`docs/adr/0002-auth-tenancy-encryption.md`](docs/adr/0002-auth-tenancy-encryption.md).
+  Requisitos por área: [`docs/back.md`](docs/back.md), [`docs/database.md`](docs/database.md), [`docs/front.md`](docs/front.md).
 
 ## CI/CD (`.github/workflows`)
 
-- **CI** (`ci.yml`): format, lint, typecheck, tests unitarios y e2e, y build. Además aplica las migraciones sobre
-  Postgres limpio, revisa el drift del schema, comprueba que todas las tablas tengan RLS, corre el seed, construye las
-  imágenes Docker y ejecuta `pnpm audit`.
-- **PR title** (`pr-title.yml`): exige títulos en formato Conventional Commits.
-- **Dependabot**: npm, GitHub Actions y Docker, cada semana.
+- **CI** (`ci.yml`): format, lint, typecheck, tests y build; en Postgres limpio: rollback completo de migraciones,
+  drift del schema, RLS en todas las tablas, seed y e2e de la API (con claves efímeras generadas en el job);
+  build de imágenes Docker y `pnpm audit`.
+- **PR title** (`pr-title.yml`): Conventional Commits. **Dependabot**: npm, Actions y Docker, semanal.
 
-La rama `master` se protege con [`.github/branch-protection.json`](.github/branch-protection.json): PR obligatorio, 1 aprobación de CODEOWNERS, los 5 checks de CI en verde, historial lineal, conversaciones resueltas, sin force-push ni borrado y reglas aplicadas también a admins. Para aplicarla: `./scripts/protect-master.sh`. En repos privados hace falta GitHub Pro o Team.
+La rama `master` se protege con [`.github/branch-protection.json`](.github/branch-protection.json) (PR obligatorio,
+1 aprobación de CODEOWNERS, checks de CI en verde, historial lineal, sin force-push). Aplicar: `./scripts/protect-master.sh`
+(en repos privados requiere GitHub Pro o Team).
 
 ## Agentes de AI
 

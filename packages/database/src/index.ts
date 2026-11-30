@@ -1,28 +1,52 @@
 import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from './generated/prisma/client.js';
+import { PrismaClient, type Prisma } from './generated/prisma/client.js';
 
 export * from './generated/prisma/client.js';
 
+/** Non-owner role the API switches to per transaction, so RLS applies (see tenant_security migration). */
+export const APP_DB_ROLE = 'intelligence_app';
+
+export type TransactionClient = Prisma.TransactionClient;
+
+export interface TenantContext {
+  /** Authenticated user id. RLS resolves organization access from memberships. */
+  userId: string;
+}
+
 export interface CreatePrismaClientOptions {
-  /** Runtime connection string. Supabase Cloud: transaction pooler (port 6543). */
+  /** Runtime connection string. Supabase: transaction pooler (6543); Neon: pooled endpoint. */
   connectionString: string;
-  /** Prisma log levels, e.g. ['warn', 'error']. */
   log?: Array<'query' | 'info' | 'warn' | 'error'>;
 }
 
-/**
- * Builds a PrismaClient backed by the `pg` driver adapter (Prisma 7+).
- * Works the same against local Supabase Postgres (Docker) and Supabase Cloud.
- */
+export function createPrismaAdapter(connectionString: string) {
+  return new PrismaPg({ connectionString });
+}
+
 export function createPrismaClient({
   connectionString,
   log = ['warn', 'error'],
 }: CreatePrismaClientOptions) {
-  const adapter = new PrismaPg({ connectionString });
-  return new PrismaClient({ adapter, log });
+  return new PrismaClient({ adapter: createPrismaAdapter(connectionString), log });
 }
 
-/** Driver adapter for consumers that extend PrismaClient themselves (e.g. a NestJS service). */
-export function createPrismaAdapter(connectionString: string) {
-  return new PrismaPg({ connectionString });
+/**
+ * Runs `fn` inside a transaction as the restricted app role with the caller's identity set.
+ * Every query in `fn` is filtered by RLS: even a query that forgets `organizationId`
+ * cannot read or write another organization's rows.
+ *
+ * Uses `SET LOCAL` / `set_config(..., true)`: scoped to the transaction, safe with
+ * transaction-mode poolers (Supabase 6543, Neon pooled endpoints).
+ */
+export async function withTenant<T>(
+  prisma: PrismaClient,
+  context: TenantContext,
+  fn: (tx: TransactionClient) => Promise<T>,
+  options?: { timeout?: number; maxWait?: number },
+): Promise<T> {
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRawUnsafe(`SET LOCAL ROLE ${APP_DB_ROLE}`);
+    await tx.$queryRaw`SELECT set_config('app.user_id', ${context.userId}, true)`;
+    return fn(tx);
+  }, options);
 }

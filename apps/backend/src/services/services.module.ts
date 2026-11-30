@@ -1,13 +1,16 @@
 import { Module } from '@nestjs/common';
-import { ProfilesModule } from './profiles/profiles.module.js';
-import { ProjectsModule } from './projects/projects.module.js';
+import { GithubModule } from './github/github.module.js';
+import { ServicesController } from './services.controller.js';
 
 /**
- * The single `services` section of the API: every connected service
- * (Module + Service + Controller) is registered here and nowhere else.
- * Add a new one with: `pnpm nest g module services/<name>` (+ controller/service).
+ * The single `services` section: every CONNECTED SERVICE (third-party integration) lives here,
+ * under `/api/v1/services/*`, with the same contract (encrypted credentials with their own DEK,
+ * minimal scopes, connection test, health, signed webhooks, audited).
+ * Domain features (projects, issues...) live in `src/modules`, not here.
  */
 @Module({
-  imports: [ProfilesModule, ProjectsModule],
+  imports: [GithubModule],
+  controllers: [ServicesController],
+  exports: [GithubModule],
 })
 export class ServicesModule {}

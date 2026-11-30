@@ -1,6 +1,8 @@
-// Source of truth for the relational schema.
-// - Every change goes through `pnpm db:migrate --name <change>` (never edit applied migrations).
-// - RLS policies, grants and storage buckets live as raw SQL inside migrations.
+// Source of truth for the relational schema (Q1 base model, see docs/database.md).
+// - Every change: `pnpm db:migrate --name <change>` + a hand-written `down.sql` in the same folder.
+// - RLS policies, roles, grants and triggers live as raw SQL inside migrations.
+// - Sensitive values are NEVER stored in clear: `*Encrypted` (envelope AES-256-GCM, one DEK per value)
+//   + `*KeyId` (KEK that wrapped the DEK) + optional `*BlindIndex` (HMAC lookup).
 // - Read packages/database/AGENTS.md before editing.
 
 generator client {
@@ -14,29 +16,241 @@ datasource db {
   provider = "postgresql"
 }
 
-/// One row per Supabase Auth user. `id` equals `auth.users.id` (the JWT `sub`).
-model Profile {
-  id          String    @id @db.Uuid
-  displayName String?   @map("display_name") @db.VarChar(80)
-  /// Path of the avatar object inside the private `avatars` storage bucket.
-  avatarPath  String?   @map("avatar_path") @db.VarChar(512)
-  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
-  projects    Project[]
+enum AuthProvider {
+  github
 
-  @@map("profiles")
+  @@map("auth_provider")
 }
 
-/// A workspace that groups repositories, issues and workflows.
-model Project {
-  id          String   @id @default(uuid(7)) @db.Uuid
-  ownerId     String   @map("owner_id") @db.Uuid
-  name        String   @db.VarChar(120)
-  description String?  @db.VarChar(2000)
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
-  owner       Profile  @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+enum OrgRole {
+  owner
+  developer
+  reviewer
+  viewer
 
-  @@index([ownerId, createdAt(sort: Desc)])
+  @@map("org_role")
+}
+
+enum OrgPlan {
+  free
+  team
+
+  @@map("org_plan")
+}
+
+enum RepoProvider {
+  github
+
+  @@map("repo_provider")
+}
+
+enum IssueStatus {
+  open
+  in_progress
+  in_review
+  done
+  closed
+
+  @@map("issue_status")
+}
+
+/// Where an action came from. Every issue and audit entry records it.
+enum Origin {
+  web
+  zed
+  mcp
+  agent
+  system
+
+  @@map("origin")
+}
+
+enum KeyStatus {
+  active /// encrypts new values
+  decrypt_only /// still referenced by records being re-wrapped
+  retired /// no record references it; safe to destroy outside the DB
+
+  @@map("key_status")
+}
+
+/// KEK registry. The key material lives OUTSIDE the database (env / secret manager).
+model EncryptionKey {
+  keyId     String    @id @map("key_id") @db.VarChar(64)
+  version   Int
+  algorithm String    @db.VarChar(64)
+  status    KeyStatus
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  retiredAt DateTime? @map("retired_at") @db.Timestamptz(3)
+  users     User[]
+
+  @@map("encryption_keys")
+}
+
+model User {
+  id              String       @id @db.Uuid
+  authProvider    AuthProvider @map("auth_provider")
+  /// Provider account id (GitHub numeric id). Not secret.
+  providerUserId  String       @map("provider_user_id") @db.VarChar(64)
+  /// Public handle on the provider (GitHub login).
+  username        String       @db.VarChar(100)
+  avatarUrl       String?      @map("avatar_url") @db.VarChar(512)
+  /// Envelope-encrypted email (AAD = "users.email:<id>").
+  emailEncrypted  Bytes?       @map("email_encrypted")
+  emailKeyId      String?      @map("email_key_id") @db.VarChar(64)
+  /// HMAC-SHA256(BLIND_INDEX_KEY, "users.email" + normalized email).
+  emailBlindIndex Bytes?       @unique @map("email_blind_index")
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  emailKey           EncryptionKey?       @relation(fields: [emailKeyId], references: [keyId], onDelete: Restrict)
+  sessions           AuthSession[]
+  memberships        OrganizationMember[]
+  ownedOrganizations Organization[]
+  createdIssues      Issue[]              @relation("IssueCreator")
+  assignedIssues     Issue[]              @relation("IssueAssignee")
+
+  @@unique([authProvider, providerUserId])
+  @@index([emailKeyId])
+  @@map("users")
+}
+
+/// Refresh-token sessions. Only SHA-256 hashes are stored. Rotation keeps a `familyId`:
+/// reusing a rotated token revokes the whole family (token theft detection).
+model AuthSession {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  familyId  String    @map("family_id") @db.Uuid
+  tokenHash Bytes     @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  rotatedAt DateTime? @map("rotated_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([familyId])
+  @@index([userId])
+  @@map("auth_sessions")
+}
+
+/// Tenant. Every tenant-scoped row carries `organization_id` and is isolated by RLS.
+model Organization {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  slug      String   @unique @db.VarChar(64)
+  name      String   @db.VarChar(120)
+  ownerId   String   @map("owner_id") @db.Uuid
+  plan      OrgPlan  @default(free)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  owner    User                 @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  members  OrganizationMember[]
+  projects Project[]
+  repos    Repo[]
+  issues   Issue[]
+
+  @@index([ownerId])
+  @@map("organizations")
+}
+
+model OrganizationMember {
+  organizationId String   @map("organization_id") @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  role           OrgRole
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([organizationId, userId])
+  @@index([userId])
+  @@map("organization_members")
+}
+
+model Project {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  name           String   @db.VarChar(120)
+  description    String?  @db.VarChar(2000)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  repos        Repo[]
+  issues       Issue[]
+
+  @@index([organizationId, createdAt(sort: Desc)])
   @@map("projects")
+}
+
+/// A repository connected to a project. A project can have several.
+model Repo {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  projectId      String       @map("project_id") @db.Uuid
+  provider       RepoProvider
+  /// Provider repository id (GitHub numeric id).
+  externalId     String       @map("external_id") @db.VarChar(64)
+  /// "owner/name"
+  fullName       String       @map("full_name") @db.VarChar(200)
+  defaultBranch  String       @default("main") @map("default_branch") @db.VarChar(255)
+  /// GitHub App installation that grants access (set when the App is installed).
+  installationId String?      @map("installation_id") @db.VarChar(64)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  project      Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  issues       Issue[]
+
+  @@unique([projectId, provider, externalId])
+  @@index([organizationId])
+  @@map("repos")
+}
+
+model Issue {
+  id             String      @id @default(uuid(7)) @db.Uuid
+  organizationId String      @map("organization_id") @db.Uuid
+  projectId      String      @map("project_id") @db.Uuid
+  repoId         String      @map("repo_id") @db.Uuid
+  title          String      @db.VarChar(256)
+  body           String?     @db.VarChar(20000)
+  status         IssueStatus @default(open)
+  origin         Origin      @default(web)
+  createdById    String      @map("created_by_id") @db.Uuid
+  assigneeId     String?     @map("assignee_id") @db.Uuid
+  /// GitHub issue number once mirrored.
+  externalNumber Int?        @map("external_number")
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  project      Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  repo         Repo         @relation(fields: [repoId], references: [id], onDelete: Restrict)
+  createdBy    User         @relation("IssueCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  assignee     User?        @relation("IssueAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, status, createdAt(sort: Desc)])
+  @@index([repoId])
+  @@index([assigneeId])
+  @@index([organizationId])
+  @@map("issues")
+}
+
+/// Append-only. UPDATE/DELETE are blocked by trigger for every role (even the table owner).
+model AuditLog {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String?  @map("organization_id") @db.Uuid
+  actorId        String?  @map("actor_id") @db.Uuid
+  action         String   @db.VarChar(100)
+  entityType     String   @map("entity_type") @db.VarChar(64)
+  entityId       String?  @map("entity_id") @db.VarChar(64)
+  origin         Origin
+  /// Non-sensitive context only (ids, field names). Never values of encrypted fields.
+  metadata       Json     @default("{}")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  // No foreign keys on purpose: the trail must survive deletes of what it describes.
+  @@index([organizationId, createdAt(sort: Desc)])
+  @@index([entityType, entityId])
+  @@map("audit_logs")
 }

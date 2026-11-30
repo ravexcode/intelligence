@@ -11,16 +11,19 @@ FROM base AS deps
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 COPY apps/backend/package.json apps/backend/
 COPY packages/database/package.json packages/database/
+COPY packages/crypto/package.json packages/crypto/
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm install --frozen-lockfile --filter backend...
 
 FROM deps AS build
+COPY packages/crypto packages/crypto
 COPY packages/database packages/database
 COPY apps/backend apps/backend
 RUN pnpm --filter backend... build \
  && pnpm --filter backend deploy --prod --legacy /out
 
 # One-shot migrations (Prisma CLI + schema + migrations). Exits when done.
+# Local compose overrides the command to also run the fictitious seed.
 FROM build AS migrate
 WORKDIR /repo/packages/database
 CMD ["pnpm", "migrate:deploy"]

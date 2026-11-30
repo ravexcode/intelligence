@@ -16,7 +16,7 @@
     "test": "pnpm -r test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "db:generate": "pnpm --filter @intelligence/database build",
+    "db:generate": "pnpm --filter @intelligence/crypto build && pnpm --filter @intelligence/database build",
     "db:migrate": "pnpm --filter @intelligence/database migrate:dev",
     "db:deploy": "pnpm --filter @intelligence/database migrate:deploy",
     "db:seed": "pnpm --filter @intelligence/database seed",
@@ -26,7 +26,9 @@
     "docker:down": "docker compose down",
     "docker:reset": "docker compose down -v",
     "docker:logs": "docker compose logs -f",
-    "db:storage": "pnpm --filter @intelligence/database storage"
+    "db:down": "pnpm --filter @intelligence/database migrate:down",
+    "db:test-rollback": "pnpm --filter @intelligence/database migrate:test-rollback",
+    "setup:local": "node scripts/setup-local.mjs"
   },
   "devDependencies": {
     "prettier": "^3.4.2"

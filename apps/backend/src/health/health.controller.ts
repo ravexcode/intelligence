@@ -3,7 +3,7 @@ import { ApiTags } from '@nestjs/swagger';
 import { HealthCheck, HealthCheckService, HealthIndicatorService } from '@nestjs/terminus';
 import { SkipThrottle } from '@nestjs/throttler';
 import { Public } from '../common/auth/decorators.js';
-import { PrismaService } from '../prisma/prisma.service.js';
+import { PrismaService } from '../common/database/prisma.service.js';
 
 @Injectable()
 export class DatabaseHealthIndicator {

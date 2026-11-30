@@ -1,7 +1,5 @@
-import { envSchema } from './config/env.js';
-import { createApp } from './bootstrap.js';
-
-// Local development: load .env if present (containers/CI inject real env vars).
+// Local development: load .env BEFORE importing the app (static ESM imports are evaluated first,
+// and ConfigModule validates the environment while app.module.ts is being imported).
 if (process.env.NODE_ENV !== 'production') {
   try {
     process.loadEnvFile();
@@ -9,6 +7,9 @@ if (process.env.NODE_ENV !== 'production') {
     // no .env file: rely on the environment
   }
 }
+
+const { envSchema } = await import('./config/env.js');
+const { createApp } = await import('./bootstrap.js');
 
 const env = envSchema.parse(process.env);
 const app = await createApp(env);
