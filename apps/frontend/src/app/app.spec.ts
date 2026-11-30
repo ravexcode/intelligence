@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { App } from './app';
 
-describe('App', () => {
+describe('App shell', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
@@ -12,11 +12,12 @@ describe('App', () => {
     }).compileComponents();
   });
 
-  it('renders the brand and a sign-in link for anonymous users', async () => {
+  it('shows the wordmark and the theme toggle, and no sign-out without a session', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('.brand')?.textContent).toContain('Intelligence');
-    expect(el.querySelector('nav a')?.textContent).toContain('Entrar');
+    expect(el.querySelector('button[aria-label*="tema"]')).not.toBeNull();
+    expect(el.textContent).not.toContain('Salir');
   });
 });

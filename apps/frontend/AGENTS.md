@@ -1,89 +1,73 @@
 # AGENTS.md — Frontend (`apps/frontend`)
 
 > Aplica solo a tareas dentro de `apps/frontend/`. El contrato de la API lo define `apps/backend`.
+> Reglas de producto: [`docs/front.md`](../../docs/front.md).
+
+> **UI provisional.** Las vistas actuales son funcionales pero no son el diseño final: la UI se rehará sobre el
+> diseño de Figma. No inventes diseño nuevo sin ese Figma; sí se pueden arreglar bugs y mantener el cliente de API.
+
+## Regla principal: el front solo habla con la API
+
+- **Toda** lectura/escritura pasa por la API Nest (`/api/v1/...`). Nunca SDKs de base de datos, Supabase, Neon,
+  ni ningún servicio de terceros directo desde el navegador. Integraciones = `apps/backend/src/services`.
+- Ningún secreto, token o dato cifrado en el front: ni en código, ni en `localStorage`/`sessionStorage`, ni en logs.
+  `/config.json` solo lleva settings públicos (`apiBaseUrl`).
 
 ## Stack
 
-- **Angular 22**: standalone, **zoneless**, **signals**, control flow (`@if/@for/@switch`), `httpResource`,
-  animaciones nativas `animate.enter` / `animate.leave` (sin `@angular/animations`), `withViewTransitions()`.
-- Tests: Vitest vía `ng test`. Build: `@angular/build` (esbuild).
-- Motion: CSS + **GSAP** (lazy, `core/motion/reveal.ts`). Auth: `@supabase/supabase-js` (lazy) para OAuth.
+- **Angular 22**: standalone, **zoneless**, **signals**, control flow, `httpResource`, `withViewTransitions()`.
+- Tests: Vitest vía `ng test`. Build: `@angular/build` (esbuild). Fuentes: `@fontsource/bevan`, `@fontsource/fira-sans`.
 
 ## Comandos
 
 ```bash
-pnpm dev          # ng serve con proxy: /api, /health, /ready → http://localhost:3000
+pnpm dev          # sincroniza brand/ y ng serve con proxy: /api, /health → http://localhost:3000
 pnpm build        # dist/frontend/browser
-pnpm test         # ng test --watch=false
-pnpm typecheck
-pnpm lint         # prettier --check
+pnpm test · pnpm typecheck · pnpm lint
 ```
+
+`brand/` (raíz) es la fuente de tokens y logo; `pnpm brand` lo copia a `src/brand/` (ignorado por git).
+
+## Auth (sin tokens persistidos)
+
+- Access token **solo en memoria** (`core/auth/auth.service.ts`). Al iniciar, `POST /api/v1/auth/refresh` lo
+  obtiene usando la cookie httpOnly de refresh (JS nunca la lee). Se renueva antes de expirar.
+- Login: `GET /api/v1/auth/github` (redirect) → `/auth/callback` → refresh. Local: `POST /api/v1/auth/dev-login`.
+- `errorInterceptor`: ante 401 hace **un** refresh y reintenta; si falla, `/login?next=...`.
+- Redirecciones post-login solo a rutas internas (`safeNext`).
 
 ## Estructura
 
 ```
 src/app/
-├── app.ts / app.html / app.css / app.config.ts / app.routes.ts
-├── core/                       # infraestructura, sin UI de negocio
-│   ├── config/app-config.ts    # /config.json en runtime (Docker lo genera desde env)
-│   ├── auth/                   # AuthService (signals), authGuard
-│   ├── http/                   # authInterceptor (Bearer solo a /api), errorInterceptor (→ ApiError)
-│   ├── api/api-error.ts        # códigos del backend → mensajes en español
-│   └── motion/reveal.ts        # entrada escalonada con GSAP, respeta reduced-motion
-├── services/                   # ← espejo del apartado `services` del backend (MSC)
-│   ├── projects/ {projects.service.ts, projects.models.ts}
-│   ├── profiles/  health/
-└── features/                   # páginas (lazy) que consumen services
-    ├── home/  login/  projects/
+├── core/       # config (/config.json), auth, http (interceptores), api-error, theme, motion
+├── services/   # un consumidor por módulo del backend: users, organizations, projects, repos, issues, integrations
+├── ui/         # piezas base: logo, badge, estados (loading/empty/error), modal (<dialog> nativo)
+└── features/   # páginas lazy: login, auth-callback, home, organization, project, issue, not-found
 ```
 
-## Consumir servicios MSC del backend
-
-- **Un service Angular por módulo del backend** en `src/app/services/<nombre>/`, con sus `*.models.ts`
-  copiando los tipos de `apps/backend/src/services/<nombre>/<nombre>.schemas.ts` (mantener sincronizados).
-- Lecturas: `httpResource()` (reactivo, `isLoading/hasValue/error/reload`). Escrituras: `HttpClient` → Observable.
-- URLs siempre vía `AppConfigStore.api('/api/v1/...')`. Nunca hardcodear hosts.
-- Componentes **no** llaman `HttpClient` directo: pasan por `services/`.
-- Errores llegan ya normalizados como `ApiError` (`message` amigable en español, `details`, `requestId`,
-  `retryAfterSeconds`). Muéstralos tal cual; para un código nuevo, agrégalo en `core/api/api-error.ts`.
-- Un 401 cierra sesión y redirige a `/login?next=...` automáticamente.
+- Los modelos de `services/**` reflejan `apps/backend/src/modules/**/**.schemas.ts`: si cambia uno, cambia el otro.
+- Lecturas con `httpResource()`; escrituras con `HttpClient`. Componentes no llaman `HttpClient` directo.
+- Errores llegan como `ApiError` con mensaje en español (`core/api/api-error.ts`).
 
 ## UI / UX
 
-- Estados obligatorios en cada vista con datos: **cargando** (skeleton), **vacío** (mensaje + siguiente paso),
-  **error** (mensaje + "Reintentar"), **éxito**.
-- Accesibilidad: HTML semántico, `label` en cada input, foco visible, objetivos táctiles ≥ 44px,
-  `role="alert"` en errores, `aria-busy` en cargas, contraste AA, skip link. Idioma `es`.
-- Tokens de diseño en `src/styles.css` (`--bg`, `--fg`, `--accent`…), claro/oscuro con `light-dark()`.
-  Estilos de componente pequeños (presupuesto 4 kB por componente).
-- Copys en español, cortos y accionables ("Crear", "Reintentar", "Eliminar"). Confirmar acciones destructivas.
-
-## Motion
-
-- Duraciones 150–300 ms UI, 400–700 ms entradas de hero. Easing de salida `--ease-out`.
-- Solo animar `transform` y `opacity`. Listas: `animate.enter="enter"` / `animate.leave="leave"`.
-- **Siempre** respetar `prefers-reduced-motion` (ya hay un reset global; GSAP comprueba la media query).
-- GSAP se importa dinámicamente (`await import('gsap')`) para no inflar el bundle inicial.
-
-## Seguridad
-
-- Nunca `innerHTML` con datos del usuario ni `bypassSecurityTrust*`.
-- El token solo viaja a URLs de la API (interceptor). `devAuth` debe ser `false` en producción.
-- Redirecciones post-login solo a rutas internas (`/` y no `//`).
-- CSP la define nginx (`docker/default.conf.template`): no agregar scripts inline ni CDNs sin actualizarla.
+- Cada vista con datos: **cargando**, **vacío**, **error** (con "Reintentar") y éxito.
+- Accesibilidad: HTML semántico, `label` en cada control, foco visible, `role="alert"` en errores, idioma `es`.
+- `<select>`: marca la opción con `[selected]` en cada `<option>` (no `[value]` en el select: se asigna antes de
+  que el `@for` pinte las opciones).
+- CSP la define nginx (`docker/default.conf.template`, `script-src 'self'`): sin scripts inline ni CDNs.
+  Por eso `inlineCritical` está desactivado en `angular.json`.
 
 ## Definición de terminado
 
-`pnpm lint && pnpm typecheck && pnpm test && pnpm build` sin errores ni warnings de presupuesto, y revisar
-la vista en claro/oscuro, móvil (≤ 375 px) y con reduced-motion.
+`pnpm lint && pnpm typecheck && pnpm test && pnpm build`, y probar el flujo contra la API real (`pnpm docker:up`).
 
 ## Skills (`.agents/skills`, enlazadas en `.claude/skills`)
 
-| Skill                                                                  | Úsala para                                                                              |
-| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `modern-web-guidance`                                                  | **Primero** en cualquier tarea de HTML/CSS/JS de cliente (APIs web actuales)            |
-| `angular-developer`                                                    | Guía **oficial** de Angular: signals, `httpResource`, componentes, routing, a11y, tests |
-| `frontend-design`, `ui-ux-pro-max`                                     | Dirección visual, layout, sistema de diseño, UX                                         |
-| `emil-design-eng`                                                      | Detalle de interfaces, micro-interacciones                                              |
-| `improve-animations`, `animation-vocabulary`, `motion-design`          | Animaciones web y motion graphics                                                       |
-| `gsap-core`, `gsap-timeline`, `gsap-scrolltrigger`, `gsap-performance` | GSAP                                                                                    |
+| Skill                                                                   | Úsala para                                                  |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `modern-web-guidance`                                                   | **Primero** en cualquier tarea de HTML/CSS/JS de cliente    |
+| `angular-developer`                                                     | Guía oficial de Angular: signals, `httpResource`, routing   |
+| `frontend-design`, `ui-ux-pro-max`, `emil-design-eng`                   | Cuando exista el Figma: implementación fiel y detalle de UI |
+| `improve-animations`, `animation-vocabulary`, `motion-design`, `gsap-*` | Motion                                                      |

@@ -32,3 +32,6 @@ packages/database/src/generated/
 
 # angular cache
 .angular/
+
+# Synced from brand/ by apps/frontend/scripts/sync-brand.mjs
+apps/frontend/src/brand/

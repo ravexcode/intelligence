@@ -1,42 +1,45 @@
 import { HttpClient, httpResource } from '@angular/common/http';
 import { inject, Injectable, type Signal } from '@angular/core';
 import { AppConfigStore } from '../../core/config/app-config';
-import type {
-  CreateProjectInput,
-  Project,
-  ProjectPage,
-  UpdateProjectInput,
-} from './projects.models';
+import type { Page } from '../api-page';
 
-/**
- * Consumer of the backend `projects` service (Module/Service/Controller).
- * Reads are reactive resources; writes return Observables the caller subscribes to.
- * Errors arrive as `ApiError` (see core/http/error.interceptor.ts).
- */
+/** Mirror of apps/backend/src/modules/projects/projects.schemas.ts — keep in sync. */
+export interface Project {
+  id: string;
+  organizationId: string;
+  name: string;
+  description: string | null;
+  repoCount: number;
+  openIssueCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateProjectInput {
+  name: string;
+  description?: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ProjectsService {
   private readonly http = inject(HttpClient);
   private readonly config = inject(AppConfigStore);
-  private readonly base = () => this.config.api('/api/v1/projects');
+  private readonly base = (orgId: string) =>
+    this.config.api(`/api/v1/organizations/${encodeURIComponent(orgId)}/projects`);
 
-  list(params: Signal<{ limit: number; cursor?: string }>) {
-    return httpResource<ProjectPage>(() => {
-      const { limit, cursor } = params();
-      const query: Record<string, string | number> = { limit };
-      if (cursor) query['cursor'] = cursor;
-      return { url: this.base(), params: query };
-    });
+  list(orgId: Signal<string>) {
+    return httpResource<Page<Project>>(() => ({ url: this.base(orgId()), params: { limit: 100 } }));
   }
 
-  create(input: CreateProjectInput) {
-    return this.http.post<Project>(this.base(), input);
+  get(orgId: Signal<string>, projectId: Signal<string>) {
+    return httpResource<Project>(() => `${this.base(orgId())}/${encodeURIComponent(projectId())}`);
   }
 
-  update(id: string, input: UpdateProjectInput) {
-    return this.http.patch<Project>(`${this.base()}/${encodeURIComponent(id)}`, input);
+  create(orgId: string, input: CreateProjectInput) {
+    return this.http.post<Project>(this.base(orgId), input);
   }
 
-  remove(id: string) {
-    return this.http.delete<void>(`${this.base()}/${encodeURIComponent(id)}`);
+  remove(orgId: string, projectId: string) {
+    return this.http.delete<void>(`${this.base(orgId)}/${encodeURIComponent(projectId)}`);
   }
 }

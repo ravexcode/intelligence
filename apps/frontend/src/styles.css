@@ -1,26 +1,24 @@
-/* Design tokens. Light/dark follow the OS (color-scheme + light-dark()). */
+/*
+ * Global styles. Colors and fonts come ONLY from brand/tokens.css (palette v3):
+ * Paper / Graphite / Crimson, Bevan (headings) + Fira Sans (text). No third color or font.
+ */
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#fbfbfd, #0b0c10);
-  --surface: light-dark(#ffffff, #14161c);
-  --fg: light-dark(#14161c, #eceef3);
-  --muted: light-dark(#5b6172, #9aa1b2);
-  --border: light-dark(#e4e6ee, #262a35);
-  --accent: light-dark(#4f46e5, #8b85ff);
-  --accent-2: light-dark(#0ea5e9, #38bdf8);
-  --danger: light-dark(#dc2626, #f87171);
-  --ok: light-dark(#16a34a, #4ade80);
-  --radius: 0.9rem;
+  /* Two-state theme toggle: <meta name="color-scheme"> overrides the system preference. */
+  &:has(> head > meta[name='color-scheme'][content='dark']) {
+    color-scheme: dark;
+  }
+  &:has(> head > meta[name='color-scheme'][content='light']) {
+    color-scheme: light;
+  }
+
+  --radius: 0.75rem;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  font-family:
-    'Inter',
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
+  font-family: var(--font-body);
+  font-weight: 400;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+  accent-color: var(--color-accent);
 }
 
 *,
@@ -30,270 +28,240 @@
 }
 body {
   margin: 0;
-  background: var(--bg);
-  color: var(--fg);
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+/* Headings: Bevan 400, Title Case in copy, never forced bold. */
+h1,
+h2,
+h3 {
+  font-family: var(--font-heading);
+  font-weight: 400;
+  line-height: 1.15;
+  text-wrap: balance;
+  margin: 0 0 0.75rem;
 }
 h1 {
-  font-size: clamp(2rem, 5vw, 3.25rem);
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-  margin: 0 0 1rem;
-  text-wrap: balance;
+  font-size: clamp(1.75rem, 4vw, 2.6rem);
+}
+h2 {
+  font-size: 1.25rem;
 }
 p {
   text-wrap: pretty;
 }
+a {
+  color: var(--color-accent-strong);
+}
 code {
-  font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
   font-size: 0.9em;
   padding: 0.1em 0.35em;
   border-radius: 0.3em;
-  background: color-mix(in oklab, var(--accent) 12%, transparent);
+  background: var(--color-surface-raised);
 }
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--color-accent-strong);
   outline-offset: 2px;
 }
+::selection {
+  background: var(--color-accent-soft);
+}
 
+/* --- utilities --- */
+.visually-hidden {
+  position: absolute !important;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .skip-link {
   position: absolute;
   inset-inline-start: 1rem;
   inset-block-start: -3rem;
   padding: 0.5rem 1rem;
-  background: var(--surface);
+  background: var(--color-surface);
   border-radius: var(--radius);
   z-index: 100;
 }
 .skip-link:focus {
   inset-block-start: 1rem;
 }
-
 .muted {
-  color: var(--muted);
+  color: var(--color-text-muted);
+}
+.small {
+  font-size: 0.85rem;
 }
 .eyebrow {
-  color: var(--accent);
+  margin: 0 0 0.25rem;
+  color: var(--color-accent-strong);
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  font-size: 0.8rem;
+  font-size: 0.75rem;
 }
-.accent {
-  background: linear-gradient(90deg, var(--accent), var(--accent-2));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+
+/* --- layout pieces --- */
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block-end: 1.5rem;
 }
-.lead {
-  font-size: 1.15rem;
-  color: var(--muted);
-  max-inline-size: 40rem;
-}
-.hero {
-  padding-block: clamp(1rem, 8vw, 5rem);
+.page-header p {
+  margin: 0;
 }
 .actions {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   gap: 0.75rem;
-  margin-block-start: 2rem;
 }
-.page-header {
-  margin-block-end: 1.5rem;
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block-end: 1rem;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+.crumbs a {
+  color: inherit;
+}
+.card {
+  padding: 1.1rem 1.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
 }
 
-/* Buttons */
+/* --- buttons --- */
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  min-block-size: 2.75rem; /* touch target */
-  padding: 0 1.1rem;
-  border-radius: 999px;
-  border: 1px solid transparent;
+  gap: 0.4rem;
+  padding: 0.55rem 1rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: calc(var(--radius) - 0.25rem);
+  background: var(--color-bg);
+  color: var(--color-text);
   font: inherit;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
   transition:
-    transform 160ms var(--ease-out),
     background-color 160ms var(--ease-out),
-    border-color 160ms var(--ease-out);
+    border-color 160ms var(--ease-out),
+    transform 120ms var(--ease-out);
 }
-.button:active:not(:disabled) {
-  transform: scale(0.97);
+.button:hover {
+  border-color: var(--color-accent);
+}
+.button:active {
+  transform: scale(0.98);
 }
 .button:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+  transform: none;
 }
 .button.primary {
-  background: var(--accent);
-  color: #fff;
+  border-color: transparent;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
 }
 .button.primary:hover:not(:disabled) {
-  background: color-mix(in oklab, var(--accent) 88%, black);
+  background: var(--crimson-700);
 }
 .button.ghost {
+  border-color: transparent;
   background: transparent;
-  color: var(--fg);
-  border-color: var(--border);
 }
-.button.ghost:hover:not(:disabled) {
-  border-color: var(--muted);
-}
-.button.danger {
-  color: var(--danger);
+.button.ghost:hover {
+  background: var(--color-surface);
 }
 .button.small {
-  min-block-size: 2.25rem;
-  padding: 0 0.85rem;
+  padding: 0.35rem 0.7rem;
+  font-size: 0.85rem;
+}
+.button.icon {
+  padding: 0.35rem 0.55rem;
+  line-height: 1;
 }
 .button.block {
   inline-size: 100%;
 }
 
-.dot {
-  inline-size: 0.55rem;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--muted);
-}
-.dot[data-state='up'] {
-  background: var(--ok);
-  box-shadow: 0 0 0 4px color-mix(in oklab, var(--ok) 25%, transparent);
-}
-.dot[data-state='down'] {
-  background: var(--danger);
-}
-.dot[data-state='loading'] {
-  animation: pulse 1s ease-in-out infinite alternate;
-}
-
-/* Cards, forms, lists */
-.card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 1.25rem;
-}
-.card.narrow {
-  max-inline-size: 28rem;
-  margin-inline: auto;
-}
-.card.error,
-.error {
-  color: var(--danger);
-}
-.card.empty {
-  text-align: center;
-  color: var(--muted);
-}
-.create {
-  margin-block-end: 1.5rem;
-}
-label {
-  display: block;
-  font-weight: 600;
-  margin-block-end: 0.4rem;
-}
+/* --- forms --- */
 input,
+select,
 textarea {
-  inline-size: 100%;
   font: inherit;
-  color: inherit;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 0.6rem;
-  padding: 0.65rem 0.8rem;
-  margin-block-end: 0.75rem;
+  color: var(--color-text);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border-strong);
+  border-radius: calc(var(--radius) - 0.35rem);
+  padding: 0.5rem 0.7rem;
+  min-inline-size: 0;
 }
 input:focus-visible,
+select:focus-visible,
 textarea:focus-visible {
-  border-color: var(--accent);
+  outline: 2px solid var(--color-accent-strong);
+  outline-offset: 0;
+  border-color: transparent;
+}
+input:user-invalid,
+textarea:user-invalid {
+  border-color: var(--color-danger);
+}
+textarea {
+  resize: vertical;
+}
+.form {
+  display: grid;
+  gap: 0.5rem;
+}
+.form label {
+  font-weight: 600;
+  font-size: 0.9rem;
+  margin-block-start: 0.5rem;
+}
+.form-actions {
+  display: flex;
+  justify-content: end;
+  gap: 0.5rem;
+  margin-block-start: 1rem;
+}
+.form-error {
+  margin: 0.25rem 0 0;
+  color: var(--color-danger);
+  font-weight: 500;
 }
 .row {
   display: flex;
-  gap: 0.75rem;
-  align-items: start;
+  gap: 0.5rem;
 }
 .row input {
   flex: 1;
 }
-.list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  gap: 0.75rem;
-}
-.item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-.item small {
-  display: block;
-}
-.skeleton {
-  block-size: 4.25rem;
-  background: linear-gradient(90deg, var(--surface), var(--border), var(--surface));
-  background-size: 200% 100%;
-  animation: shimmer 1.2s linear infinite;
-}
-.notice {
-  padding: 0.85rem 1rem;
-  border-radius: 0.6rem;
-  background: color-mix(in oklab, var(--accent) 10%, transparent);
-}
 
-/* animate.enter / animate.leave classes (Angular native animations) */
-.enter {
-  animation: slide-in 280ms var(--ease-out);
-}
-.leave {
-  animation: slide-out 200ms ease-in forwards;
-}
-
-@keyframes slide-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.98);
-  }
-}
-@keyframes slide-out {
-  to {
-    opacity: 0;
-    transform: translateX(-12px);
-  }
-}
-@keyframes shimmer {
-  to {
-    background-position: -200% 0;
-  }
-}
-@keyframes pulse {
-  to {
-    opacity: 0.35;
-  }
-}
-
-/* Route transitions (withViewTransitions) */
+/* --- motion --- */
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 220ms;
-  animation-timing-function: var(--ease-out);
+  animation-duration: 180ms;
 }
-
 @media (prefers-reduced-motion: reduce) {
   *,
-  *::before,
-  *::after,
-  ::view-transition-group(*) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
     animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }

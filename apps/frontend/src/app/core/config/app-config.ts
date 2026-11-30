@@ -2,25 +2,15 @@ import { Injectable, signal } from '@angular/core';
 
 /**
  * Runtime configuration, loaded from `/config.json` before the app starts.
- * The Docker image rewrites that file from env vars at container start,
- * so one build works for every environment (local, staging, prod).
+ * The Docker image rewrites that file from env vars at container start, so one build serves
+ * every environment. It holds NO secrets: only public, non-sensitive settings.
  */
 export interface AppConfig {
   /** Base URL of the API. Empty = same origin (`/api` is proxied by ng serve / nginx). */
   apiBaseUrl: string;
-  /** Supabase project URL + public anon key. Empty = Supabase Auth disabled. */
-  supabaseUrl: string;
-  supabaseAnonKey: string;
-  /** Allows pasting a locally minted token (`pnpm --filter backend token:dev`). Never in prod. */
-  devAuth: boolean;
 }
 
-const DEFAULTS: AppConfig = {
-  apiBaseUrl: '',
-  supabaseUrl: '',
-  supabaseAnonKey: '',
-  devAuth: false,
-};
+const DEFAULTS: AppConfig = { apiBaseUrl: '' };
 
 @Injectable({ providedIn: 'root' })
 export class AppConfigStore {
@@ -33,7 +23,7 @@ export class AppConfigStore {
       if (response.ok)
         this.state.set({ ...DEFAULTS, ...((await response.json()) as Partial<AppConfig>) });
     } catch {
-      // Keep defaults: the app still renders and explains what is missing.
+      // Keep defaults: the app still renders.
     }
   }
 

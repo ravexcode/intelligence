@@ -34,8 +34,8 @@ La revisión de `docs/back.md`, `docs/front.md` y `docs/database.md` contra el b
 
 ## Consecuencias
 
-- El front deberá implementar el flujo nuevo (token en memoria + `/auth/refresh` al iniciar). El front actual en
-  `master` aún usa Supabase y queda **pendiente de rehacer** sobre el diseño de Figma.
+- El front es un cliente solo de la API: token en memoria + `/auth/refresh` al iniciar, sin SDKs de base de datos.
+  Su UI actual es provisional y se rehará sobre el diseño de Figma.
 - Storage de archivos deja de ser buckets de Supabase: será un `service` (S3 compatible o el del proveedor elegido).
 - Las KEKs se gestionan fuera del repo (GitHub Secrets / plataforma; KMS cuando exista). Perder una KEK = perder
   los datos que protege: hay que respaldarlas.

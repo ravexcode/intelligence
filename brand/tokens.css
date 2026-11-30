@@ -1,0 +1,64 @@
+/*
+ * Intelligence by Ravexcode — design tokens, palette v3 (Paper / Graphite / Crimson).
+ * Source of truth for every surface (web app, emails, docs). Updated 2026-11-30.
+ * Rules: no third color, no third font, never pure #000000.
+ * Headings: Bevan 400 (Title Case, no forced bold). Body: Fira Sans 400/500/600/700.
+ */
+:root {
+  /* Paper — light canvas */
+  --paper-50: #f3f1ec;
+  --paper-100: #edebe6;
+  --paper-200: #d9d7d2;
+  --paper-300: #bfbdb9;
+  --paper-400: #a3a19d;
+  --paper-500: #888681;
+  --paper-600: #6d6c67;
+  --paper-700: #54524e;
+  --paper-800: #3c3a36;
+  --paper-900: #252420;
+
+  /* Graphite — dark ink */
+  --graphite-50: #f8f7f4;
+  --graphite-100: #ecebe8;
+  --graphite-200: #d9d7d4;
+  --graphite-300: #bfbdbb;
+  --graphite-400: #a3a19f;
+  --graphite-500: #878683;
+  --graphite-600: #6d6c69;
+  --graphite-700: #535250;
+  --graphite-800: #3b3a38;
+  --graphite-900: #1f1e1c;
+
+  /* Crimson — accent / danger */
+  --crimson-50: #fef4f3;
+  --crimson-100: #ffe4e1;
+  --crimson-200: #ffc8c3;
+  --crimson-300: #ffa099;
+  --crimson-400: #f17771;
+  --crimson-500: #d95450;
+  --crimson-600: #c23b3b;
+  --crimson-700: #912727;
+  --crimson-800: #6d1216;
+  --crimson-900: #4a0107;
+
+  /* Typography */
+  --font-heading: 'Bevan', Georgia, serif;
+  --font-body: 'Fira Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /*
+   * Semantic tokens: light = Paper canvas + Graphite ink, dark = inverted (Graphite canvas + Paper ink).
+   * light-dark() follows `color-scheme` (system preference or the user's override).
+   */
+  --color-bg: light-dark(var(--paper-50), var(--graphite-900));
+  --color-surface: light-dark(var(--paper-100), var(--graphite-800));
+  --color-surface-raised: light-dark(var(--paper-200), var(--graphite-700));
+  --color-text: light-dark(var(--graphite-900), var(--paper-50));
+  --color-text-muted: light-dark(var(--graphite-700), var(--paper-300));
+  --color-border: light-dark(var(--paper-200), var(--graphite-700));
+  --color-border-strong: light-dark(var(--paper-400), var(--graphite-600));
+  --color-accent: var(--crimson-600);
+  --color-accent-strong: light-dark(var(--crimson-700), var(--crimson-400));
+  --color-accent-soft: light-dark(var(--crimson-100), var(--crimson-900));
+  --color-on-accent: var(--paper-50);
+  --color-danger: light-dark(var(--crimson-700), var(--crimson-400));
+}

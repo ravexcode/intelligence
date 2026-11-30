@@ -1,47 +1,34 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { AuthService } from '../../core/auth/auth.service';
-import { Reveal } from '../../core/motion/reveal';
-import { HealthService } from '../../services/health/health.service';
+import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
+import { Router } from '@angular/router';
+import { UsersService } from '../../services/users/users.service';
+import { EmptyState, ErrorState, LoadingState } from '../../ui/state/state';
 
+/** Entry point after sign-in: opens the first organization the user belongs to. */
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, Reveal],
+  imports: [LoadingState, ErrorState, EmptyState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="hero" appReveal>
-      <p class="eyebrow">Intelligence by Ravexcode</p>
-      <h1>Issues, workflows y repos.<br /><span class="accent">Un solo lugar.</span></h1>
-      <p class="lead">
-        La AI ya escribe código rápido. Intelligence ordena lo demás: qué se construye, en qué orden
-        y si está listo para salir, con revisión humana antes de cada merge.
-      </p>
-      <div class="actions">
-        <a class="button primary" [routerLink]="auth.isAuthenticated() ? '/projects' : '/login'">
-          {{ auth.isAuthenticated() ? 'Ir a mis proyectos' : 'Comenzar' }}
-        </a>
-        <button type="button" class="button ghost" (click)="ready.reload()">
-          <span class="dot" [attr.data-state]="apiState()"></span>
-          {{ apiLabel() }}
-        </button>
-      </div>
-    </section>
+    @if (me.error()) {
+      <app-error-state [error]="$any(me.error())" (retry)="me.reload()" />
+    } @else if (me.hasValue() && me.value().organizations.length === 0) {
+      <app-empty-state
+        title="Aún no perteneces a ninguna organización"
+        hint="Pide a un owner que te agregue, o vuelve a iniciar sesión para crear tu organización personal."
+      />
+    } @else {
+      <app-loading-state label="Abriendo tu organización…" [rows]="2" />
+    }
   `,
 })
 export class Home {
-  protected readonly auth = inject(AuthService);
-  protected readonly ready = inject(HealthService).ready();
+  private readonly router = inject(Router);
+  protected readonly me = inject(UsersService).me();
 
-  protected readonly apiState = computed(() => {
-    if (this.ready.isLoading()) return 'loading';
-    return this.ready.hasValue() && this.ready.value().status === 'ok' ? 'up' : 'down';
-  });
-  protected readonly apiLabel = computed(
-    () =>
-      ({
-        loading: 'Comprobando API…',
-        up: 'API y base de datos en línea',
-        down: 'API no disponible',
-      })[this.apiState()],
-  );
+  constructor() {
+    effect(() => {
+      const first = this.me.hasValue() ? this.me.value().organizations[0] : undefined;
+      if (first) void this.router.navigate(['/o', first.id], { replaceUrl: true });
+    });
+  }
 }

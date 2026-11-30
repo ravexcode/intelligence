@@ -1,14 +1,34 @@
 <a class="skip-link" href="#main">Saltar al contenido</a>
 <header class="topbar">
   <a routerLink="/" class="brand" aria-label="Intelligence, inicio">
-    <span class="logo" aria-hidden="true"></span> Intelligence
+    <app-logo />
   </a>
   <nav aria-label="Principal">
     @if (auth.isAuthenticated()) {
-      <a routerLink="/projects" routerLinkActive="active" ariaCurrentWhenActive="page">Proyectos</a>
+      @if (organizations.hasValue() && organizations.value().length > 0) {
+        <label class="visually-hidden" for="org-switcher">Organización</label>
+        <select id="org-switcher" (change)="switchOrg($any($event.target).value)">
+          @if (!currentOrgId()) {
+            <option value="">Elige una organización</option>
+          }
+          @for (org of organizations.value(); track org.id) {
+            <option [value]="org.id" [selected]="org.id === currentOrgId()">{{ org.name }}</option>
+          }
+        </select>
+      }
+    }
+    <button
+      type="button"
+      class="button ghost icon"
+      (click)="theme.toggle()"
+      [attr.aria-label]="
+        theme.scheme() === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'
+      "
+    >
+      <span aria-hidden="true">{{ theme.scheme() === 'dark' ? '☀' : '☾' }}</span>
+    </button>
+    @if (auth.isAuthenticated()) {
       <button type="button" class="button ghost small" (click)="signOut()">Salir</button>
-    } @else {
-      <a routerLink="/login" routerLinkActive="active" ariaCurrentWhenActive="page">Entrar</a>
     }
   </nav>
 </header>

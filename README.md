@@ -8,7 +8,7 @@ Este repositorio es un monorepo con la API, la web y la base de datos.
 | Paquete                                  | Stack                                                                   | Puerto local     |
 | ---------------------------------------- | ----------------------------------------------------------------------- | ---------------- |
 | [`apps/backend`](apps/backend)           | NestJS 12 + Fastify 5, Zod, Prisma 7, auth propio con GitHub OAuth      | `3000` (`/docs`) |
-| [`apps/frontend`](apps/frontend)         | Angular 22 — **pendiente de rehacer sobre el diseño de Figma**          | `4200`           |
+| [`apps/frontend`](apps/frontend)         | Angular 22, cliente solo de la API (UI provisional hasta el Figma)      | `4200`           |
 | [`packages/database`](packages/database) | PostgreSQL 17 + Prisma (migraciones con rollback, RLS por organización) | `54322`          |
 | [`packages/crypto`](packages/crypto)     | Cifrado por campo (envelope AES-256-GCM), índice ciego HMAC, UUIDv7     | —                |
 
@@ -27,6 +27,7 @@ pnpm db:generate      # compila @intelligence/crypto y @intelligence/database
 pnpm docker:up        # db → migrate (+ seed ficticio) → backend → frontend
 ```
 
+- Web: http://localhost:4200 (entra con el acceso local de desarrollo)
 - API: http://localhost:3000/api/v1 · Swagger: http://localhost:3000/docs · Salud: `/health`, `/ready`
 - Login local (usuario ficticio, solo con `AUTH_DEV_LOGIN=true`):
   `curl -X POST localhost:3000/api/v1/auth/dev-login -H 'Origin: http://localhost:4200' -H 'Content-Type: application/json' -d '{"username":"dev-user"}'`

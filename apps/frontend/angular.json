@@ -22,9 +22,22 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "**/*.{svg,png}",
+                "input": "src/brand/logo",
+                "output": "brand/logo"
               }
             ],
-            "styles": ["src/styles.css"]
+            "styles": [
+              "@fontsource/bevan/latin-400.css",
+              "@fontsource/fira-sans/latin-400.css",
+              "@fontsource/fira-sans/latin-500.css",
+              "@fontsource/fira-sans/latin-600.css",
+              "@fontsource/fira-sans/latin-700.css",
+              "src/brand/tokens.css",
+              "src/styles.css"
+            ]
           },
           "configurations": {
             "production": {
@@ -40,7 +53,15 @@
                   "maximumError": "8kB"
                 }
               ],
-              "outputHashing": "all"
+              "outputHashing": "all",
+              "optimization": {
+                "scripts": true,
+                "styles": {
+                  "minify": true,
+                  "inlineCritical": false
+                },
+                "fonts": true
+              }
             },
             "development": {
               "optimization": false,

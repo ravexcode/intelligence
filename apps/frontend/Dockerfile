@@ -9,6 +9,7 @@ COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 COPY apps/frontend/package.json apps/frontend/
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm install --frozen-lockfile --filter frontend...
+COPY brand brand
 COPY apps/frontend apps/frontend
 RUN pnpm --filter frontend build
 
@@ -16,7 +17,7 @@ RUN pnpm --filter frontend build
 # /api, /health and /ready are proxied to the backend (API_UPSTREAM).
 FROM nginxinc/nginx-unprivileged:1.29-alpine AS runner
 ENV API_UPSTREAM=http://backend:3000 \
-    API_BASE_URL="" SUPABASE_URL="" SUPABASE_ANON_KEY="" DEV_AUTH=false
+    API_BASE_URL=""
 COPY apps/frontend/docker/default.conf.template /etc/nginx/templates/default.conf.template
 COPY --chmod=755 apps/frontend/docker/40-runtime-config.sh /docker-entrypoint.d/40-runtime-config.sh
 COPY --from=build /repo/apps/frontend/dist/frontend/browser /usr/share/nginx/html

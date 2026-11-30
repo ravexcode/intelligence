@@ -1,13 +1,10 @@
 #!/bin/sh
 # Writes /config.json from env vars at container start (see src/app/core/config/app-config.ts).
+# Public settings only: this file is served to every browser. Never put a secret here.
 set -eu
-case "${DEV_AUTH:-false}" in true) dev=true ;; *) dev=false ;; esac
 cat > /usr/share/nginx/html/config.json <<JSON
 {
-  "apiBaseUrl": "${API_BASE_URL:-}",
-  "supabaseUrl": "${SUPABASE_URL:-}",
-  "supabaseAnonKey": "${SUPABASE_ANON_KEY:-}",
-  "devAuth": ${dev}
+  "apiBaseUrl": "${API_BASE_URL:-}"
 }
 JSON
-echo "runtime config written (devAuth=${dev})"
+echo "runtime config written"

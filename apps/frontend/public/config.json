@@ -1,6 +1,3 @@
 {
-  "apiBaseUrl": "",
-  "supabaseUrl": "",
-  "supabaseAnonKey": "",
-  "devAuth": true
+  "apiBaseUrl": ""
 }

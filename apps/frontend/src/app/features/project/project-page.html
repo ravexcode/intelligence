@@ -1,0 +1,283 @@
+@if (project.error()) {
+  <app-error-state [error]="$any(project.error())" (retry)="project.reload()" />
+} @else {
+  <nav class="crumbs" aria-label="Ruta">
+    <a [routerLink]="['/o', orgId()]">{{ org.hasValue() ? org.value().name : 'Organización' }}</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">{{ project.hasValue() ? project.value().name : '…' }}</span>
+  </nav>
+
+  <header class="page-header">
+    <div>
+      <h1>{{ project.hasValue() ? project.value().name : 'Proyecto' }}</h1>
+      @if (project.hasValue() && project.value().description) {
+        <p class="muted">{{ project.value().description }}</p>
+      }
+    </div>
+    @if (canWrite()) {
+      <button
+        type="button"
+        class="button primary"
+        [disabled]="repoList().length === 0"
+        (click)="openIssueForm()"
+      >
+        Nuevo Issue
+      </button>
+    }
+  </header>
+
+  <!-- Repos -->
+  <section aria-labelledby="repos-title" class="section">
+    <div class="section-header">
+      <h2 id="repos-title">Repos</h2>
+      @if (canWrite()) {
+        <button type="button" class="button ghost small" (click)="linkingRepo.set(true)">
+          Vincular repo
+        </button>
+      }
+    </div>
+    @if (repos.error()) {
+      <app-error-state [error]="$any(repos.error())" (retry)="repos.reload()" />
+    } @else if (!repos.hasValue()) {
+      <app-loading-state label="Cargando repos…" [rows]="1" />
+    } @else if (repoList().length === 0) {
+      <app-empty-state
+        title="Este proyecto aún no tiene repos"
+        hint="Vincula al menos un repo de GitHub para crear issues."
+      >
+        @if (canWrite()) {
+          <button type="button" class="button primary" (click)="linkingRepo.set(true)">
+            Vincular repo
+          </button>
+        }
+      </app-empty-state>
+    } @else {
+      <ul class="repos">
+        @for (repo of repoList(); track repo.id) {
+          <li class="card repo">
+            <strong>{{ repo.fullName }}</strong>
+            <span class="muted small">{{ repo.defaultBranch }}</span>
+            <span class="small" [class.muted]="!repo.connected">
+              {{ repo.connected ? 'GitHub App conectada' : 'Sin GitHub App' }}
+            </span>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+
+  <!-- Issues -->
+  <section aria-labelledby="issues-title" class="section">
+    <div class="section-header">
+      <h2 id="issues-title">Issues</h2>
+    </div>
+
+    <form
+      class="filters"
+      role="search"
+      aria-label="Filtrar issues"
+      (submit)="$event.preventDefault()"
+    >
+      <label>
+        Repo
+        <select (change)="setFilter('repoId', $any($event.target).value)">
+          <option value="" [selected]="!filters().repoId">Todos</option>
+          @for (repo of repoList(); track repo.id) {
+            <option [value]="repo.id" [selected]="repo.id === filters().repoId">
+              {{ repo.fullName }}
+            </option>
+          }
+        </select>
+      </label>
+      <label>
+        Estado
+        <select (change)="setFilter('status', $any($event.target).value)">
+          <option value="" [selected]="!filters().status">Todos</option>
+          @for (status of statuses; track status) {
+            <option [value]="status" [selected]="status === filters().status">
+              {{ statusLabels[status] }}
+            </option>
+          }
+        </select>
+      </label>
+      <label>
+        Responsable
+        <select (change)="setFilter('assigneeId', $any($event.target).value)">
+          <option value="" [selected]="!filters().assigneeId">Todos</option>
+          <option value="none" [selected]="filters().assigneeId === 'none'">Sin asignar</option>
+          @for (member of memberList(); track member.userId) {
+            <option [value]="member.userId" [selected]="member.userId === filters().assigneeId">
+              {{ member.username }}
+            </option>
+          }
+        </select>
+      </label>
+      @if (hasFilters()) {
+        <button type="button" class="button ghost small" (click)="clearFilters()">
+          Limpiar filtros
+        </button>
+      }
+    </form>
+
+    @if (issues.error()) {
+      <app-error-state [error]="$any(issues.error())" (retry)="issues.reload()" />
+    } @else if (!issues.hasValue()) {
+      <app-loading-state label="Cargando issues…" />
+    } @else if (issues.value().items.length === 0) {
+      @if (hasFilters()) {
+        <app-empty-state title="Ningún issue coincide con los filtros">
+          <button type="button" class="button" (click)="clearFilters()">Limpiar filtros</button>
+        </app-empty-state>
+      } @else {
+        <app-empty-state
+          title="Sin issues todavía"
+          hint="Crea el primero para empezar a trabajar en este proyecto."
+        >
+          @if (canWrite() && repoList().length > 0) {
+            <button type="button" class="button primary" (click)="openIssueForm()">
+              Nuevo issue
+            </button>
+          }
+        </app-empty-state>
+      }
+    } @else {
+      <div class="table-wrap" [attr.aria-busy]="issues.isLoading()">
+        <table>
+          <caption class="visually-hidden">
+            Issues del proyecto
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Título</th>
+              <th scope="col">Estado</th>
+              <th scope="col">Repo</th>
+              <th scope="col">Responsable</th>
+              <th scope="col">Origen</th>
+              <th scope="col">Creado</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (issue of issues.value().items; track issue.id) {
+              <tr>
+                <th scope="row">
+                  <a [routerLink]="['/o', orgId(), 'issues', issue.id]">{{ issue.title }}</a>
+                </th>
+                <td><app-badge [value]="issue.status" /></td>
+                <td class="muted">{{ issue.repo.fullName }}</td>
+                <td>{{ issue.assignee?.username ?? '—' }}</td>
+                <td><app-badge kind="origin" [value]="issue.origin" /></td>
+                <td class="muted">{{ issue.createdAt | date: 'short' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <app-modal heading="Nuevo Issue" [open]="creatingIssue()" (closed)="creatingIssue.set(false)">
+    <form class="form" (submit)="createIssue($event)">
+      <label for="issue-title">Título</label>
+      <input
+        id="issue-title"
+        required
+        maxlength="256"
+        autocomplete="off"
+        autofocus
+        [value]="issueDraft().title"
+        (input)="patchDraft('title', $any($event.target).value)"
+      />
+      <label for="issue-repo">Repo</label>
+      <select id="issue-repo" required (change)="patchDraft('repoId', $any($event.target).value)">
+        @for (repo of repoList(); track repo.id) {
+          <option [value]="repo.id" [selected]="repo.id === issueDraft().repoId">
+            {{ repo.fullName }}
+          </option>
+        }
+      </select>
+      <label for="issue-assignee">Responsable</label>
+      <select id="issue-assignee" (change)="patchDraft('assigneeId', $any($event.target).value)">
+        <option value="" [selected]="!issueDraft().assigneeId">Sin asignar</option>
+        @for (member of memberList(); track member.userId) {
+          <option [value]="member.userId" [selected]="member.userId === issueDraft().assigneeId">
+            {{ member.username }}
+          </option>
+        }
+      </select>
+      <label for="issue-body">Descripción <span class="muted">(opcional)</span></label>
+      <textarea
+        id="issue-body"
+        rows="5"
+        maxlength="20000"
+        [value]="issueDraft().body"
+        (input)="patchDraft('body', $any($event.target).value)"
+      ></textarea>
+      @if (issueError(); as error) {
+        <p class="form-error" role="alert">
+          {{ error.message }}
+          @for (detail of error.details; track detail) {
+            <br /><small>{{ detail }}</small>
+          }
+        </p>
+      }
+      <div class="form-actions">
+        <button
+          type="submit"
+          class="button primary"
+          [disabled]="issueSaving() || !issueDraft().title.trim() || !issueDraft().repoId"
+        >
+          {{ issueSaving() ? 'Creando…' : 'Crear issue' }}
+        </button>
+      </div>
+    </form>
+  </app-modal>
+
+  <app-modal heading="Vincular Repo" [open]="linkingRepo()" (closed)="linkingRepo.set(false)">
+    <form class="form" (submit)="linkRepo($event)">
+      <p class="muted small">
+        Mientras la GitHub App no esté instalada, vincula el repo a mano con su nombre y su id
+        numérico de GitHub.
+      </p>
+      <label for="repo-name">Repositorio (owner/repo)</label>
+      <input
+        id="repo-name"
+        required
+        autocomplete="off"
+        autofocus
+        placeholder="example-org/example-repo"
+        [value]="repoDraft().fullName"
+        (input)="patchRepo('fullName', $any($event.target).value)"
+      />
+      <label for="repo-id">Id del repositorio en GitHub</label>
+      <input
+        id="repo-id"
+        required
+        inputmode="numeric"
+        pattern="[0-9]{1,20}"
+        autocomplete="off"
+        [value]="repoDraft().externalId"
+        (input)="patchRepo('externalId', $any($event.target).value)"
+      />
+      <label for="repo-branch">Rama principal</label>
+      <input
+        id="repo-branch"
+        autocomplete="off"
+        [value]="repoDraft().defaultBranch"
+        (input)="patchRepo('defaultBranch', $any($event.target).value)"
+      />
+      @if (repoError(); as error) {
+        <p class="form-error" role="alert">
+          {{ error.message }}
+          @for (detail of error.details; track detail) {
+            <br /><small>{{ detail }}</small>
+          }
+        </p>
+      }
+      <div class="form-actions">
+        <button type="submit" class="button primary" [disabled]="repoSaving()">
+          {{ repoSaving() ? 'Vinculando…' : 'Vincular' }}
+        </button>
+      </div>
+    </form>
+  </app-modal>
+}
