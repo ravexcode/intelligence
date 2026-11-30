@@ -40,6 +40,7 @@ Agentes: **Claude Code** es el único que escribe código. **Codex** revisa PRs 
 
 ```bash
 pnpm install                 # dependencias de todo el workspace
+pnpm db:generate             # compila @intelligence/database (cliente Prisma); necesario antes de typecheck/dev
 pnpm docker:up               # stack completo → http://localhost:4200 (API :3000, DB :54322)
 pnpm docker:db               # solo la DB, para desarrollo con hot reload
 pnpm db:deploy               # migraciones + storage.sql contra DIRECT_URL

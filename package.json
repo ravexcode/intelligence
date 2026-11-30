@@ -16,7 +16,7 @@
     "test": "pnpm -r test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "db:generate": "pnpm --filter @intelligence/database generate",
+    "db:generate": "pnpm --filter @intelligence/database build",
     "db:migrate": "pnpm --filter @intelligence/database migrate:dev",
     "db:deploy": "pnpm --filter @intelligence/database migrate:deploy",
     "db:seed": "pnpm --filter @intelligence/database seed",

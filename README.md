@@ -22,6 +22,7 @@ Este repositorio es un monorepo con la API, la web y la base de datos.
 ```bash
 cp .env.example .env          # ajusta SUPABASE_JWT_SECRET
 pnpm install
+pnpm db:generate             # compila @intelligence/database (cliente Prisma)
 pnpm docker:up                # db → migrate → backend → frontend
 ```
 
@@ -37,6 +38,7 @@ pnpm --filter backend token:dev
 ## Desarrollo con hot reload
 
 ```bash
+pnpm db:generate                                 # cliente Prisma + tipos (tras cada install/cambio de schema)
 pnpm docker:db                                   # solo Postgres (Supabase) en :54322
 cp packages/database/.env.example packages/database/.env
 cp apps/backend/.env.example apps/backend/.env
