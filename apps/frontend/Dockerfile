@@ -15,7 +15,7 @@ RUN pnpm --filter frontend build
 
 # Static files served by unprivileged nginx (port 8080).
 # /api, /health and /ready are proxied to the backend (API_UPSTREAM).
-FROM nginxinc/nginx-unprivileged:1.29-alpine AS runner
+FROM nginxinc/nginx-unprivileged:1.31-alpine AS runner
 ENV API_UPSTREAM=http://backend:3000 \
     API_BASE_URL=""
 COPY apps/frontend/docker/default.conf.template /etc/nginx/templates/default.conf.template

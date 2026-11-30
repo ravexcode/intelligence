@@ -14,6 +14,14 @@ updates:
         patterns: ['prisma', '@prisma/*']
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # Pinned by the stack (AGENTS.md): change only with an ADR.
+      - dependency-name: '@types/node' # runtime is Node 24
+        update-types: ['version-update:semver-major']
+      - dependency-name: typescript # Angular 22 requires >=6.0 <6.1
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@fastify/static' # @nestjs/swagger 12 peer allows <=10
+        update-types: ['version-update:semver-major']
     commit-message:
       prefix: chore(deps)
 
@@ -28,5 +36,8 @@ updates:
     directories: [/apps/backend, /apps/frontend]
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: node # runtime pinned to Node 24 (AGENTS.md)
+        update-types: ['version-update:semver-major']
     commit-message:
       prefix: chore(docker)
