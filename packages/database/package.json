@@ -38,7 +38,7 @@
     "@intelligence/crypto": "workspace:*"
   },
   "devDependencies": {
-    "@types/node": "^24.0.0",
+    "@types/node": "^26.6.11",
     "@types/pg": "^8.15.0",
     "dotenv": "^17.2.0",
     "prisma": "7.10.1",
