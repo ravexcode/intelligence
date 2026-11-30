@@ -1,0 +1,54 @@
+{
+  "version": 2,
+  "skills": {
+    "agents-md": {
+      "source": "getsentry/skills",
+      "commit": "a582c51ee29d0f35e6ac321340796f77d43da733",
+      "sourceType": "github",
+      "skillPath": "skills/agents-md/SKILL.md",
+      "computedHash": "bdbf286bbd18b88533f295852e98aabf5577593b74c623a669d4f9985db7e226"
+    },
+    "context-engineering": {
+      "source": "addyosmani/agent-skills",
+      "commit": "e997ac5b9a74eab332d5e9793bb38a38c8cfdd74",
+      "sourceType": "github",
+      "skillPath": "skills/context-engineering/SKILL.md",
+      "computedHash": "0b9e3d177ec4e42d9b39c76ef8ee751f88cce40e3879c785a1a8c6eeabc6119d"
+    },
+    "documentation-and-adrs": {
+      "source": "addyosmani/agent-skills",
+      "commit": "e997ac5b9a74eab332d5e9793bb38a38c8cfdd74",
+      "sourceType": "github",
+      "skillPath": "skills/documentation-and-adrs/SKILL.md",
+      "computedHash": "deb39d7c8157563bc14a48f0d22003c82f4d8370b69c96efde476fe12318d188"
+    },
+    "engram-docs-alignment": {
+      "source": "Gentleman-Programming/engram",
+      "commit": "11521f4f3776db6d94dc17c11731bad35b71c7bc",
+      "sourceType": "github",
+      "skillPath": "skills/docs-alignment/SKILL.md",
+      "computedHash": "801c602a860fd9f697f4f35302cc5af22daecc30f78fdbf2a485bd8897dccd21"
+    },
+    "engram-memory-protocol": {
+      "source": "Gentleman-Programming/engram",
+      "commit": "11521f4f3776db6d94dc17c11731bad35b71c7bc",
+      "sourceType": "github",
+      "skillPath": "skills/memory-protocol/SKILL.md",
+      "computedHash": "f2b5d923fbcc0e2a620e54162556b96ad4cf780dc5772c15a269af9e093462f3"
+    },
+    "skill-creator": {
+      "source": "anthropics/skills",
+      "commit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+      "sourceType": "github",
+      "skillPath": "skills/skill-creator/SKILL.md",
+      "computedHash": "2d7f889e6ae93c6c27d699856942c336b5b8644537496987d5571043d059b1dc"
+    },
+    "spec-driven-development": {
+      "source": "addyosmani/agent-skills",
+      "commit": "e997ac5b9a74eab332d5e9793bb38a38c8cfdd74",
+      "sourceType": "github",
+      "skillPath": "skills/spec-driven-development/SKILL.md",
+      "computedHash": "e560111a2823150a1be6d5a264cd3449dbdb9c67de011eea29204b4dee438e58"
+    }
+  }
+}

@@ -1,0 +1,42 @@
+// Source of truth for the relational schema.
+// - Every change goes through `pnpm db:migrate --name <change>` (never edit applied migrations).
+// - RLS policies, grants and storage buckets live as raw SQL inside migrations.
+// - Read packages/database/AGENTS.md before editing.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// One row per Supabase Auth user. `id` equals `auth.users.id` (the JWT `sub`).
+model Profile {
+  id          String    @id @db.Uuid
+  displayName String?   @map("display_name") @db.VarChar(80)
+  /// Path of the avatar object inside the private `avatars` storage bucket.
+  avatarPath  String?   @map("avatar_path") @db.VarChar(512)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  projects    Project[]
+
+  @@map("profiles")
+}
+
+/// A workspace that groups repositories, issues and workflows.
+model Project {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  ownerId     String   @map("owner_id") @db.Uuid
+  name        String   @db.VarChar(120)
+  description String?  @db.VarChar(2000)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  owner       Profile  @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId, createdAt(sort: Desc)])
+  @@map("projects")
+}

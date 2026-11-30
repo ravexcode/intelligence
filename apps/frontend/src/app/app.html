@@ -1,0 +1,17 @@
+<a class="skip-link" href="#main">Saltar al contenido</a>
+<header class="topbar">
+  <a routerLink="/" class="brand" aria-label="Intelligence, inicio">
+    <span class="logo" aria-hidden="true"></span> Intelligence
+  </a>
+  <nav aria-label="Principal">
+    @if (auth.isAuthenticated()) {
+      <a routerLink="/projects" routerLinkActive="active" ariaCurrentWhenActive="page">Proyectos</a>
+      <button type="button" class="button ghost small" (click)="signOut()">Salir</button>
+    } @else {
+      <a routerLink="/login" routerLinkActive="active" ariaCurrentWhenActive="page">Entrar</a>
+    }
+  </nav>
+</header>
+<main id="main" tabindex="-1">
+  <router-outlet />
+</main>

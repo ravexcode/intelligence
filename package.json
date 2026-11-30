@@ -1,0 +1,34 @@
+{
+  "name": "intelligence",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.15.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter backend --filter frontend dev",
+    "dev:backend": "pnpm --filter backend dev",
+    "dev:frontend": "pnpm --filter frontend dev",
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:generate": "pnpm --filter @intelligence/database generate",
+    "db:migrate": "pnpm --filter @intelligence/database migrate:dev",
+    "db:deploy": "pnpm --filter @intelligence/database migrate:deploy",
+    "db:seed": "pnpm --filter @intelligence/database seed",
+    "db:studio": "pnpm --filter @intelligence/database studio",
+    "docker:up": "docker compose up -d --build",
+    "docker:db": "docker compose up -d db",
+    "docker:down": "docker compose down",
+    "docker:reset": "docker compose down -v",
+    "docker:logs": "docker compose logs -f",
+    "db:storage": "pnpm --filter @intelligence/database storage"
+  },
+  "devDependencies": {
+    "prettier": "^3.4.2"
+  }
+}

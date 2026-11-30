@@ -1,0 +1,4 @@
+# Every change needs review from the owner (enforced by branch protection when available).
+*                       @ravexcode
+/packages/database/     @ravexcode
+/.github/               @ravexcode

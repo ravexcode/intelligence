@@ -1,0 +1,14 @@
+pnpm-lock.yaml
+**/dist
+**/.next
+**/coverage
+**/generated
+**/migrations/**/*.sql
+.agents/
+.claude/
+**/.agents/
+**/.claude/
+docs/ROADMAP.md
+**/skills-lock.json
+.mcp.json
+**/.angular
