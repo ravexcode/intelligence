@@ -44,6 +44,11 @@ export const routes: Routes = [
     ],
   },
   {
+    path: 'coming-soon',
+    // No static title: the page sets it in the visitor's language.
+    loadComponent: () => import('./features/coming-soon/coming-soon').then((m) => m.ComingSoon),
+  },
+  {
     path: '**',
     title: 'No encontrado · Intelligence',
     loadComponent: () => import('./features/not-found/not-found').then((m) => m.NotFound),

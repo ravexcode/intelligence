@@ -1,37 +1,41 @@
-<a class="skip-link" href="#main">Saltar al contenido</a>
-<header class="topbar">
-  <a routerLink="/" class="brand" aria-label="Intelligence, inicio">
-    <app-logo />
-  </a>
-  <nav aria-label="Principal">
-    @if (auth.isAuthenticated()) {
-      @if (organizations.hasValue() && organizations.value().length > 0) {
-        <label class="visually-hidden" for="org-switcher">Organización</label>
-        <select id="org-switcher" (change)="switchOrg($any($event.target).value)">
-          @if (!currentOrgId()) {
-            <option value="">Elige una organización</option>
-          }
-          @for (org of organizations.value(); track org.id) {
-            <option [value]="org.id" [selected]="org.id === currentOrgId()">{{ org.name }}</option>
-          }
-        </select>
+@if (!bare()) {
+  <a class="skip-link" href="#main">Saltar al contenido</a>
+  <header class="topbar">
+    <a routerLink="/" class="brand" aria-label="Intelligence, inicio">
+      <app-logo />
+    </a>
+    <nav aria-label="Principal">
+      @if (auth.isAuthenticated()) {
+        @if (organizations.hasValue() && organizations.value().length > 0) {
+          <label class="visually-hidden" for="org-switcher">Organización</label>
+          <select id="org-switcher" (change)="switchOrg($any($event.target).value)">
+            @if (!currentOrgId()) {
+              <option value="">Elige una organización</option>
+            }
+            @for (org of organizations.value(); track org.id) {
+              <option [value]="org.id" [selected]="org.id === currentOrgId()">
+                {{ org.name }}
+              </option>
+            }
+          </select>
+        }
       }
-    }
-    <button
-      type="button"
-      class="button ghost icon"
-      (click)="theme.toggle()"
-      [attr.aria-label]="
-        theme.scheme() === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'
-      "
-    >
-      <span aria-hidden="true">{{ theme.scheme() === 'dark' ? '☀' : '☾' }}</span>
-    </button>
-    @if (auth.isAuthenticated()) {
-      <button type="button" class="button ghost small" (click)="signOut()">Salir</button>
-    }
-  </nav>
-</header>
+      <button
+        type="button"
+        class="button ghost icon"
+        (click)="theme.toggle()"
+        [attr.aria-label]="
+          theme.scheme() === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'
+        "
+      >
+        <span aria-hidden="true">{{ theme.scheme() === 'dark' ? '☀' : '☾' }}</span>
+      </button>
+      @if (auth.isAuthenticated()) {
+        <button type="button" class="button ghost small" (click)="signOut()">Salir</button>
+      }
+    </nav>
+  </header>
+}
 <main id="main" tabindex="-1">
   <router-outlet />
 </main>

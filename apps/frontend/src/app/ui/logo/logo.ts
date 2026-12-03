@@ -33,6 +33,7 @@ import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core
     }
     .wordmark {
       font-family: var(--font-heading);
+      font-weight: 600;
       font-size: 1.05rem;
       line-height: 1;
       color: var(--color-text);

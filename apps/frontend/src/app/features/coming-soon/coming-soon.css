@@ -1,0 +1,78 @@
+/* Page layout and type. Colors follow `color-scheme` through light-dark(); glass in liquid-glass.css. */
+:host {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100dvh;
+  background: light-dark(var(--paper-50), var(--graphite-950));
+  color: var(--color-text);
+  text-align: center;
+  -webkit-user-select: none;
+  user-select: none;
+}
+app-landing-controls {
+  padding: 1rem 1rem 0;
+}
+.content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem 1.5rem;
+}
+h1 {
+  margin: 0 0 1.5rem;
+  font-size: clamp(2.75rem, 11vw, 6.5rem);
+  /* The gradient is clipped to the line box: leave room for descenders. */
+  line-height: 1.35;
+}
+@supports (background-clip: text) {
+  h1 {
+    background: linear-gradient(
+      105deg,
+      var(--color-text) 55%,
+      light-dark(var(--graphite-700), var(--paper-200))
+    );
+    background-clip: text;
+    color: transparent;
+  }
+}
+footer {
+  padding-inline: 1rem;
+}
+.giant {
+  display: block;
+  inline-size: 100%;
+  max-block-size: 16rem;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 180px;
+}
+.giant text {
+  fill: url(#cs-word);
+  stroke: color-mix(in oklab, var(--color-text) 24%, transparent);
+  stroke-width: 1;
+}
+.word-top {
+  stop-color: var(--color-text);
+  stop-opacity: 0.1;
+}
+.word-bottom {
+  stop-color: var(--color-text);
+  stop-opacity: 0;
+}
+footer p {
+  margin: 0;
+  padding-block: 0.75rem 1.25rem;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+@media (forced-colors: active) {
+  h1 {
+    background: none;
+    color: CanvasText;
+  }
+}

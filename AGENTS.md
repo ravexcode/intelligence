@@ -36,7 +36,7 @@ Agentes: **Claude Code** es el único que escribe código. **Codex** revisa PRs 
 ├── apps/frontend/            # UI Angular, solo habla con la API (UI provisional hasta el Figma) — tiene su AGENTS.md
 ├── packages/database/        # Prisma schema, migraciones + down.sql, RLS por organización, seed — tiene su AGENTS.md
 ├── packages/crypto/          # cifrado por campo, índice ciego, UUIDv7 (lo usan database y backend)
-├── brand/                    # tokens de marca v3 y logo (el SVG oficial aún falta)
+├── brand/                    # tokens de marca v3 y logo oficial (SVG)
 └── scripts/                  # setup-local (secretos locales aleatorios), protect-master
 ```
 

@@ -30,7 +30,7 @@
               }
             ],
             "styles": [
-              "@fontsource/bevan/latin-400.css",
+              "@fontsource/poppins/latin-600.css",
               "@fontsource/fira-sans/latin-400.css",
               "@fontsource/fira-sans/latin-500.css",
               "@fontsource/fira-sans/latin-600.css",

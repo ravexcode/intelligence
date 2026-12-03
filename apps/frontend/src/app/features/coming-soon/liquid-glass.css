@@ -1,0 +1,84 @@
+/*
+ * Liquid glass: translucent fill, blur + saturation, specular rim, inner glow and soft depth.
+ * Solid fallbacks without backdrop-filter and with prefers-reduced-transparency.
+ */
+.glass,
+.submit {
+  --rim: light-dark(var(--paper-50), color-mix(in oklab, var(--paper-50) 38%, transparent));
+  --depth: color-mix(in oklab, var(--graphite-900) 28%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(1.8);
+  backdrop-filter: blur(22px) saturate(1.8);
+}
+.glass {
+  border: 1px solid
+    light-dark(
+      color-mix(in oklab, var(--graphite-900) 14%, transparent),
+      color-mix(in oklab, var(--paper-50) 16%, transparent)
+    );
+  background:
+    linear-gradient(
+      145deg,
+      light-dark(
+        color-mix(in oklab, var(--paper-50) 70%, transparent),
+        color-mix(in oklab, var(--paper-50) 10%, transparent)
+      ),
+      transparent 45%
+    ),
+    light-dark(
+      color-mix(in oklab, var(--paper-50) 55%, transparent),
+      color-mix(in oklab, var(--graphite-950) 52%, transparent)
+    );
+  box-shadow:
+    inset 0 1px 0 var(--rim),
+    inset 0 -1px 1px color-mix(in oklab, var(--rim) 50%, transparent),
+    inset 0 0 2rem color-mix(in oklab, var(--paper-50) 8%, transparent),
+    0 1.5rem 3.5rem -1.25rem var(--depth);
+}
+/* Ink pill on paper, paper pill on graphite. */
+.submit {
+  border: 1px solid var(--rim);
+  background: light-dark(
+    color-mix(in oklab, var(--graphite-900) 90%, transparent),
+    color-mix(in oklab, var(--paper-50) 92%, transparent)
+  );
+  color: light-dark(var(--paper-50), var(--graphite-900));
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, var(--paper-50) 50%, transparent),
+    inset 0 -3px 8px color-mix(in oklab, var(--crimson-500) 22%, transparent),
+    0 0.6rem 1.25rem -0.5rem var(--depth);
+}
+.submit:hover {
+  background: light-dark(var(--graphite-800), var(--paper-50));
+}
+button:focus-visible {
+  outline: 2px solid light-dark(var(--crimson-700), var(--crimson-300));
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .submit {
+    transition:
+      transform 160ms var(--ease-out),
+      background-color 160ms var(--ease-out);
+  }
+  .submit:active {
+    transform: scale(0.97);
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    background: var(--color-surface);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .submit {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .glass {
+    background: var(--color-surface);
+  }
+  .submit {
+    background: light-dark(var(--graphite-900), var(--paper-50));
+  }
+}

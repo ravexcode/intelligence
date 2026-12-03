@@ -1,8 +1,8 @@
 /*
  * Intelligence by Ravexcode — design tokens, palette v3 (Paper / Graphite / Crimson).
- * Source of truth for every surface (web app, emails, docs). Updated 2026-11-30.
+ * Source of truth for every surface (web app, emails, docs). Updated 2026-12-03.
  * Rules: no third color, no third font, never pure #000000.
- * Headings: Bevan 400 (Title Case, no forced bold). Body: Fira Sans 400/500/600/700.
+ * Headings: Poppins 600 (Title Case). Body: Fira Sans 400/500/600/700.
  */
 :root {
   /* Paper — light canvas */
@@ -28,6 +28,7 @@
   --graphite-700: #535250;
   --graphite-800: #3b3a38;
   --graphite-900: #1f1e1c;
+  --graphite-950: #0f0e0d;
 
   /* Crimson — accent / danger */
   --crimson-50: #fef4f3;
@@ -42,7 +43,7 @@
   --crimson-900: #4a0107;
 
   /* Typography */
-  --font-heading: 'Bevan', Georgia, serif;
+  --font-heading: 'Poppins', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-body: 'Fira Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   /*
