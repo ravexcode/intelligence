@@ -16,7 +16,7 @@
 ## Stack
 
 - **Angular 22**: standalone, **zoneless**, **signals**, control flow, `httpResource`, `withViewTransitions()`.
-- Tests: Vitest vía `ng test`. Build: `@angular/build` (esbuild). Fuentes: `@fontsource/bevan`, `@fontsource/fira-sans`.
+- Tests: Vitest vía `ng test`. Build: `@angular/build` (esbuild). Fuentes: `@fontsource/poppins`, `@fontsource/fira-sans`.
 
 ## Comandos
 
@@ -43,7 +43,7 @@ src/app/
 ├── core/       # config (/config.json), auth, http (interceptores), api-error, theme, motion
 ├── services/   # un consumidor por módulo del backend: users, organizations, projects, repos, issues, integrations
 ├── ui/         # piezas base: logo, badge, estados (loading/empty/error), modal (<dialog> nativo)
-└── features/   # páginas lazy: login, auth-callback, home, organization, project, issue, not-found
+└── features/   # páginas lazy: login, auth-callback, home, organization, project, issue, coming-soon (landing pública, excepción aprobada), not-found
 ```
 
 - Los modelos de `services/**` reflejan `apps/backend/src/modules/**/**.schemas.ts`: si cambia uno, cambia el otro.

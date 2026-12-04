@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+  <title>Intelligence by Ravexcode — logo</title>
+  <desc>Vectorized from the logo shared by Rafael Martinez on 2026-11-30. Slanted mark, Crimson 600 #C23B3B with a Crimson 200 #FFC8C3 parallelogram. Transparent background. Sampled original colors were #C93A3C and #FBBFBF; mapped to the brand scale v3.</desc>
+  <!-- Main slanted mark -->
+  <polygon points="505,305 755,305 642,481 564,481 435,692 257,692" fill="#C23B3B"/>
+  <!-- Pink parallelogram -->
+  <polygon points="589,513 738,513 627,692 477,692" fill="#FFC8C3"/>
+</svg>

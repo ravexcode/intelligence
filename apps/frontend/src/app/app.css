@@ -31,6 +31,14 @@ main {
   margin-inline: auto;
   padding-block: clamp(1.5rem, 5vw, 3rem);
 }
+/* Standalone landing pages: no header, no container. */
+:host(.bare) {
+  grid-template-rows: 1fr;
+}
+:host(.bare) main {
+  inline-size: 100%;
+  padding: 0;
+}
 main:focus {
   outline: none;
 }

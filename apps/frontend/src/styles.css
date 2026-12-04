@@ -1,6 +1,6 @@
 /*
  * Global styles. Colors and fonts come ONLY from brand/tokens.css (palette v3):
- * Paper / Graphite / Crimson, Bevan (headings) + Fira Sans (text). No third color or font.
+ * Paper / Graphite / Crimson, Poppins (headings) + Fira Sans (text). No third color or font.
  */
 :root {
   color-scheme: light dark;
@@ -21,6 +21,14 @@
   accent-color: var(--color-accent);
 }
 
+/* Coming-soon landing canvas, so that overscroll matches the page in both schemes. */
+html:has(app-coming-soon) {
+  &,
+  body {
+    background: light-dark(var(--paper-50), var(--graphite-950));
+  }
+}
+
 *,
 *::before,
 *::after {
@@ -32,12 +40,12 @@ body {
   color: var(--color-text);
 }
 
-/* Headings: Bevan 400, Title Case in copy, never forced bold. */
+/* Headings: Poppins 600 (the only weight loaded), Title Case in copy. */
 h1,
 h2,
 h3 {
   font-family: var(--font-heading);
-  font-weight: 400;
+  font-weight: 600;
   line-height: 1.15;
   text-wrap: balance;
   margin: 0 0 0.75rem;

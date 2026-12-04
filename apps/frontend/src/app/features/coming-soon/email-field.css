@@ -1,0 +1,185 @@
+/* One liquid glass pill: icon, email input and submit button. Messages sit in their own glass. */
+.waitlist {
+  inline-size: min(100%, 34rem);
+}
+.pill {
+  --accent: light-dark(var(--crimson-700), var(--crimson-300));
+  --ring: color-mix(in oklab, var(--crimson-500) 28%, transparent);
+  --lift: 0 1.5rem 3rem -1.5rem color-mix(in oklab, var(--graphite-900) 45%, transparent);
+  --edge: inset 0 1px 0
+    light-dark(var(--paper-50), color-mix(in oklab, var(--paper-50) 24%, transparent));
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border: 1px solid var(--graphite-500);
+  border-radius: 99rem;
+  background:
+    linear-gradient(
+      180deg,
+      light-dark(var(--paper-50), color-mix(in oklab, var(--paper-50) 9%, transparent)),
+      transparent 65%
+    ),
+    light-dark(
+      color-mix(in oklab, var(--paper-50) 68%, transparent),
+      color-mix(in oklab, var(--graphite-950) 66%, transparent)
+    );
+  box-shadow: var(--edge), var(--lift);
+}
+.pill:hover {
+  border-color: light-dark(var(--graphite-700), var(--paper-300));
+}
+.pill:has(input:focus-visible) {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+  box-shadow:
+    0 0 0 7px var(--ring),
+    var(--edge),
+    var(--lift);
+}
+/* Thicker ring, tint and a different icon: not color alone. */
+.pill:has([aria-invalid='true']) {
+  border-color: var(--accent);
+  background: light-dark(
+    color-mix(in oklab, var(--crimson-100) 88%, transparent),
+    color-mix(in oklab, var(--crimson-900) 76%, transparent)
+  );
+  box-shadow:
+    inset 0 0 0 1px var(--accent),
+    var(--lift);
+}
+.field {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-inline-size: 0;
+}
+.field svg {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 1.1rem;
+  translate: 0 -50%;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: light-dark(var(--graphite-700), var(--paper-300));
+  pointer-events: none;
+}
+.field:focus-within svg,
+.pill:has([aria-invalid='true']) svg {
+  color: var(--accent);
+}
+/* The pill is the visible field: the input itself is bare, and rounded so that any
+   browser autofill tint that cannot be overridden still follows its shape. */
+input {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 3.5rem;
+  padding: 0 0.75rem 0 3.1rem;
+  border: 0;
+  border-radius: 99rem;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 1.05rem;
+  caret-color: var(--accent);
+  -webkit-user-select: text;
+  user-select: text;
+}
+input:focus-visible {
+  outline: none; /* drawn on the pill */
+}
+input::placeholder {
+  color: light-dark(var(--graphite-700), var(--paper-400));
+  opacity: 1;
+}
+/* Postpone the browser's autofill colors indefinitely so that the glass shows through. */
+input:is(:autofill, :-webkit-autofill) {
+  -webkit-text-fill-color: var(--color-text);
+  caret-color: var(--color-text);
+  transition:
+    background-color 0s linear 100000s,
+    color 0s linear 100000s;
+}
+/* Autofilled fields keep a non-color cue: a thicker neutral ring, without layout shift. */
+.pill:has(input:is(:autofill, :-webkit-autofill)) {
+  box-shadow:
+    inset 0 0 0 1px var(--graphite-500),
+    var(--lift);
+}
+.submit {
+  min-block-size: 3.5rem;
+  padding-inline: 1.6rem;
+  border-radius: 99rem;
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.error,
+.notice {
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  margin: 1rem auto 0;
+  padding: 0.55rem 1.1rem;
+  border: 1px solid color-mix(in oklab, var(--color-text) 16%, transparent);
+  border-radius: 1.25rem;
+  background: light-dark(
+    color-mix(in oklab, var(--paper-50) 86%, transparent),
+    color-mix(in oklab, var(--graphite-950) 82%, transparent)
+  );
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  backdrop-filter: blur(18px) saturate(1.6);
+  font-size: 0.95rem;
+  text-wrap: balance;
+}
+.error {
+  color: light-dark(var(--crimson-800), var(--crimson-200));
+  font-weight: 500;
+}
+/* Live regions stay in the DOM; empty ones are invisible. */
+.error:empty,
+.notice:empty {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* Narrow screens: same glass, input on top and a full-width button below. */
+@media (max-width: 30rem) {
+  .pill {
+    flex-direction: column;
+    align-items: stretch;
+    border-radius: 2rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pill {
+    transition:
+      border-color 160ms var(--ease-out),
+      box-shadow 160ms var(--ease-out);
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .pill,
+  .error:not(:empty),
+  .notice:not(:empty) {
+    background: var(--color-surface);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .pill,
+  .error:not(:empty),
+  .notice:not(:empty) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--color-surface);
+  }
+}
