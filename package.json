@@ -31,6 +31,6 @@
     "setup:local": "node scripts/setup-local.mjs"
   },
   "devDependencies": {
-    "prettier": "^3.4.2"
+    "prettier": "^3.10.2"
   }
 }
