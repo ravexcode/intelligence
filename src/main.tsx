@@ -6,7 +6,11 @@ const root = document.getElementById("app");
 if (!root) throw new Error("Root element #app not found");
 
 try {
-  readConfig();
+  const config = readConfig();
+  if (import.meta.env.DEV && config.useMocks) {
+    const { installMocks } = await import("./mocks");
+    installMocks();
+  }
   render(<App />, root);
 } catch (err) {
   if (err instanceof ConfigError) {

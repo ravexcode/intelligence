@@ -1,0 +1,5 @@
+<!-- TODO(brand): reemplazar por SVG oficial. Placeholder geométrico, modo graphite, fondo transparente. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="Intelligence by Ravexcode">
+  <path d="M8 44 L22 4 L32 4 L18 44 Z" fill="#E10600"/>
+  <path d="M24 44 L29 30 L40 30 L35 44 Z" fill="#FFC8C3"/>
+</svg>

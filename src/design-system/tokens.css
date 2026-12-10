@@ -1,0 +1,149 @@
+/*
+ * Intelligence Design System V3.2 — tokens.
+ * Única fuente de color, tipografía, radios, espaciado y vidrio.
+ * Ningún componente usa valores fuera de este archivo.
+ */
+:root {
+  color-scheme: dark;
+
+  /* Escala Paper */
+  --paper-50: #f3f1ec;
+  --paper-100: #edebe6;
+  --paper-200: #d9d7d2;
+  --paper-300: #bfbdb9;
+  --paper-400: #a3a19d;
+  --paper-500: #74726d;
+  --paper-600: #4f4d49;
+  --paper-700: #33312e;
+  --paper-800: #1a1917;
+  --paper-900: #010101;
+
+  /* Escala Graphite */
+  --graphite-50: #f8f7f4;
+  --graphite-100: #ecebe8;
+  --graphite-200: #d9d7d4;
+  --graphite-300: #bfbdbb;
+  --graphite-400: #a3a19f;
+  --graphite-500: #74726e;
+  --graphite-600: #4f4d4a;
+  --graphite-700: #2e2c2a;
+  --graphite-800: #171615;
+  --graphite-900: #010101;
+
+  /* Escala Crimson */
+  --crimson-50: #fef3f2;
+  --crimson-100: #ffe3df;
+  --crimson-200: #ffc8c3;
+  --crimson-300: #ff8a80;
+  --crimson-400: #ff4d42;
+  --crimson-500: #e8261a;
+  --crimson-600: #e10600;
+  --crimson-700: #b00500;
+  --crimson-800: #7a0300;
+  --crimson-900: #4d0200;
+
+  /* Color base */
+  --bg-0: #010101;
+  --bg-1: #171615;
+  --panel-base: #0b0a09;
+  --accent: #e10600;
+  --accent-text: #ff4d42;
+  --ink: #f3f1ec;
+  --ink-2: #bfbdb9;
+  --ink-3: #a3a19d;
+  --border: #242220;
+  --border-strong: #3a3835;
+  --logo-secondary: #ffc8c3;
+
+  /* Estados semánticos (sin verde ni amarillo de marca) */
+  --state-success: var(--ink);
+  --state-progress: var(--ink-2);
+  --state-attention: var(--crimson-200);
+  --state-failure: var(--accent-text);
+  --state-muted: var(--ink-3);
+
+  /* Fondo de página */
+  --page-gradient: linear-gradient(168deg, #080707 0%, #010101 52%, #050303 100%);
+  --page-glow-1: radial-gradient(48rem 32rem at 12% -8%, rgb(225 6 0 / 0.08), transparent 70%);
+  --page-glow-2: radial-gradient(40rem 28rem at 100% 100%, rgb(225 6 0 / 0.05), transparent 70%);
+
+  /* Blancos translúcidos (vidrio, chips, botones) */
+  --white-02: rgb(255 255 255 / 0.02);
+  --white-04: rgb(255 255 255 / 0.04);
+  --white-06: rgb(255 255 255 / 0.06);
+  --white-10: rgb(255 255 255 / 0.1);
+  --white-12: rgb(255 255 255 / 0.12);
+  --white-16: rgb(255 255 255 / 0.16);
+  --accent-04: rgb(225 6 0 / 0.04);
+  --accent-16: rgb(225 6 0 / 0.16);
+  --scrim: rgb(1 1 1 / 0.72);
+
+  /* Liquid glass */
+  --glass-bg: linear-gradient(160deg, var(--white-06) 0%, var(--white-02) 70%, var(--accent-04) 100%), var(--panel-base);
+  --glass-border: 1px solid var(--white-16);
+  --glass-highlight: inset 0 1px 0 var(--white-12);
+  --glass-blur-panel: blur(18px) saturate(1.5);
+  --glass-blur-surface: blur(12px) saturate(1.4);
+  --glass-blur-button: blur(10px) saturate(1.4);
+  --shadow-soft: 0 8px 24px rgb(1 1 1 / 0.48);
+  --shadow-button: 0 2px 8px rgb(1 1 1 / 0.4);
+
+  /* Tipografía */
+  --font-sans: Inter, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Display H1 44pt / 800 / -0.04em */
+  --type-display-size: clamp(2rem, 1.25rem + 3vw, 3.667rem);
+  --type-display-weight: 800;
+  --type-display-tracking: -0.04em;
+  --type-display-leading: 1.05;
+  /* Section Heading 16pt / 700 / -0.03em */
+  --type-section-size: 1.333rem;
+  --type-section-weight: 700;
+  --type-section-tracking: -0.03em;
+  --type-section-leading: 1.25;
+  /* Interface Body 11.5pt / 400 / 1.65 */
+  --type-body-size: 0.958rem;
+  --type-body-weight: 400;
+  --type-body-leading: 1.65;
+  /* Meta 9pt / 700 / +0.18em, mayúsculas, accent-text */
+  --type-meta-size: 0.75rem;
+  --type-meta-weight: 700;
+  --type-meta-tracking: 0.18em;
+  /* Eyebrow 8.5pt / 700 / +0.22em, mayúsculas, ink-3 */
+  --type-eyebrow-size: 0.708rem;
+  --type-eyebrow-weight: 700;
+  --type-eyebrow-tracking: 0.22em;
+  /* Small (controles compactos) */
+  --type-small-size: 0.875rem;
+
+  /* Radios */
+  --radius-keycap: 4px;
+  --radius-button: 8px;
+  --radius-panel: 12px;
+  --radius-glass: 18px;
+  --radius-pill: 999px;
+
+  /* Espaciado base 4px */
+  --space-1: 0.25rem; /* 4 */
+  --space-2: 0.5rem; /* 8 */
+  --space-4: 1rem; /* 16 */
+  --space-6: 1.5rem; /* 24 — referencia entre bloques */
+  --space-8: 2rem; /* 32 */
+  --space-12: 3rem; /* 48 */
+
+  /* Movimiento */
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Foco */
+  --focus-ring: 2px solid var(--accent);
+  --focus-offset: 2px;
+
+  /* Layout */
+  --content-max: 80rem;
+  --control-height: 2.5rem;
+  --control-height-sm: 2rem;
+  --control-height-lg: 3rem;
+}

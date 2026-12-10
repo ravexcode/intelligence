@@ -1,6 +1,15 @@
-import { AppRoutes } from "./routes";
+import "@/design-system";
+import { SessionProvider } from "@/core";
+import { ToastProvider } from "@/design-system";
+import { AppRoutes } from "@/routes";
 
-/** Root component. Providers (session, toasts) and the layout shell are wired here. */
+/** Root component: session, toasts and routes. */
 export function App() {
-  return <AppRoutes />;
+  return (
+    <SessionProvider>
+      <ToastProvider>
+        <AppRoutes />
+      </ToastProvider>
+    </SessionProvider>
+  );
 }

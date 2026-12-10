@@ -1,0 +1,6 @@
+<!-- TODO(brand): reemplazar por SVG oficial. Favicon en modo graphite. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <rect width="48" height="48" rx="8" fill="#010101"/>
+  <path d="M8 44 L22 4 L32 4 L18 44 Z" fill="#E10600"/>
+  <path d="M24 44 L29 30 L40 30 L35 44 Z" fill="#FFC8C3"/>
+</svg>
