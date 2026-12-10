@@ -1,6 +1,6 @@
-<!-- TODO(brand): reemplazar por SVG oficial. Favicon en modo graphite. -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
-  <rect width="48" height="48" rx="8" fill="#010101"/>
-  <path d="M8 44 L22 4 L32 4 L18 44 Z" fill="#E10600"/>
-  <path d="M24 44 L29 30 L40 30 L35 44 Z" fill="#FFC8C3"/>
+<!-- Marca oficial, colores V3.2. Favicon en modo graphite. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="206 198.5 600 600" width="48" height="48">
+  <rect x="206" y="198.5" width="600" height="600" rx="100" fill="#010101"/>
+  <polygon points="505,305 755,305 642,481 564,481 435,692 257,692" fill="#E10600"/>
+  <polygon points="589,513 738,513 627,692 477,692" fill="#FFC8C3"/>
 </svg>

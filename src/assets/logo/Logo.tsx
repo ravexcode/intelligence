@@ -1,6 +1,6 @@
 /*
- * TODO(brand): reemplazar por SVG oficial.
- * Placeholder geométrico de la marca inclinada: pieza principal + paralelogramo.
+ * Marca inclinada oficial (brand/logo/intelligence-logo.svg del PR #12), con los
+ * colores V3.2. El viewBox recorta el margen vacío del archivo original.
  * Geometría compartida con logo.svg y public/favicon.svg.
  */
 import { cx } from "@/design-system/cx";
@@ -17,12 +17,11 @@ const MODES: Record<LogoMode, { bg: string; primary: string; secondary: string }
   paper: { bg: "var(--paper-50)", primary: "var(--accent)", secondary: "var(--crimson-400)" },
 };
 
-/** Geometría en un viewBox de 48×48. El paralelogramo mide 12 de ancho. */
-export const LOGO_VIEWBOX = "0 0 48 48";
-export const LOGO_PRIMARY_PATH = "M8 44 L22 4 L32 4 L18 44 Z";
-export const LOGO_SECONDARY_PATH = "M24 44 L29 30 L40 30 L35 44 Z";
+export const LOGO_VIEWBOX = "256 248.5 500 500";
+export const LOGO_PRIMARY_POINTS = "505,305 755,305 642,481 564,481 435,692 257,692";
+export const LOGO_SECONDARY_POINTS = "589,513 738,513 627,692 477,692";
 /** Ancho del paralelogramo relativo al viewBox: espacio libre por lado. */
-const CLEAR_SPACE_RATIO = 11 / 48;
+const CLEAR_SPACE_RATIO = 150 / 500;
 
 export interface LogoProps {
   mode?: LogoMode;
@@ -64,9 +63,9 @@ export function Logo({
       focusable="false"
       data-mode={mode}
     >
-      {framed && <rect width="48" height="48" style={{ fill: colors.bg }} />}
-      <path d={LOGO_PRIMARY_PATH} style={{ fill: colors.primary }} />
-      <path d={LOGO_SECONDARY_PATH} style={{ fill: colors.secondary }} />
+      {framed && <rect x="256" y="248.5" width="500" height="500" style={{ fill: colors.bg }} />}
+      <polygon points={LOGO_PRIMARY_POINTS} style={{ fill: colors.primary }} />
+      <polygon points={LOGO_SECONDARY_POINTS} style={{ fill: colors.secondary }} />
     </svg>
   );
 }
