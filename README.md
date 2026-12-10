@@ -25,6 +25,15 @@ La app queda en http://localhost:5173. Se detiene con `Ctrl+C`.
 
 `test:e2e` usa el Google Chrome instalado y levanta su propio servidor en el puerto 5174.
 
+## Despliegue
+
+`vercel.json` fija instalación, build, rutas de la SPA y cabeceras de seguridad. El entorno debe definir:
+
+- `VITE_API_URL`: URL pública de la API. Sin ella la app muestra "Configuración incompleta".
+- `VITE_APP_ENV`: `staging` o `production`.
+
+En el backend, `APP_ORIGIN` debe ser el origen exacto de la app.
+
 ## Documentación
 
 - Requisitos: `PREPARATIONS.md`

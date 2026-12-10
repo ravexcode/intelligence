@@ -17,10 +17,10 @@ Comandos: `bun run dev`, `bun run dev:mock` (datos ficticios), `bun run typechec
 
 | Tema | Lo que hace la API hoy | Decisión en el frontend |
 |---|---|---|
-| Sesión | `GET /v1/auth/github/callback` y `POST /v1/auth/refresh` devuelven tokens en JSON; el refresh token viaja en el body. No hay cookie `httpOnly`. | Tokens solo en memoria (signal), nunca en `localStorage`/`sessionStorage`. Recargar la página obliga a volver a entrar. **Pendiente:** pedir al backend sesión por cookie `httpOnly` para cumplir PREPARATIONS. El transporte de sesión queda aislado en `core/session-store.ts` para cambiarlo sin tocar vistas. |
+| Sesión | Login con PKCE: `POST /v1/auth/github/start` recibe el `codeChallenge` y `POST /v1/auth/github/exchange` recibe `code`, `state` y `codeVerifier`. Los tokens llegan en JSON. El backend decidió no usar cookies: la app y la API son sitios distintos (`../backend/docs/PLAN-PERIMETRO.md`). | Tokens solo en memoria. El verificador vive en `sessionStorage` durante el viaje a GitHub. Recargar la página obliga a volver a entrar. |
 | Errores | `{ error: { code, message, details?, requestId? } }` con códigos fijos (`validation_failed`, `unauthenticated`, `forbidden`, `not_found`, `conflict`, `idempotency_conflict`, `rate_limited`, `review_required`, `service_unavailable`, `internal_error`). | `core/api.ts` normaliza a `ApiError` y la interfaz muestra textos propios por código. |
 | Paginación | Keyset: `?limit=&cursor=` y respuesta `{ items, nextCursor }`. No devuelve total. | Las listas muestran "cargar más" y el conteo cargado. El total queda pendiente del backend. |
-| Origen | Cabecera `X-Intelligence-Surface`. | El cliente web envía `web` en toda petición. |
+| Origen | Cabecera `X-Intelligence-Surface`, que solo admite `api`, `zed` y `agent`. | El cliente web envía `api`. |
 | Creaciones | Cabecera `Idempotency-Key`. | Toda mutación `POST` envía una clave generada por intento. No se reintenta en silencio. |
 | Roles | `owner`, `developer`, `reviewer`, `viewer` con permisos en `auth/permissions.ts`. | Se replica la tabla de permisos solo para mostrar u ocultar acciones. La API sigue siendo la autoridad y un `403` siempre se maneja. |
 
@@ -59,14 +59,13 @@ Chip de origen en todo, audit por issue, endurecimiento de sesión expirada, vir
 
 | Falta | Efecto en la interfaz hoy | Quién |
 |---|---|---|
-| Sesión por cookie `httpOnly` | Recargar la página termina la sesión | Backend |
+| URL pública de la API | Sin `VITE_API_URL`, la app desplegada muestra "Configuración incompleta" | Hosting |
 | `GET` de un run y de una revisión | Se leen con un cursor keyset justo por encima de su id, dentro de su workflow o issue (`?workflow=`, `?issue=`). Sin ese parámetro se buscan en los 25 más recientes | Backend |
 | Diff, y enlace entre run e issue o commit | La puerta de merge muestra el último run de cada workflow del repo y enlaza a GitHub | Backend |
 | Pasos de un run | La vista de run enlaza a GitHub | Backend |
 | Auditoría por proyecto o issue, y para roles distintos de Owner | Se filtra en el cliente sobre lo cargado. Solo Owner la ve | Backend |
 | Totales en listas | Se muestra lo cargado | Backend |
 | Quitar miembros, cambiar roles y listar accesos a un proyecto | Ajustes solo añade | Backend |
-| Logo oficial en SVG | Placeholder marcado con `TODO(brand)` | Marca |
 
 En este repo quedan sin hacer: lint, pruebas de regresión visual, métricas de uso para el admin y envío de errores del cliente.
 
