@@ -48,6 +48,27 @@ function emit(key: string, event: CacheEvent): void {
   listeners.get(key)?.forEach((l) => l(event));
 }
 
+/**
+ * Runs `fn` after Preact has flushed pending effect cleanups. Preact 11 runs
+ * unmount cleanups in its after-paint flush (requestAnimationFrame, or a 35 ms
+ * timeout fallback), so a listener can still look active right after its view
+ * unmounted. Deferring past that flush lets the cleanup set `active = false`
+ * first, and no request leaks from an unmounted view.
+ */
+function afterEffectsFlush(fn: () => void): void {
+  let done = false;
+  let raf = 0;
+  const go = () => {
+    if (done) return;
+    done = true;
+    clearTimeout(timer);
+    if (raf && typeof cancelAnimationFrame === "function") cancelAnimationFrame(raf);
+    fn();
+  };
+  const timer = setTimeout(go, 40);
+  if (typeof requestAnimationFrame === "function") raf = requestAnimationFrame(() => setTimeout(go, 0));
+}
+
 function listen(key: string, l: Listener): () => void {
   let set = listeners.get(key);
   if (!set) listeners.set(key, (set = new Set()));
@@ -221,7 +242,9 @@ export function useQuery<T>(key: string | null, fetcher: Fetcher<T>): QueryResul
         const c = cache.get(key);
         if (c) setState({ key, status: "success", data: c.data as T, error: null });
       } else {
-        run(true);
+        afterEffectsFlush(() => {
+          if (active) run(true);
+        });
       }
     });
 

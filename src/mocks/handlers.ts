@@ -167,6 +167,23 @@ const routes: MockRoute[] = [
     },
   },
   {
+    method: "POST",
+    pattern: re("/orgs"),
+    handler: (s, req) => {
+      const b = obj(req.body);
+      const name = typeof b.name === "string" ? b.name.trim() : "";
+      const slug = typeof b.slug === "string" ? b.slug : "";
+      const details: ErrorDetail[] = [];
+      if (!name || name.length > 120) details.push({ path: "body.name", issue: "Invalid name" });
+      if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(slug)) details.push({ path: "body.slug", issue: "Invalid slug" });
+      if (details.length) return fail("validation_failed", details);
+      if (s.db.orgs.some((o) => o.slug === slug)) return fail("conflict");
+      const org = { id: nextId(), name, slug, ownerUserId: s.db.me.id, plan: "free", createdAt: new Date().toISOString() };
+      s.db.orgs.push({ ...org, role: "owner" });
+      return json(201, org);
+    },
+  },
+  {
     method: "GET",
     pattern: re("/orgs/:id"),
     handler: (s, _req, [orgId]) => {
@@ -237,6 +254,39 @@ const routes: MockRoute[] = [
         req.query,
       );
       return p instanceof Response ? p : json(200, p);
+    },
+  },
+
+  {
+    method: "POST",
+    pattern: re("/orgs/:id/projects/:id/repos"),
+    handler: (s, req, [orgId, projectId]) => {
+      if (!project(s, orgId as string, projectId as string)) return fail("not_found");
+      const b = obj(req.body);
+      const owner = typeof b.owner === "string" ? b.owner : "";
+      const name = typeof b.name === "string" ? b.name : "";
+      const installationId = b.installationId;
+      const details: ErrorDetail[] = [];
+      if (!/^[A-Za-z0-9-]{1,39}$/.test(owner)) details.push({ path: "body.owner", issue: "Invalid owner" });
+      if (!/^[A-Za-z0-9._-]{1,100}$/.test(name)) details.push({ path: "body.name", issue: "Invalid name" });
+      if (typeof installationId !== "number" || !Number.isInteger(installationId) || installationId <= 0) {
+        details.push({ path: "body.installationId", issue: "Expected positive integer" });
+      }
+      if (details.length) return fail("validation_failed", details);
+      if (s.db.repos.some((r) => r.projectId === projectId && r.owner === owner && r.name === name)) return fail("conflict");
+      const repo = {
+        id: nextId(),
+        projectId: projectId as string,
+        provider: "github" as const,
+        owner,
+        name,
+        providerRepoId: 900000 + s.db.repos.length,
+        installationId: installationId as number,
+        defaultBranch: "main",
+        createdAt: new Date().toISOString(),
+      };
+      s.db.repos.push(repo);
+      return json(201, repo);
     },
   },
 
@@ -319,6 +369,10 @@ const routes: MockRoute[] = [
         if (!i) return fail("not_found");
         const next: IssueStatus = action === "ready" ? "ready" : "closed";
         if (i.status === "closed") return fail("conflict");
+        // Merge gate, as in the backend: ready needs an approved review.
+        if (action === "ready" && !s.db.reviews.some((r) => r.issueId === i.id && r.decision === "approved")) {
+          return fail("review_required");
+        }
         i.status = next;
         i.updatedAt = new Date().toISOString();
         return json(200, i);
