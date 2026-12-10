@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import { useCan, userMessage, type ApiError, type Issue, type IssueSyncStatus } from "@/core";
+import { useCan, userMessage, type ApiError, type Issue, type IssueSyncStatus, type Member } from "@/core";
 import {
   Button,
   ConfirmDialog,
@@ -13,6 +13,8 @@ import {
 import { formatDateTime, useDocumentTitle } from "@/shared";
 import { useCloseIssue, useIssue, useIssueReady, useIssueReviews, useOrgMembers, useProjectRepos } from "@/issues/api";
 import { QueryError, roleNeeded } from "@/issues/components/StateBlocks";
+import { IssueHistory } from "@/issues/components/IssueHistory";
+import { RequestReviewForm } from "@/issues/components/RequestReviewForm";
 import { projectBase, repoLabel, shortId } from "@/issues/format";
 import "@/issues/issues.css";
 
@@ -44,7 +46,9 @@ function DateText({ value }: { value: string }) {
   return <time dateTime={value}>{formatDateTime(value)}</time>;
 }
 
-function Reviews({ projectId, issueId }: { projectId: string; issueId: string }) {
+function Reviews({ projectId, issue, members }: { projectId: string; issue: Issue; members: Member[] }) {
+  const issueId = issue.id;
+  const canRequest = useCan("review:request");
   const reviews = useIssueReviews(projectId, issueId);
   let content;
   if (reviews.status === "loading") {
@@ -71,7 +75,7 @@ function Reviews({ projectId, issueId }: { projectId: string; issueId: string })
       <ul class="iss-links">
         {reviews.data?.items.map((r) => (
           <li key={r.id} class="iss-review">
-            <a href={`${projectBase(projectId)}/reviews/${encodeURIComponent(r.id)}`}>
+            <a href={`${projectBase(projectId)}/reviews/${encodeURIComponent(r.id)}?issue=${encodeURIComponent(issueId)}`}>
               Revisión <span class="ds-mono">{shortId(r.id)}</span>
             </a>
             <StatusBadge kind="review" status={r.decision} />
@@ -84,10 +88,20 @@ function Reviews({ projectId, issueId }: { projectId: string; issueId: string })
       </ul>
     );
   }
+  const requestable =
+    (issue.status === "open" || issue.status === "in_review") &&
+    reviews.data !== undefined &&
+    !reviews.data.items.some((r) => r.decision === "pending");
   return (
     <section class="iss-section" aria-labelledby="iss-reviews">
       <h2 id="iss-reviews">Revisiones</h2>
       {content}
+      {requestable &&
+        (canRequest ? (
+          <RequestReviewForm projectId={projectId} issue={issue} members={members} />
+        ) : (
+          <p class="iss-hint">Pedir una revisión requiere rol {roleNeeded("review:request")} o superior.</p>
+        ))}
       <p class="iss-hint">
         <a href={`${projectBase(projectId)}/reviews`}>Ir a la cola de revisión</a>
       </p>
@@ -203,7 +217,7 @@ function Detail({ projectId, issue }: { projectId: string; issue: Issue }) {
             {issue.body ? <p class="iss-body">{issue.body}</p> : <p class="ds-muted">Sin descripción.</p>}
           </Panel>
 
-          <Reviews projectId={projectId} issueId={issue.id} />
+          <Reviews projectId={projectId} issue={issue} members={members.data?.items ?? []} />
 
           <section class="iss-section" aria-labelledby="iss-workflow">
             <h2 id="iss-workflow">Workflow</h2>
@@ -219,15 +233,7 @@ function Detail({ projectId, issue }: { projectId: string; issue: Issue }) {
             <p class="iss-hint">La API aún no enlaza un run concreto con un issue; se muestran los workflows de su repositorio.</p>
           </section>
 
-          <section class="iss-section" aria-labelledby="iss-audit">
-            <h2 id="iss-audit">Historial</h2>
-            <p class="ds-muted">
-              El historial por issue está pendiente: la API solo ofrece el registro de auditoría de toda la organización.
-            </p>
-            <p class="iss-hint">
-              <a href={`${projectBase(projectId)}/activity`}>Ver la actividad del proyecto</a>
-            </p>
-          </section>
+          <IssueHistory issueId={issue.id} members={members.data?.items ?? []} />
         </div>
 
         <Panel as="aside" aria-labelledby="iss-details">

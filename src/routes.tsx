@@ -3,6 +3,7 @@ import type { ComponentType } from "preact";
 import Router, { type RouterOnChangeArgs } from "preact-router";
 import { RequireSession } from "@/core";
 import { EmptyState } from "@/design-system";
+import { focusHeadingOnLoad } from "@/layout/focus-heading";
 import { ProtectedLayout, ViewFallback } from "@/layout/ProtectedLayout";
 import { lazyView } from "@/shared";
 
@@ -72,9 +73,11 @@ function NotFound(_props: RouteProps) {
 }
 
 function onChange(e: RouterOnChangeArgs) {
-  currentPath.value = e.url.split("?")[0] ?? "/";
-  // Move focus to the new view's heading for screen readers and keyboard users.
-  queueMicrotask(() => document.querySelector<HTMLElement>("main h1")?.focus?.());
+  const path = e.url.split("?")[0] ?? "/";
+  // Filters live in the query string: changing one must not steal focus from its control.
+  if (path === currentPath.peek() && e.previous) return;
+  currentPath.value = path;
+  focusHeadingOnLoad();
 }
 
 /** Root routes. Params (`id`, `issueId`, `runId`, `reviewId`) arrive as view props. */

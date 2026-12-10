@@ -54,6 +54,7 @@ export {
   type SessionApi,
   type RequireSessionProps,
 } from "@/core/auth";
+export { createDraftStore, registerDrafts, type DraftStore } from "@/core/drafts";
 export { activeOrg, activeOrgId, availableOrgs, setActiveOrg, setAvailableOrgs, onOrgChange } from "@/core/org";
 export {
   can,

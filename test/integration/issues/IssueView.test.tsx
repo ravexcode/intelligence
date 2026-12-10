@@ -103,7 +103,7 @@ describe("IssueView states", () => {
     expect(document.querySelector(".iss-body")?.textContent).toContain('<script>alert("x")</script>');
 
     await waitFor(() => expect(screen.getAllByText("acme-ficticia/api").length).toBeGreaterThan(0));
-    expect(screen.getByText("revisora-ficticia")).toBeTruthy();
+    expect(screen.getByText("revisora-ficticia", { selector: "dd" })).toBeTruthy();
     expect(screen.getByText("dev-ficticio")).toBeTruthy();
     expect(screen.getByText(ISSUE.id).tagName).toBe("CODE");
 
@@ -111,7 +111,7 @@ describe("IssueView states", () => {
       `/projects/${PROJECT}/workflows?repo=${REPO_B}`,
     );
     const reviewLink = await screen.findByRole("link", { name: /Revisión/ });
-    expect(reviewLink.getAttribute("href")).toBe(`/projects/${PROJECT}/reviews/${r.id}`);
+    expect(reviewLink.getAttribute("href")).toBe(`/projects/${PROJECT}/reviews/${r.id}?issue=${ISSUE.id}`);
     expect(within(reviewLink.closest("li") as HTMLElement).getByText("Aprobada")).toBeTruthy();
     expect(within(reviewLink.closest("li") as HTMLElement).getByText("Zed")).toBeTruthy();
 
@@ -120,7 +120,37 @@ describe("IssueView states", () => {
     expect(gh.getAttribute("rel")).toBe("noopener noreferrer");
     expect(gh.getAttribute("target")).toBe("_blank");
 
-    expect(screen.getByText(/El historial por issue está pendiente/)).toBeTruthy();
+    expect(await screen.findByText("Ningún evento cargado es de este issue.")).toBeTruthy();
+  });
+
+  it("requests a review, keeps what was typed on error, and refreshes the list", async () => {
+    setup("developer");
+    let attempts = 0;
+    const created = review({ issueId: ISSUE.id });
+    const { calls } = fakeFetch(
+      [],
+      routes({
+        reviews: () => json(200, { items: attempts > 1 ? [created] : [], nextCursor: null }),
+        post: () =>
+          ++attempts === 1
+            ? apiError(400, "validation_failed", { details: [{ path: "body.reviewerUserId", issue: "cannot review" }] })
+            : json(201, created),
+      }),
+    );
+    view();
+    const comment = (await screen.findByLabelText("Comentario para la revisión")) as HTMLTextAreaElement;
+    await screen.findByRole("option", { name: "revisora-ficticia" });
+    // The author cannot review their own issue.
+    expect(screen.queryByRole("option", { name: "dev-ficticio" })).toBeNull();
+    await userEvent.selectOptions(screen.getByLabelText("Quién revisa"), MATE);
+    await userEvent.type(comment, "Texto ficticio");
+    await userEvent.click(screen.getByRole("button", { name: "Pedir revisión" }));
+    expect(await screen.findByText(/Esa persona no puede revisar en este proyecto/)).toBeTruthy();
+    expect(comment.value).toBe("Texto ficticio");
+    await userEvent.click(screen.getByRole("button", { name: "Pedir revisión" }));
+    expect(await screen.findByRole("link", { name: /^Revisión/ })).toBeTruthy();
+    expect(calls.filter((c) => c.method === "POST").at(-1)?.body).toEqual({ reviewerUserId: MATE, comment: "Texto ficticio" });
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Pedir revisión" })).toBeNull());
   });
 
   it("empty reviews: says none was requested", async () => {

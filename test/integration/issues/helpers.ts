@@ -105,6 +105,7 @@ export function sideData(call: Call): Response | undefined {
   const path = new URL(call.url).pathname;
   if (call.method === "GET" && path.endsWith(`/projects/${PROJECT}/repos`)) return json(200, { items: REPOS, nextCursor: null });
   if (call.method === "GET" && path.endsWith(`/orgs/${ORG}/members`)) return json(200, { items: MEMBERS, nextCursor: null });
+  if (call.method === "GET" && path.endsWith(`/orgs/${ORG}/audit`)) return json(200, { items: [], nextCursor: null });
   return undefined;
 }
 

@@ -15,6 +15,7 @@ import {
   type Member,
   type Page,
   type Repo,
+  type RequestReviewBody,
   type Review,
 } from "@/core";
 
@@ -141,17 +142,37 @@ function prependIfCached(key: string, issue: Issue): void {
   });
 }
 
+/** The project overview (src/projects) counts open issues and pending reviews. */
+function invalidateOverview(orgId: string, projectId: string): void {
+  invalidate(`org:${orgId}:projects:${projectId}:summary`);
+}
+
 /** A created issue is newest (UUIDv7 keyset, newest first): put it on top of the lists it belongs to. */
 export function insertCreatedIssue(orgId: string, issue: Issue): void {
   setQueryData(issueKeys.detail(orgId, issue.projectId, issue.id), issue);
   prependIfCached(issueKeys.list(orgId, issue.projectId, STATUS_ALL), issue);
   prependIfCached(issueKeys.list(orgId, issue.projectId, issue.status), issue);
+  invalidateOverview(orgId, issue.projectId);
 }
 
 /** Status changed: update the detail and refetch lists (membership per status changed). */
 export function applyIssueUpdate(orgId: string, issue: Issue): void {
   setQueryData(issueKeys.detail(orgId, issue.projectId, issue.id), issue);
   invalidate(issueKeys.lists(orgId, issue.projectId));
+  invalidateOverview(orgId, issue.projectId);
+}
+
+/**
+ * A review was requested or decided: the issue status may have changed, and so
+ * did its reviews, the lists, the review queue (its key lives under `lists`)
+ * and the overview.
+ */
+export function applyReviewChange(orgId: string, review: Review): void {
+  const { projectId, issueId } = review;
+  invalidate(issueKeys.detail(orgId, projectId, issueId));
+  invalidate(issueKeys.reviews(orgId, projectId, issueId));
+  invalidate(issueKeys.lists(orgId, projectId));
+  invalidateOverview(orgId, projectId);
 }
 
 // ---------------------------------------------------------------- mutations
@@ -193,4 +214,21 @@ export function useIssueReady(projectId: string, issueId: string) {
 
 export function useCloseIssue(projectId: string, issueId: string) {
   return useIssueTransition(projectId, issueId, "close");
+}
+
+/** POST .../issues/:issueId/reviews. Moves the issue to `in_review`. One pending review per issue. */
+export function useRequestReview(projectId: string, issueId: string) {
+  const orgId = activeOrgId.value;
+  return useMutation<RequestReviewBody, Review>(
+    (body, ctx) =>
+      apiRequest<Review>("POST", `${projectPath(orgId ?? "", projectId)}/issues/${enc(issueId)}/reviews`, {
+        body,
+        idempotencyKey: ctx.idempotencyKey,
+      }),
+    {
+      onSuccess: (review) => {
+        if (orgId) applyReviewChange(orgId, review);
+      },
+    },
+  );
 }

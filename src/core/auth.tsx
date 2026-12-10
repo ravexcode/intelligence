@@ -5,7 +5,8 @@ import { route } from "preact-router";
 import { apiRequest } from "@/core/api";
 import { ApiError } from "@/core/errors";
 import { saveLoginIntent, takeLoginIntent } from "@/core/login-intent";
-import { setActiveOrg, setAvailableOrgs } from "@/core/org";
+import { clearStashedDrafts, restoreDrafts, stashDrafts, takeStashedDrafts } from "@/core/drafts";
+import { activeOrgId, availableOrgs, setActiveOrg, setAvailableOrgs } from "@/core/org";
 import { clearCache } from "@/core/query";
 import {
   endSession,
@@ -92,6 +93,10 @@ export async function login(returnTo?: string | null): Promise<void> {
   const res = await apiRequest<AuthStartResponse>("POST", "/auth/github/start", { body: {}, auth: false });
   if (!isAllowedAuthorizationUrl(res.authorizationUrl)) throw new ApiError({ status: 0, code: "internal_error" });
   saveLoginIntent({ state: res.state, returnTo: target });
+  const userId = meSignal.peek()?.id;
+  const orgId = activeOrgId.peek();
+  if (sessionStatus.peek() === "expired" && userId && orgId) stashDrafts(userId, orgId);
+  else clearStashedDrafts();
   location.assign(res.authorizationUrl);
 }
 
@@ -107,7 +112,19 @@ export async function completeCallback(code: string, state: string): Promise<str
     meSignal.value = null;
     throw err;
   }
+  recoverDrafts();
   return intent.returnTo ?? takeReturnTo() ?? DEFAULT_AFTER_LOGIN;
+}
+
+/** Back from an expired session: same user and organization, same drafts. */
+function recoverDrafts(): void {
+  const userId = meSignal.peek()?.id;
+  const stash = userId ? takeStashedDrafts(userId) : null;
+  if (!stash) return;
+  const org = availableOrgs.peek().find((o) => o.id === stash.orgId);
+  if (!org) return;
+  setActiveOrg(org); // clears every store first, so drafts go after
+  restoreDrafts(stash.drafts);
 }
 
 /** Revokes the session in the API (best effort), then clears memory, cache and org state. */
@@ -127,6 +144,7 @@ export function clearLocalSession(): void {
   endSession();
   meSignal.value = null;
   setReturnTo(null);
+  clearStashedDrafts();
   clearCache();
   setAvailableOrgs([]);
   setActiveOrg(null);

@@ -54,6 +54,33 @@ describe("useQuery", () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
 
+  it("shows stale data at once, refreshes it, and keeps it when the refresh fails", async () => {
+    let n = 0;
+    const fetcher = vi.fn(async () => {
+      n++;
+      if (n === 3) throw new ApiError({ status: 0, code: "network_error" });
+      return `v${n}`;
+    });
+    const now = vi.spyOn(Date, "now");
+    const out: { current?: QueryResult<string> } = {};
+    const mount = () => render(<QueryProbe k="stale" fetcher={fetcher} out={out} />);
+    const first = mount();
+    await waitFor(() => expect(out.current?.data).toBe("v1"));
+    first.unmount();
+    const later = (ms: number) => now.mockReturnValue(Date.UTC(2100, 0, 1) + ms);
+    later(0);
+    const second = mount();
+    expect(out.current?.data).toBe("v1");
+    await waitFor(() => expect(out.current?.data).toBe("v2"));
+    second.unmount();
+    later(60_000);
+    mount();
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(out.current?.isFetching).toBe(false));
+    expect(out.current).toMatchObject({ status: "success", data: "v2" });
+    now.mockRestore();
+  });
+
   it("dedupes concurrent requests for the same key", async () => {
     const d = deferred<number>();
     const fetcher = vi.fn(() => d.promise);

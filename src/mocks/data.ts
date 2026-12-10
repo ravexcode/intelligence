@@ -156,6 +156,20 @@ export function createMockDb(): MockDb {
       createdAt: at(-3),
       decidedAt: null,
     },
+    // Created by someone else and without a designated reviewer: demo-dev can decide it.
+    {
+      id: nextId(),
+      organizationId: orgId,
+      projectId: (inReview[2] as Issue).projectId,
+      issueId: (inReview[2] as Issue).id,
+      requestedByUserId: teammate.id,
+      reviewerUserId: null,
+      decision: "pending",
+      comment: "Cambios ficticios listos para decidir.",
+      origin: "zed",
+      createdAt: at(-2),
+      decidedAt: null,
+    },
     {
       id: nextId(),
       organizationId: orgId,
@@ -215,7 +229,7 @@ export function createMockDb(): MockDb {
       projectId: p1.id,
       kind: "github",
       status: "active",
-      scopes: ["repo:read", "issues:write"],
+      scopes: ["repo:read", "issues:write", "workflows:read"],
       health: { status: "healthy", lastCheckedAt: at(-1) },
       connectedByUserId: me.id,
       createdAt: at(-55),
@@ -228,7 +242,7 @@ export function createMockDb(): MockDb {
       projectId: p1.id,
       kind: "email",
       status: "failing",
-      scopes: ["send"],
+      scopes: ["mail:send"],
       health: { status: "unhealthy", lastCheckedAt: at(-2) },
       connectedByUserId: me.id,
       createdAt: at(-20),
@@ -239,9 +253,9 @@ export function createMockDb(): MockDb {
       id: nextId(),
       organizationId: orgId,
       projectId: p2.id,
-      kind: "slack",
+      kind: "storage",
       status: "pending",
-      scopes: ["chat:write"],
+      scopes: ["objects:read", "objects:write"],
       health: { status: "unknown", lastCheckedAt: null },
       connectedByUserId: teammate.id,
       createdAt: at(-4),
@@ -258,6 +272,7 @@ export function createMockDb(): MockDb {
     projectId: string | null,
     surface: string,
     days: number,
+    metadata: AuditEntry["metadata"] = {},
   ): AuditEntry => ({
     id: nextId(),
     organizationId: orgId,
@@ -269,14 +284,16 @@ export function createMockDb(): MockDb {
     action,
     targetType,
     targetId,
-    metadata: {},
+    metadata,
     requestId: `req-mock-${audit.length + 1}`,
     createdAt: at(days),
   });
-  audit.push(auditOf("project.create", "project", p1.id, p1.id, "api", -58));
-  audit.push(auditOf("repo.connect", "repo", (repos[0] as Repo).id, p1.id, "api", -56));
-  for (const i of issues.slice(-8)) audit.push(auditOf("issue.create", "issue", i.id, i.projectId, i.origin, -8));
-  audit.push(auditOf("review.request", "review", (reviews[0] as Review).id, p1.id, "api", -3));
+  audit.push(auditOf("project.created", "project", p1.id, p1.id, "api", -58));
+  audit.push(auditOf("repo.connected", "repo", (repos[0] as Repo).id, p1.id, "api", -56));
+  for (const i of issues.slice(-8)) audit.push(auditOf("issue.created", "issue", i.id, i.projectId, i.origin, -8));
+  for (const r of reviews) {
+    audit.push(auditOf("review.requested", "review", r.id, r.projectId, r.origin, -3, { issueId: r.issueId, origin: r.origin }));
+  }
 
   return { me, members, orgs, projects, repos, issues, reviews, workflows, runs, services, audit };
 }

@@ -40,6 +40,15 @@ interface InFlight {
 type CacheEvent = "invalidate" | "update";
 type Listener = (event: CacheEvent) => void;
 
+/**
+ * Cached data older than this is shown at once and refreshed in the background
+ * when a view mounts, so runs and reviews changed elsewhere do show up.
+ */
+export const STALE_AFTER_MS = 30_000;
+
+/** Background failures that keep the cached data on screen. Access errors never do. */
+const TRANSIENT_CODES: ReadonlySet<string> = new Set(["network_error", "service_unavailable", "rate_limited", "internal_error"]);
+
 const cache = new Map<string, CacheEntry>();
 const inflight = new Map<string, InFlight>();
 const listeners = new Map<string, Set<Listener>>();
@@ -179,7 +188,7 @@ function initialState<T>(key: string | null): KeyedState<T> {
 
 /**
  * Reads `key` with `fetcher`. `key = null` disables the query (stays "loading").
- * Cached data is served without a request; `refetch()` or `invalidate()` forces one.
+ * Fresh cached data is served without a request; `refetch()` or `invalidate()` forces one.
  * The request is aborted on unmount or key change when no one else uses it.
  */
 export function useQuery<T>(key: string | null, fetcher: Fetcher<T>): QueryResult<T> {
@@ -204,8 +213,10 @@ export function useQuery<T>(key: string | null, fetcher: Fetcher<T>): QueryResul
       const cached = cache.get(key);
       if (cached && !force) {
         setState({ key, status: "success", data: cached.data as T, error: null });
-        setFetching(false);
-        return;
+        if (Date.now() - cached.updatedAt < STALE_AFTER_MS) {
+          setFetching(false);
+          return;
+        }
       }
       setState((prev) =>
         prev.key === key && prev.data !== undefined
@@ -225,6 +236,10 @@ export function useQuery<T>(key: string | null, fetcher: Fetcher<T>): QueryResul
         (err: unknown) => {
           if (!active || isAbortError(err)) return;
           release = null;
+          if (cached && !force && TRANSIENT_CODES.has(toApiError(err).code)) {
+            setFetching(false);
+            return;
+          }
           setState((prev) => ({ key, status: "error", data: prev.key === key ? prev.data : undefined, error: toApiError(err) }));
           setFetching(false);
         },

@@ -1,5 +1,5 @@
 import { signal } from "@preact/signals";
-import { onOrgChange } from "@/core";
+import { onOrgChange, registerDrafts } from "@/core";
 
 /**
  * Create-issue drafts per project, in memory only. They survive the view
@@ -32,6 +32,13 @@ export function clearDraft(projectId: string): void {
   delete next[projectId];
   issueDrafts.value = next;
 }
+
+registerDrafts("issues", {
+  read: () => issueDrafts.peek(),
+  write: (d) => {
+    issueDrafts.value = d as Record<string, IssueDraft>;
+  },
+});
 
 let registered = false;
 /** Called by the views; idempotent. Org change drops every draft. */

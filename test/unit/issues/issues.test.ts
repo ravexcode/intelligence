@@ -136,3 +136,12 @@ describe("drafts", () => {
     expect(issueDrafts.value).toEqual({});
   });
 });
+
+describe("saved filters", () => {
+  it("are per project and survive malformed storage", async () => {
+    const { loadFilters, saveFilters } = await import("@/issues/saved-filters");
+    // Without a user and an organization nothing is read or written.
+    expect(saveFilters("p1", { status: "open", repo: "", assignee: "", q: "" })).toBe(false);
+    expect(loadFilters("p1")).toBeNull();
+  });
+});

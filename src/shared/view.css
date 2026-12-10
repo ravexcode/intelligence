@@ -1,0 +1,205 @@
+/* Layout shared by the domain views. Only V3.2 tokens. */
+
+.vw {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.vw-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.vw-header__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.vw-header h1 {
+  overflow-wrap: anywhere;
+}
+
+.vw-header h1:focus {
+  outline: none;
+}
+
+.vw-header h1:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.vw-header__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  max-width: 24rem;
+}
+
+.vw-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.vw-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-6);
+}
+
+.vw-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vw-filters,
+.vw-form__row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  align-items: start;
+  gap: var(--space-4);
+}
+
+.vw-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.vw-hint {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--type-small-size);
+}
+
+.vw-alert {
+  margin: 0;
+  color: var(--accent-text);
+}
+
+.vw-link {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.vw-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.vw-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.vw-meta {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+
+.vw-meta dt {
+  align-self: center;
+  color: var(--ink-3);
+  font-size: var(--type-eyebrow-size);
+  font-weight: var(--type-eyebrow-weight);
+  letter-spacing: var(--type-eyebrow-tracking);
+  text-transform: uppercase;
+}
+
+.vw-meta dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.vw-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vw-timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vw-list > li,
+.vw-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.vw-list > li:last-child {
+  border-bottom: 0;
+}
+
+.vw-list .vw-grow,
+.vw-entry .vw-grow {
+  flex: 1 1 16rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Fixed-height rows inside VirtualList: one line, no wrapping. */
+.vw-entry--fixed {
+  flex-wrap: nowrap;
+  height: 100%;
+  padding: 0 var(--space-4);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.vw-entry--fixed .vw-grow {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vw-vlist {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+}
+
+.vw-vlist:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+@media (max-width: 48rem) {
+  .vw-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vw-meta {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+
+  .vw-meta dd {
+    margin-bottom: var(--space-2);
+  }
+}

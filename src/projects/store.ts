@@ -1,5 +1,5 @@
 import { signal } from "@preact/signals";
-import { onOrgChange } from "@/core";
+import { onOrgChange, registerDrafts } from "@/core";
 
 /**
  * Drafts of the projects forms, kept in memory (never in storage) so what the
@@ -31,3 +31,17 @@ export function resetProjectsStore(): void {
 }
 
 onOrgChange(() => resetProjectsStore());
+
+registerDrafts("projects.repo", {
+  read: () => repoDrafts.peek(),
+  write: (d) => {
+    repoDrafts.value = d as Record<string, RepoDraft>;
+  },
+});
+
+registerDrafts("projects.create", {
+  read: () => (projectDraft.peek().name || projectDraft.peek().description ? { draft: projectDraft.peek() } : {}),
+  write: (d) => {
+    projectDraft.value = (d.draft as ProjectDraft | undefined) ?? emptyProjectDraft();
+  },
+});

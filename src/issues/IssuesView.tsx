@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "preact/hooks";
+import { useEffect, useMemo, useState } from "preact/hooks";
 import { ISSUE_STATUSES, navigate, useCan, userMessage, type Issue, type IssueStatus } from "@/core";
 import {
   Button,
@@ -12,6 +12,7 @@ import {
   Table,
   resolveStatus,
   type TableColumn,
+  useToast,
 } from "@/design-system";
 import { formatDate, formatDateTime, useDocumentTitle, useQueryParams, VirtualList } from "@/shared";
 import {
@@ -26,6 +27,7 @@ import {
 import { CreateIssueForm } from "@/issues/components/CreateIssueForm";
 import { issueHref, projectBase, repoLabel, shortId } from "@/issues/format";
 import { QueryError, roleNeeded } from "@/issues/components/StateBlocks";
+import { loadFilters, sameFilters, saveFilters } from "@/issues/saved-filters";
 import { registerIssueStore } from "@/issues/store";
 import "@/issues/issues.css";
 
@@ -73,6 +75,17 @@ export function IssuesView({ id: projectId = "" }: IssuesViewProps) {
 
   const openCreate = () => setParams({ crear: 1 }, { replace: false });
   const closeCreate = () => setParams({ crear: null });
+  const toast = useToast();
+  const [saved, setSaved] = useState(() => loadFilters(projectId));
+  const current = { status: status === STATUS_ALL ? "" : status, repo, assignee, q: q.trim() };
+  const onSaveFilters = () => {
+    if (!saveFilters(projectId, current)) {
+      toast.show("El navegador no permite guardar filtros.", { kind: "error" });
+      return;
+    }
+    setSaved(current);
+    toast.show("Filtros guardados para este proyecto.");
+  };
   const clearFilters = () => setParams({ status: null, repo: null, assignee: null, q: null });
 
   const createHintId = "create-issue-hint";
@@ -316,11 +329,23 @@ export function IssuesView({ id: projectId = "" }: IssuesViewProps) {
           onInput={(e) => setParams({ q: e.currentTarget.value })}
         />
       </form>
-      {anyFilter && (
-        <div>
-          <Button variant="ghost" size="sm" onClick={clearFilters}>
-            Quitar filtros
-          </Button>
+      {(anyFilter || saved) && (
+        <div class="iss-badges">
+          {anyFilter && (
+            <Button variant="ghost" size="sm" onClick={clearFilters}>
+              Quitar filtros
+            </Button>
+          )}
+          {anyFilter && !(saved && sameFilters(saved, current)) && (
+            <Button variant="ghost" size="sm" onClick={onSaveFilters}>
+              Guardar filtros
+            </Button>
+          )}
+          {saved && !sameFilters(saved, current) && (
+            <Button variant="ghost" size="sm" onClick={() => setParams({ ...saved })}>
+              Aplicar filtros guardados
+            </Button>
+          )}
         </div>
       )}
 

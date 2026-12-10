@@ -1,4 +1,5 @@
 import type {
+  AuditEntry,
   BackendErrorCode,
   CreateIssueBody,
   CreateProjectBody,
@@ -34,10 +35,12 @@ export interface MockState {
   refreshTokens: Set<string>;
   idempotency: Map<string, { hash: string; status: number; body: unknown }>;
   tokenSeq: number;
+  /** `<projectId>:<userId>` of granted project access. */
+  projectMembers: Set<string>;
 }
 
 export function createMockState(): MockState {
-  return { db: createMockDb(), accessTokens: new Set(), refreshTokens: new Set(), idempotency: new Map(), tokenSeq: 0 };
+  return { db: createMockDb(), accessTokens: new Set(), refreshTokens: new Set(), idempotency: new Map(), tokenSeq: 0, projectMembers: new Set() };
 }
 
 const STATUS: Record<BackendErrorCode, number> = {
@@ -109,6 +112,33 @@ interface MockRoute {
 
 const ID = "([0-9a-f-]{36})";
 const re = (p: string) => new RegExp(`^${p.replace(/:id/g, ID)}/?$`);
+
+/** Same gate as backend reviews/merge-gate.ts: latest decided review approved by someone other than the author. */
+function gateOpen(s: MockState, issue: Issue): boolean {
+  const latest = s.db.reviews
+    .filter((r) => r.issueId === issue.id && r.decidedAt !== null)
+    .sort((a, b) => Date.parse(a.decidedAt ?? "") - Date.parse(b.decidedAt ?? ""))
+    .at(-1);
+  return latest?.decision === "approved" && latest.reviewerUserId !== null && latest.reviewerUserId !== issue.createdByUserId;
+}
+
+function record(
+  s: MockState,
+  req: MockRequest,
+  e: Pick<AuditEntry, "organizationId" | "projectId" | "action" | "targetType" | "targetId"> & { metadata?: AuditEntry["metadata"] },
+): void {
+  s.db.audit.push({
+    id: nextId(),
+    actorKind: "user",
+    actorUserId: s.db.me.id,
+    mcpTokenId: null,
+    surface: req.headers.get("X-Intelligence-Surface") ?? "api",
+    metadata: {},
+    requestId: null,
+    createdAt: new Date().toISOString(),
+    ...e,
+  });
+}
 
 function project(s: MockState, orgId: string, projectId: string) {
   return s.db.projects.find((p) => p.id === projectId && p.organizationId === orgId) ?? null;
@@ -203,6 +233,28 @@ const routes: MockRoute[] = [
     },
   },
 
+  {
+    method: "POST",
+    pattern: re("/orgs/:id/members"),
+    handler: (s, req, [orgId]) => {
+      if (!s.db.orgs.some((o) => o.id === orgId)) return fail("not_found");
+      const b = obj(req.body);
+      const login = typeof b.githubLogin === "string" ? b.githubLogin.trim() : "";
+      const email = typeof b.email === "string" ? b.email.trim() : "";
+      if (!!login === !!email) return fail("validation_failed", [{ path: "body", issue: "Provide exactly one" }]);
+      if (b.role !== "developer" && b.role !== "reviewer" && b.role !== "viewer") {
+        return fail("validation_failed", [{ path: "body.role", issue: "Invalid option" }]);
+      }
+      // Only people who signed in once exist. Here, logins that start with "demo-".
+      const name = login || (email.split("@")[0] ?? "");
+      if (!name.startsWith("demo-")) return fail("not_found");
+      if (s.db.members.some((m) => m.githubLogin === name)) return fail("conflict");
+      const member = { id: nextId(), githubLogin: name, role: b.role, createdAt: new Date().toISOString() } as const;
+      s.db.members.push(member);
+      return json(201, member);
+    },
+  },
+
   // ------------------------------------------------------------ projects
   {
     method: "GET",
@@ -242,6 +294,19 @@ const routes: MockRoute[] = [
     handler: (s, _req, [orgId, projectId]) => {
       const p = project(s, orgId as string, projectId as string);
       return p ? json(200, p) : fail("not_found");
+    },
+  },
+  {
+    method: "POST",
+    pattern: re("/orgs/:id/projects/:id/members"),
+    handler: (s, req, [orgId, projectId]) => {
+      if (!project(s, orgId as string, projectId as string)) return fail("not_found");
+      const { userId, role } = obj(req.body);
+      if (!s.db.members.some((m) => m.id === userId)) return fail("not_found");
+      const key = `${projectId}:${String(userId)}`;
+      if (s.projectMembers.has(key)) return fail("conflict");
+      s.projectMembers.add(key);
+      return json(201, { projectId, userId, role, createdAt: new Date().toISOString() });
     },
   },
   {
@@ -348,6 +413,7 @@ const routes: MockRoute[] = [
         updatedAt: now,
       };
       s.db.issues.push(issue);
+      record(s, req, { organizationId: orgId as string, projectId: projectId as string, action: "issue.created", targetType: "issue", targetId: issue.id });
       if (key) s.idempotency.set(scope, { hash, status: 201, body: issue });
       return json(201, issue);
     },
@@ -364,17 +430,24 @@ const routes: MockRoute[] = [
     (action): MockRoute => ({
       method: "POST",
       pattern: re(`/orgs/:id/projects/:id/issues/:id/${action}`),
-      handler: (s, _req, [, projectId, issueId]) => {
+      handler: (s, req, [orgId, projectId, issueId]) => {
         const i = s.db.issues.find((x) => x.id === issueId && x.projectId === projectId);
         if (!i) return fail("not_found");
         const next: IssueStatus = action === "ready" ? "ready" : "closed";
         if (i.status === "closed") return fail("conflict");
         // Merge gate, as in the backend: ready needs an approved review.
-        if (action === "ready" && !s.db.reviews.some((r) => r.issueId === i.id && r.decision === "approved")) {
+        if (action === "ready" && !gateOpen(s, i)) {
           return fail("review_required");
         }
         i.status = next;
         i.updatedAt = new Date().toISOString();
+        record(s, req, {
+          organizationId: orgId as string,
+          projectId: projectId as string,
+          action: action === "ready" ? "issue.marked_ready" : "issue.closed",
+          targetType: "issue",
+          targetId: i.id,
+        });
         return json(200, i);
       },
     }),
@@ -399,6 +472,14 @@ const routes: MockRoute[] = [
       const issue = s.db.issues.find((x) => x.id === issueId && x.projectId === projectId);
       if (!issue) return fail("not_found");
       const b = obj(req.body) as Partial<RequestReviewBody>;
+      if (issue.status !== "open" && issue.status !== "in_review") return fail("conflict");
+      if (b.reviewerUserId) {
+        const role = s.db.members.find((m) => m.id === b.reviewerUserId)?.role;
+        if ((role !== "owner" && role !== "reviewer") || b.reviewerUserId === issue.createdByUserId) {
+          return fail("validation_failed", [{ path: "body.reviewerUserId", issue: "Cannot review" }]);
+        }
+      }
+      if (s.db.reviews.some((r) => r.issueId === issueId && r.decision === "pending")) return fail("conflict");
       const review = {
         id: nextId(),
         organizationId: orgId as string,
@@ -414,26 +495,45 @@ const routes: MockRoute[] = [
       };
       s.db.reviews.push(review);
       issue.status = "in_review";
+      record(s, req, {
+        organizationId: orgId as string,
+        projectId: projectId as string,
+        action: "review.requested",
+        targetType: "review",
+        targetId: review.id,
+        metadata: { issueId: issue.id, origin: "api" },
+      });
       return json(201, review);
     },
   },
   {
     method: "POST",
     pattern: re("/orgs/:id/projects/:id/reviews/:id/decision"),
-    handler: (s, req, [, projectId, reviewId]) => {
+    handler: (s, req, [orgId, projectId, reviewId]) => {
       const r = s.db.reviews.find((x) => x.id === reviewId && x.projectId === projectId);
-      if (!r) return fail("not_found");
+      const issue = s.db.issues.find((i) => i.id === r?.issueId);
+      if (!r || !issue) return fail("not_found");
       const b = obj(req.body) as Partial<DecideReviewBody>;
       if (b.decision !== "approved" && b.decision !== "changes_requested") {
         return fail("validation_failed", [{ path: "body.decision", issue: "Invalid option" }]);
       }
-      if (r.decision !== "pending") return fail("conflict");
+      if (issue.createdByUserId === s.db.me.id) return fail("forbidden");
+      if (r.reviewerUserId && r.reviewerUserId !== s.db.me.id) return fail("forbidden");
+      if (r.decision !== "pending" || issue.status !== "in_review") return fail("conflict");
       r.decision = b.decision;
       r.comment = b.comment ?? r.comment;
       r.decidedAt = new Date().toISOString();
-      r.reviewerUserId = r.reviewerUserId ?? s.db.me.id;
-      const issue = s.db.issues.find((i) => i.id === r.issueId);
-      if (issue) issue.status = b.decision === "approved" ? "ready" : "open";
+      r.reviewerUserId = s.db.me.id;
+      // An approved issue stays in review until someone marks it as ready.
+      if (b.decision === "changes_requested") issue.status = "open";
+      record(s, req, {
+        organizationId: orgId as string,
+        projectId: projectId as string,
+        action: "review.decided",
+        targetType: "review",
+        targetId: r.id,
+        metadata: { decision: b.decision, issueId: issue.id },
+      });
       return json(200, r);
     },
   },
@@ -496,7 +596,39 @@ const routes: MockRoute[] = [
         updatedAt: now,
       };
       s.db.runs.push(run);
+      record(s, req, {
+        organizationId: orgId as string,
+        projectId: projectId as string,
+        action: "workflow.run_requested",
+        targetType: "workflow_run",
+        targetId: run.id,
+        metadata: { workflowId: workflowId as string, origin: "api" },
+      });
       return json(202, run);
+    },
+  },
+
+  {
+    method: "POST",
+    pattern: re("/orgs/:id/projects/:id/repos/:id/workflows/sync"),
+    handler: (s, _req, [orgId, projectId, repoId]) => {
+      if (!s.db.repos.some((r) => r.id === repoId && r.projectId === projectId)) return fail("not_found");
+      if (!s.db.workflows.some((w) => w.repoId === repoId)) {
+        const now = new Date().toISOString();
+        s.db.workflows.push({
+          id: nextId(),
+          organizationId: orgId as string,
+          projectId: projectId as string,
+          repoId: repoId as string,
+          providerWorkflowId: 7000 + s.db.workflows.length,
+          name: "CI",
+          path: ".github/workflows/ci.yml",
+          state: "active",
+          createdAt: now,
+          updatedAt: now,
+        });
+      }
+      return json(200, { items: s.db.workflows.filter((w) => w.repoId === repoId) });
     },
   },
 
@@ -519,6 +651,21 @@ const routes: MockRoute[] = [
     handler: (s, _req, [orgId, serviceId]) => {
       const x = s.db.services.find((v) => v.id === serviceId && v.organizationId === orgId);
       return x ? json(200, x) : fail("not_found");
+    },
+  },
+
+  {
+    method: "POST",
+    pattern: re("/orgs/:id/services/:id/test"),
+    handler: (s, _req, [orgId, serviceId]) => {
+      const x = s.db.services.find((v) => v.id === serviceId && v.organizationId === orgId);
+      if (!x) return fail("not_found");
+      if (x.status === "inactive") return fail("conflict");
+      // The email service stays broken, to show the failing state.
+      const ok = x.kind !== "email";
+      x.status = ok ? "active" : "failing";
+      x.health = { status: ok ? "healthy" : "unhealthy", lastCheckedAt: new Date().toISOString() };
+      return json(200, { ...x, test: { ok, reason: ok ? null : "Connection test failed" } });
     },
   },
 
