@@ -32,3 +32,12 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 
 # Finder (MacOS) folder config
 .DS_Store
+
+# local env (public vars only, still not committed)
+.env
+!.env.example
+!.env.mock
+
+# Playwright
+test-results
+playwright-report
