@@ -77,7 +77,8 @@ function onChange(e: RouterOnChangeArgs) {
   // Filters live in the query string: changing one must not steal focus from its control.
   if (path === currentPath.peek() && e.previous) return;
   currentPath.value = path;
-  focusHeadingOnLoad();
+  // The first page load keeps the browser's own focus order.
+  if (e.previous) focusHeadingOnLoad();
 }
 
 /** Root routes. Params (`id`, `issueId`, `runId`, `reviewId`) arrive as view props. */
