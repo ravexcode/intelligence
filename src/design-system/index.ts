@@ -2,6 +2,7 @@
  * Design system V3.2 — punto de entrada.
  * Importar este módulo carga tokens, base y estilos de componentes.
  */
+import "@/design-system/fonts.css";
 import "@/design-system/tokens.css";
 import "@/design-system/base.css";
 import "@/design-system/components.css";

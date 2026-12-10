@@ -98,3 +98,18 @@ test("no token reaches storage, cookies, the URL or the console", async ({ page,
   expect(everything).not.toMatch(/mock-access-|int_rt_|Bearer /);
   expect(stored).toContain("intelligence.issue-filters");
 });
+
+test("the brand fonts load from this origin", async ({ page }) => {
+  const fonts: string[] = [];
+  page.on("request", (r) => r.resourceType() === "font" && fonts.push(new URL(r.url()).origin));
+  await signIn(page);
+  await openProject(page);
+  await openSection(page, "Workflows");
+  await settle(page);
+  const loaded = await page.evaluate(async () => {
+    await document.fonts.ready;
+    return [...document.fonts].filter((f) => f.status === "loaded").map((f) => f.family.replaceAll('"', "")).sort();
+  });
+  expect(loaded).toEqual(["Inter", "JetBrains Mono"]);
+  expect(new Set(fonts)).toEqual(new Set([new URL(page.url()).origin]));
+});
