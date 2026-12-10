@@ -9,7 +9,9 @@ Fuente de requisitos: `PREPARATIONS.md`. Contrato de API: `../backend/src/*/sche
 - Vitest + happy-dom + `@testing-library/preact` para unitarias e integración.
 - Alias `@/` apunta a `src/`.
 
-Comandos: `bun run dev`, `bun run dev:mock` (datos ficticios), `bun run typecheck`, `bun run test`, `bun run build`.
+- Playwright + axe para E2E, accesibilidad y filtración en navegador real (Chrome instalado).
+
+Comandos: `bun run dev`, `bun run dev:mock` (datos ficticios), `bun run typecheck`, `bun run test`, `bun run build`, `bun run check:dist` (presupuesto y filtración del build), `bun run test:e2e`.
 
 ## Hallazgos del contrato de API que afectan al frontend
 
@@ -30,12 +32,12 @@ Cada sección es un dominio en `src/<dominio>/` con `api.ts` (hooks de datos), v
 
 Vite, TypeScript, Vitest, `config.ts` con error visible si falta `VITE_API_URL`, estructura de carpetas.
 
-### Ola 1 — Cimientos (en paralelo)
+### Ola 1 — Cimientos (hecho)
 
 1. **Design system V3.2 + logo + layout** (`src/design-system`, `src/assets/logo`, `src/layout`, `public/favicon.svg`): tokens CSS, Inter y Mono, liquid glass, Button, Panel, Card, Divider, Input, Textarea, Select, Checkbox, Switch, Search, Table, Badge, Chip de origen, Modal, Menu, Toast, ConfirmDialog, Skeleton, EmptyState, ErrorBlock, Logo en tres modos, AppShell con header y navegación.
 2. **Core** (`src/core`, `src/shared`, `src/mocks`): tipos del contrato, wrapper `fetch` con errores uniformes, cancelación, reintentos de lectura, refresh único ante `401`, contexto de sesión, guarda de ruta, permisos por rol, organización activa con limpieza de caché, modo mock con datos ficticios, hooks genéricos `useQuery`/`useMutation`/`usePaginated`.
 
-### Ola 2 — Fase 1 MVP (en paralelo, tras ola 1)
+### Ola 2 — Fase 1 MVP (hecho)
 
 3. **Auth + onboarding**: `/login`, `/auth/callback`, logout, `/onboarding`.
 4. **Projects**: `/projects`, `/projects/:id` multi-repo, conectar repo.
@@ -43,15 +45,30 @@ Vite, TypeScript, Vitest, `config.ts` con error visible si falta `VITE_API_URL`,
 
 Puerta de salida: crear un issue, verlo en la lista y abrirlo sin recargar.
 
-### Ola 3 — Fase 2
+### Ola 3 — Fase 2 (hecho)
 
 6. **Workflows**: lista por repo, runs, detalle de run con enlace a GitHub.
 7. **Reviews**: cola y puerta de merge con checks y comentarios antes de decidir.
 8. **Activity + Services + Settings**: audit trail, servicios sin credenciales, organización, miembros y roles.
 
-### Ola 4 — Fases 3 y 4
+### Ola 4 — Fases 3 y 4 (hecho, salvo los pendientes de abajo)
 
 Chip de origen en todo, audit por issue, endurecimiento de sesión expirada, virtualización, pruebas E2E, accesibilidad y filtración, presupuesto de bundle, CI.
+
+## Pendientes que no dependen de este repo
+
+| Falta | Efecto en la interfaz hoy | Quién |
+|---|---|---|
+| Sesión por cookie `httpOnly` | Recargar la página termina la sesión | Backend |
+| `GET` de un run y de una revisión | Se leen con un cursor keyset justo por encima de su id, dentro de su workflow o issue (`?workflow=`, `?issue=`). Sin ese parámetro se buscan en los 25 más recientes | Backend |
+| Diff, y enlace entre run e issue o commit | La puerta de merge muestra el último run de cada workflow del repo y enlaza a GitHub | Backend |
+| Pasos de un run | La vista de run enlaza a GitHub | Backend |
+| Auditoría por proyecto o issue, y para roles distintos de Owner | Se filtra en el cliente sobre lo cargado. Solo Owner la ve | Backend |
+| Totales en listas | Se muestra lo cargado | Backend |
+| Quitar miembros, cambiar roles y listar accesos a un proyecto | Ajustes solo añade | Backend |
+| Logo oficial en SVG | Placeholder marcado con `TODO(brand)` | Marca |
+
+En este repo quedan sin hacer: lint, pruebas de regresión visual, métricas de uso para el admin y envío de errores del cliente.
 
 ## Reglas para cada sección
 
