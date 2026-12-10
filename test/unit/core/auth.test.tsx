@@ -10,6 +10,7 @@ import {
   useSession,
 } from "@/core/auth";
 import { saveLoginIntent } from "@/core/login-intent";
+import { challengeFor } from "@/core/pkce";
 import { activeOrg, setActiveOrg } from "@/core/org";
 import { cacheSize, setQueryData } from "@/core/query";
 import { expireSession, peekReturnTo, sessionStatus, sessionTransport, startSession } from "@/core/session-store";
@@ -44,26 +45,33 @@ describe("login", () => {
     vi.stubGlobal("location", { ...location, origin: location.origin, assign });
     const { calls } = fakeFetch([json(200, { authorizationUrl: "https://github.com/login/oauth/authorize", state: "st-1" })]);
     await login("/projects/p1");
-    expect(calls[0]).toMatchObject({ method: "POST", url: `${API}/auth/github/start`, body: {} });
+    expect(calls[0]).toMatchObject({ method: "POST", url: `${API}/auth/github/start` });
     expect(assign).toHaveBeenCalledWith("https://github.com/login/oauth/authorize");
     const stored = sessionStorage.getItem("intelligence.login-intent") ?? "";
-    expect(JSON.parse(stored)).toEqual({ state: "st-1", returnTo: "/projects/p1" });
+    const intent = JSON.parse(stored) as { codeVerifier: string };
+    expect(intent).toEqual({ state: "st-1", codeVerifier: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/), returnTo: "/projects/p1" });
+    // The API gets the challenge, never the verifier.
+    expect(calls[0]!.body).toEqual({ codeChallenge: await challengeFor(intent.codeVerifier), codeChallengeMethod: "S256" });
   });
 });
 
 describe("completeCallback", () => {
   it("rejects a state this tab did not start", async () => {
     const { calls } = fakeFetch([]);
-    saveLoginIntent({ state: "mine", returnTo: null });
+    saveLoginIntent({ state: "mine", codeVerifier: "v".repeat(43), returnTo: null });
     await expect(completeCallback("code", "other")).rejects.toMatchObject({ code: "state_mismatch" });
     expect(calls).toHaveLength(0);
   });
 
   it("exchanges the code, loads me and orgs and returns the stored path", async () => {
-    saveLoginIntent({ state: "st", returnTo: "/projects/p9" });
+    saveLoginIntent({ state: "st", codeVerifier: "v".repeat(43), returnTo: "/projects/p9" });
     const { calls } = fakeFetch([json(200, tokens(1)), json(200, me), json(200, { items: [orgItem], nextCursor: null })]);
     await expect(completeCallback("c0de", "st")).resolves.toBe("/projects/p9");
-    expect(calls[0]!.url).toBe(`${API}/auth/github/callback?code=c0de&state=st`);
+    expect(calls[0]).toMatchObject({
+      method: "POST",
+      url: `${API}/auth/github/exchange`,
+      body: { code: "c0de", state: "st", codeVerifier: "v".repeat(43) },
+    });
     expect(calls[0]!.headers.get("Authorization")).toBeNull();
     expect(calls[1]!.headers.get("Authorization")).toBe("Bearer access-1");
     expect(sessionStatus.value).toBe("authenticated");
@@ -149,7 +157,7 @@ describe("SessionProvider + RequireSession", () => {
   });
 
   it("useSession exposes me and status", async () => {
-    saveLoginIntent({ state: "st", returnTo: null });
+    saveLoginIntent({ state: "st", codeVerifier: "v".repeat(43), returnTo: null });
     fakeFetch([json(200, tokens(1)), json(200, me), json(200, { items: [], nextCursor: null })]);
     function Probe() {
       const s = useSession();

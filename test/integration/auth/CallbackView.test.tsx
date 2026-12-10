@@ -60,7 +60,7 @@ afterEach(async () => {
 
 describe("CallbackView", () => {
   it("shows a loading state while the API confirms the login", async () => {
-    saveLoginIntent({ state: STATE, returnTo: null });
+    saveLoginIntent({ state: STATE, codeVerifier: "v".repeat(43), returnTo: null });
     fakeFetch([() => new Promise<Response>(() => undefined)]);
     const { container } = renderCallback();
     expect(screen.getByRole("heading", { level: 1, name: "Entrando" }).getAttribute("tabindex")).toBe("-1");
@@ -71,7 +71,7 @@ describe("CallbackView", () => {
   });
 
   it("completes the login and goes to the stored return path when there are projects", async () => {
-    saveLoginIntent({ state: STATE, returnTo: "/projects/p9/issues" });
+    saveLoginIntent({ state: STATE, codeVerifier: "v".repeat(43), returnTo: "/projects/p9/issues" });
     const { calls } = fakeFetch([
       json(200, tokens(1)),
       json(200, me),
@@ -80,7 +80,11 @@ describe("CallbackView", () => {
     ]);
     renderCallback();
     await waitFor(() => expect(location.pathname).toBe("/projects/p9/issues"));
-    expect(calls[0]!.url).toBe(`${API}/auth/github/callback?code=${CODE}&state=${STATE}`);
+    expect(calls[0]).toMatchObject({
+      method: "POST",
+      url: `${API}/auth/github/exchange`,
+      body: { code: CODE, state: STATE, codeVerifier: "v".repeat(43) },
+    });
     expect(calls[3]!.url).toBe(`${API}/orgs/${ownerOrg.id}/projects?limit=1`);
     expect(sessionStatus.value).toBe("authenticated");
     expectNoTokensInStorage();
@@ -88,7 +92,7 @@ describe("CallbackView", () => {
   });
 
   it("sends a user without organizations to onboarding", async () => {
-    saveLoginIntent({ state: STATE, returnTo: "/projects" });
+    saveLoginIntent({ state: STATE, codeVerifier: "v".repeat(43), returnTo: "/projects" });
     fakeFetch([json(200, tokens(1)), json(200, me), json(200, page([]))]);
     renderCallback();
     await waitFor(() => expect(location.pathname).toBe("/onboarding"));
@@ -96,14 +100,14 @@ describe("CallbackView", () => {
   });
 
   it("sends an owner whose org has no projects to onboarding", async () => {
-    saveLoginIntent({ state: STATE, returnTo: null });
+    saveLoginIntent({ state: STATE, codeVerifier: "v".repeat(43), returnTo: null });
     fakeFetch([json(200, tokens(1)), json(200, me), json(200, page([ownerOrg])), json(200, page([]))]);
     renderCallback();
     await waitFor(() => expect(location.pathname).toBe("/onboarding"));
   });
 
   it("rejects a state this tab did not start, without calling the API", async () => {
-    saveLoginIntent({ state: "another-state", returnTo: null });
+    saveLoginIntent({ state: "another-state", codeVerifier: "v".repeat(43), returnTo: null });
     const { calls } = fakeFetch([]);
     renderCallback();
     const alert = await screen.findByRole("alert");
@@ -132,7 +136,7 @@ describe("CallbackView", () => {
   });
 
   it("shows API errors with its own text and the request id, never the server message", async () => {
-    saveLoginIntent({ state: STATE, returnTo: null });
+    saveLoginIntent({ state: STATE, codeVerifier: "v".repeat(43), returnTo: null });
     fakeFetch([apiError(401, "unauthenticated", { requestId: "req-cb-1" })]);
     renderCallback();
     const alert = await screen.findByRole("alert");
@@ -144,7 +148,7 @@ describe("CallbackView", () => {
   });
 
   it("shows a service error when GitHub is unavailable", async () => {
-    saveLoginIntent({ state: STATE, returnTo: null });
+    saveLoginIntent({ state: STATE, codeVerifier: "v".repeat(43), returnTo: null });
     // GET is retried on 503 (core/api.ts): every attempt fails.
     fakeFetch([], () => apiError(503, "service_unavailable"));
     renderCallback();

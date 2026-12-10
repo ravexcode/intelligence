@@ -24,13 +24,13 @@ afterEach(() => {
 
 async function signIn() {
   const start = await apiRequest<{ authorizationUrl: string; state: string }>("POST", "/auth/github/start", {
-    body: {},
+    body: { codeChallenge: "c".repeat(43), codeChallengeMethod: "S256" },
     auth: false,
   });
   const url = new URL(start.authorizationUrl);
   expect(url.origin).toBe(location.origin);
   expect(url.pathname).toBe("/auth/callback");
-  saveLoginIntent({ state: start.state, returnTo: null });
+  saveLoginIntent({ state: start.state, codeVerifier: "v".repeat(43), returnTo: null });
   await completeCallback(url.searchParams.get("code") ?? "", url.searchParams.get("state") ?? "");
 }
 

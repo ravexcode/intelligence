@@ -5,6 +5,7 @@ import { route } from "preact-router";
 import { apiRequest } from "@/core/api";
 import { ApiError } from "@/core/errors";
 import { saveLoginIntent, takeLoginIntent } from "@/core/login-intent";
+import { createPkce } from "@/core/pkce";
 import { clearStashedDrafts, restoreDrafts, stashDrafts, takeStashedDrafts } from "@/core/drafts";
 import { activeOrgId, availableOrgs, setActiveOrg, setAvailableOrgs } from "@/core/org";
 import { clearCache } from "@/core/query";
@@ -24,7 +25,7 @@ import type { AuthStartResponse, Me, OrgWithRole, Page, TokenResponse } from "@/
 /**
  * Session lifecycle over the API auth endpoints (backend auth/router.ts):
  * - POST /v1/auth/github/start    -> { authorizationUrl, state }
- * - GET  /v1/auth/github/callback -> TokenResponse (tokens in JSON body)
+ * - POST /v1/auth/github/exchange -> TokenResponse (tokens in JSON body)
  * - POST /v1/auth/refresh         -> TokenResponse (handled in core/api.ts)
  * - POST /v1/auth/logout          -> { revoked: true }
  * - GET  /v1/me                   -> Me
@@ -90,9 +91,13 @@ export async function bootstrapSession(): Promise<void> {
 
 export async function login(returnTo?: string | null): Promise<void> {
   const target = sanitizeReturnTo(returnTo === undefined ? peekReturnTo() : returnTo);
-  const res = await apiRequest<AuthStartResponse>("POST", "/auth/github/start", { body: {}, auth: false });
+  const { verifier, challenge } = await createPkce();
+  const res = await apiRequest<AuthStartResponse>("POST", "/auth/github/start", {
+    body: { codeChallenge: challenge, codeChallengeMethod: "S256" },
+    auth: false,
+  });
   if (!isAllowedAuthorizationUrl(res.authorizationUrl)) throw new ApiError({ status: 0, code: "internal_error" });
-  saveLoginIntent({ state: res.state, returnTo: target });
+  saveLoginIntent({ state: res.state, codeVerifier: verifier, returnTo: target });
   const userId = meSignal.peek()?.id;
   const orgId = activeOrgId.peek();
   if (sessionStatus.peek() === "expired" && userId && orgId) stashDrafts(userId, orgId);
@@ -103,7 +108,10 @@ export async function login(returnTo?: string | null): Promise<void> {
 export async function completeCallback(code: string, state: string): Promise<string> {
   const intent = takeLoginIntent();
   if (!intent || intent.state !== state) throw new ApiError({ status: 0, code: "state_mismatch" });
-  const tokens = await apiRequest<TokenResponse>("GET", "/auth/github/callback", { query: { code, state }, auth: false });
+  const tokens = await apiRequest<TokenResponse>("POST", "/auth/github/exchange", {
+    body: { code, state, codeVerifier: intent.codeVerifier },
+    auth: false,
+  });
   sessionTransport.accept(tokens);
   try {
     await loadUserAndOrgs();

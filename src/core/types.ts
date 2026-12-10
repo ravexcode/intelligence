@@ -83,9 +83,16 @@ export interface AuthStartResponse {
   state: string;
 }
 
-export interface AuthCallbackQuery {
+export interface AuthStartBody {
+  /** base64url(sha256(verifier)), 43 characters (RFC 7636) */
+  codeChallenge: string;
+  codeChallengeMethod: "S256";
+}
+
+export interface AuthExchangeBody {
   code: string;
   state: string;
+  codeVerifier: string;
 }
 
 export interface TokenResponse {

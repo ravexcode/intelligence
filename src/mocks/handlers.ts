@@ -150,18 +150,28 @@ const routes: MockRoute[] = [
     method: "POST",
     pattern: re("/auth/github/start"),
     public: true,
-    handler: () =>
-      json(200, { authorizationUrl: `${location.origin}/auth/callback?code=mock&state=mock`, state: "mock" }),
+    handler: (_s, req) => {
+      const body = obj(req.body);
+      if (typeof body.codeChallenge !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(body.codeChallenge)) {
+        return fail("validation_failed", [{ path: "body.codeChallenge", issue: "Invalid" }]);
+      }
+      if (body.codeChallengeMethod !== "S256") {
+        return fail("validation_failed", [{ path: "body.codeChallengeMethod", issue: "Invalid" }]);
+      }
+      return json(200, { authorizationUrl: `${location.origin}/auth/callback?code=mock&state=mock`, state: "mock" });
+    },
   },
   {
-    method: "GET",
-    pattern: re("/auth/github/callback"),
+    method: "POST",
+    pattern: re("/auth/github/exchange"),
     public: true,
     handler: (s, req) => {
-      if (!req.query.get("code") || !req.query.get("state")) {
-        return fail("validation_failed", [{ path: "query.code", issue: "Required" }]);
+      const body = obj(req.body);
+      if (!body.code) return fail("validation_failed", [{ path: "body.code", issue: "Required" }]);
+      if (typeof body.codeVerifier !== "string" || !/^[A-Za-z0-9._~-]{43,128}$/.test(body.codeVerifier)) {
+        return fail("validation_failed", [{ path: "body.codeVerifier", issue: "Invalid" }]);
       }
-      if (req.query.get("state") !== "mock") return fail("unauthenticated");
+      if (body.state !== "mock") return fail("unauthenticated");
       return json(200, issueTokens(s));
     },
   },
