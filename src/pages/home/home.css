@@ -1,0 +1,88 @@
+.home-hero {
+  display: grid;
+  gap: var(--space-12);
+  align-items: center;
+  padding-block: var(--space-6);
+}
+
+.home-status {
+  padding-left: var(--space-4);
+  border-left: 3px solid var(--accent);
+  font-weight: 600;
+}
+
+/* The concept as a picture: three entries that meet in one base. */
+.home-map {
+  --line: var(--border-strong);
+  border: var(--glass-border);
+  border-radius: var(--radius-glass);
+  background: var(--glass-bg);
+  box-shadow: var(--glass-highlight), var(--shadow-soft);
+  overflow: hidden;
+}
+
+.home-map ul {
+  padding: 0;
+  list-style: none;
+}
+
+.home-map li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-4) var(--space-6) var(--space-4) calc(var(--space-12) + var(--space-2));
+}
+
+.home-map li + li {
+  border-top: 1px solid var(--border);
+}
+
+.home-map li::before {
+  content: "";
+  position: absolute;
+  left: 1.75rem;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--line);
+}
+
+.home-map li:first-child::before {
+  top: 50%;
+}
+
+/* The slanted cut of the logo marks each entry. */
+.home-map li::after {
+  content: "";
+  position: absolute;
+  left: 1.25rem;
+  top: calc(50% - 0.5rem);
+  width: 1.125rem;
+  height: 1rem;
+  background: var(--accent);
+  clip-path: polygon(42% 0, 100% 0, 58% 100%, 0 100%);
+}
+
+.home-map strong {
+  font-size: 1.125rem;
+  letter-spacing: -0.02em;
+}
+
+.home-map span {
+  color: var(--ink-2);
+  font-size: var(--type-small-size);
+}
+
+.home-map figcaption {
+  position: relative;
+  padding: var(--space-6) var(--space-6) var(--space-6) calc(var(--space-12) + var(--space-2));
+  border-top: 2px solid var(--line);
+  background: var(--bg-1);
+  font-weight: 700;
+}
+
+@media (min-width: 60rem) {
+  .home-hero {
+    grid-template-columns: 1.35fr 1fr;
+  }
+}

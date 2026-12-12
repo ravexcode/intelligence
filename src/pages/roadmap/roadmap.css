@@ -1,0 +1,33 @@
+.roadmap {
+  counter-reset: step;
+}
+
+.roadmap > li {
+  position: relative;
+  padding-left: var(--space-12);
+  counter-increment: step;
+}
+
+.roadmap > li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: var(--space-6);
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 1.125rem;
+}
+
+.roadmap h2 {
+  font-size: var(--type-section-size);
+}
+
+.roadmap .roadmap__stage {
+  color: var(--ink-3);
+  font-weight: 700;
+}
+
+.roadmap__step--active::before,
+.roadmap .roadmap__step--active .roadmap__stage {
+  color: var(--accent-text);
+}

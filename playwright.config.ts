@@ -7,6 +7,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   reporter: "list",
+  snapshotPathTemplate: "{testDir}/__screenshots__/{arg}{ext}",
+  expect: { toHaveScreenshot: { animations: "disabled", caret: "hide", maxDiffPixelRatio: 0.01 } },
   use: { baseURL: "http://localhost:5174", channel: "chrome", locale: "es-MX", trace: "retain-on-failure" },
   webServer: {
     command: "bun run dev:mock --port 5174",

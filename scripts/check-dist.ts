@@ -40,7 +40,7 @@ const FORBIDDEN: [string, RegExp][] = [
   ["AWS key", /\bAKIA[0-9A-Z]{16}\b/],
   ["provider secret key", /\bsk[-_](?:live|test|ant)[-_][A-Za-z0-9_-]{10,}/],
   ["Intelligence token", /\bint_(?:rt|mcp)_[A-Za-z0-9_-]{8,}/],
-  ["mock API or fictional data", /mock-access-|acme-demo|example\.test/],
+  ["mock API or fictional data", /mock\.local|mock network failure|example\.test/],
   ["console output", /\bconsole\.(?:log|debug|info|table|dir)\(/],
   ["raw HTML injection", /dangerouslySetInnerHTML\s*[:=]\s*\{\s*__html\s*:/],
 ];

@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/preact";
 import { describe, expect, it } from "vitest";
-import { Checkbox, Input, SearchInput, Select, Switch, Textarea } from "@/design-system";
+import { Input } from "@/design-system";
 
 function describedText(el: HTMLElement): string {
   const ids = (el.getAttribute("aria-describedby") ?? "").split(" ").filter(Boolean);
@@ -23,40 +23,6 @@ describe("Field y controles", () => {
     const text = describedText(input);
     expect(text).toContain("El título es obligatorio.");
     expect(text).toContain("Máximo 200 caracteres.");
-  });
-
-  it("Textarea, Select y SearchInput enlazan su error", () => {
-    render(
-      <>
-        <Textarea label="Descripción" error="Demasiado larga." />
-        <Select label="Repositorio" options={[{ value: "a", label: "atlas-api" }]} placeholder="Elige un repositorio" error="Elige un repositorio." />
-        <SearchInput label="Buscar issues" error="Búsqueda no válida." />
-      </>,
-    );
-    const textarea = screen.getByRole("textbox", { name: "Descripción" });
-    expect(textarea.getAttribute("aria-invalid")).toBe("true");
-    expect(describedText(textarea)).toContain("Demasiado larga.");
-
-    const select = screen.getByRole("combobox", { name: "Repositorio" });
-    expect(select.getAttribute("aria-invalid")).toBe("true");
-    expect(describedText(select)).toContain("Elige un repositorio.");
-
-    const search = screen.getByRole("searchbox", { name: "Buscar issues" });
-    expect(describedText(search)).toContain("Búsqueda no válida.");
-  });
-
-  it("Checkbox y Switch tienen rol y nombre accesible", () => {
-    render(
-      <>
-        <Checkbox label="Acepto los términos" error="Debes aceptar." />
-        <Switch label="Notificaciones" defaultChecked />
-      </>,
-    );
-    const checkbox = screen.getByRole("checkbox", { name: "Acepto los términos" });
-    expect(checkbox.getAttribute("aria-invalid")).toBe("true");
-    expect(describedText(checkbox)).toContain("Debes aceptar.");
-    const sw = screen.getByRole("switch", { name: "Notificaciones" }) as HTMLInputElement;
-    expect(sw.checked).toBe(true);
   });
 
   it("ids generados son únicos entre campos", () => {

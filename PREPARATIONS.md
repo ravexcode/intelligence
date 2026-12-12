@@ -1,5 +1,7 @@
 # Intelligence by Ravexcode — Preparación del frontend
 
+> **Sustituido el 10 de diciembre de 2026 por "Intelligence · Specs Front".** Este documento describe el prototipo de la app, que vive en la rama `feat/phases-2-4`. El alcance vigente de este repo está en `AGENTS.md`: solo el sitio público. El design system V3.2 sigue vigente.
+
 ## Quién soy
 
 Soy **Rafael Martinez, RavexCode**, desarrollador mexicano de **19 años**. El desarrollo web es mi rama más fuerte, tanto en back-end como en front-end, con TypeScript como lenguaje principal.

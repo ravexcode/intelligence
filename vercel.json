@@ -4,12 +4,6 @@
   "installCommand": "bun install --frozen-lockfile",
   "buildCommand": "bun run build && bun run check:dist",
   "outputDirectory": "dist",
-  "rewrites": [
-    {
-      "source": "/((?!assets/).*)",
-      "destination": "/index.html"
-    }
-  ],
   "headers": [
     {
       "source": "/(.*)",
@@ -45,5 +39,7 @@
         }
       ]
     }
-  ]
+  ],
+  "cleanUrls": true,
+  "trailingSlash": false
 }

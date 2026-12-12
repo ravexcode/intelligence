@@ -18,7 +18,7 @@ function channel(value: number): number {
 }
 
 /** Luminancia relativa WCAG 2.x. */
-export function luminance(hex: string): number {
+function luminance(hex: string): number {
   const n = Number.parseInt(hex.slice(1), 16);
   const r = (n >> 16) & 0xff;
   const g = (n >> 8) & 0xff;
@@ -27,7 +27,7 @@ export function luminance(hex: string): number {
 }
 
 /** Ratio de contraste WCAG entre dos colores. */
-export function contrastRatio(a: string, b: string): number {
+function contrastRatio(a: string, b: string): number {
   const la = luminance(a);
   const lb = luminance(b);
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);

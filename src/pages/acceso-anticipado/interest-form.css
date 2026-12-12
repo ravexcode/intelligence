@@ -1,0 +1,25 @@
+.interest-form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.interest-form .ds-field {
+  width: 100%;
+  max-width: 28rem;
+}
+
+.interest-form__note {
+  color: var(--ink-2);
+  font-size: var(--type-small-size);
+}
+
+.interest-form__failure {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.interest-form__failure:empty {
+  display: none;
+}

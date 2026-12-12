@@ -110,23 +110,7 @@ kbd {
   color: var(--ink);
 }
 
-/* Utilidades tipográficas */
-.ds-meta {
-  color: var(--accent-text);
-  font-size: var(--type-meta-size);
-  font-weight: var(--type-meta-weight);
-  letter-spacing: var(--type-meta-tracking);
-  text-transform: uppercase;
-}
-
-.ds-eyebrow {
-  color: var(--ink-3);
-  font-size: var(--type-eyebrow-size);
-  font-weight: var(--type-eyebrow-weight);
-  letter-spacing: var(--type-eyebrow-tracking);
-  text-transform: uppercase;
-}
-
+/* Utilidades */
 .ds-mono {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;

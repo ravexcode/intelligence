@@ -12,8 +12,10 @@ export function focusHeadingOnLoad(): void {
   stop?.();
   const apply = () => {
     const h1 = document.querySelector<HTMLElement>("main h1");
-    // A dialog opened by the URL (?crear=1) keeps its own focus.
-    if (h1 && h1 !== document.activeElement && !document.querySelector("dialog[open], [role='dialog']")) h1.focus();
+    if (h1 && h1 !== document.activeElement) {
+      h1.tabIndex = -1;
+      h1.focus({ preventScroll: true });
+    }
   };
   const observer = new MutationObserver(apply);
   observer.observe(document.body, { childList: true, subtree: true });

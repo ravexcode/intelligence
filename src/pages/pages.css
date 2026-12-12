@@ -1,0 +1,80 @@
+/* Shared rhythm of the public pages. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--space-12) * 1.5);
+}
+
+.page--text {
+  gap: var(--space-8);
+  max-width: 42rem;
+}
+
+.page section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.page h2 {
+  font-size: clamp(1.333rem, 1.1rem + 1vw, 1.875rem);
+}
+
+.page--text h2 {
+  font-size: var(--type-section-size);
+}
+
+.page p {
+  max-width: 62ch;
+}
+
+.page__intro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-6);
+}
+
+.page__lead {
+  color: var(--ink-2);
+  font-size: 1.125rem;
+}
+
+.page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-6);
+}
+
+/* Ruled rows: a name on the left, what it means on the right. */
+.rows {
+  border-top: 1px solid var(--border-strong);
+  padding: 0;
+  list-style: none;
+}
+
+.rows > * {
+  display: grid;
+  gap: var(--space-1) var(--space-8);
+  padding-block: var(--space-6);
+  border-bottom: 1px solid var(--border);
+}
+
+.rows dt,
+.rows h3 {
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.rows dd,
+.rows p {
+  color: var(--ink-2);
+}
+
+@media (min-width: 48rem) {
+  .rows > * {
+    grid-template-columns: 1fr 2fr;
+  }
+}
