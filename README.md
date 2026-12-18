@@ -19,7 +19,9 @@ bun install
 bun run dev        # http://localhost:4321
 bun run build
 bun run preview
-bunx astro check   # type + template diagnostics
+bun run typecheck  # astro check (types + templates)
+bun run test       # Jest unit tests
+bun run test:e2e   # Playwright end-to-end tests
 ```
 
 ## Environment
@@ -61,6 +63,20 @@ Dark "liquid glass" system: near-black surfaces, blurred translucent panels,
 thin white borders, large Space Grotesk display type, Inter for UI and JetBrains
 Mono for metadata. The orange accent is reserved for live state and primary
 emphasis. Landing is cinematic; dashboard is restrained and functional.
+
+## Testing
+
+- **Typecheck** runs `astro check` over `.astro`, `.ts` and `.tsx` sources.
+- **Unit tests** use Jest with `ts-jest` (ESM) and a jsdom environment. Tests live
+  in `test/` and can cover both plain modules and Preact islands.
+- **End-to-end tests** use Playwright. Tests live in `e2e/` and run against the
+  built site served by `astro preview` (Playwright starts it automatically).
+
+Install the browser once before running E2E locally:
+
+```bash
+bunx playwright install chromium
+```
 
 ## Notes
 

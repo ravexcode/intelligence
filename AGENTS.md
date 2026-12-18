@@ -22,7 +22,9 @@ bun install
 bun run dev        # http://localhost:4321
 bun run build
 bun run preview
-bun run check      # astro check (types + templates)
+bun run typecheck  # astro check (types + templates)
+bun run test       # Jest unit tests
+bun run test:e2e   # Playwright end-to-end tests
 ```
 
 ## Architecture
@@ -54,6 +56,17 @@ src/
 - Use `import type` for type-only imports.
 - Comments and identifiers in English; user-facing copy follows the language of
   the surrounding page.
+
+## Testing
+
+- `bun run typecheck` → `astro check`.
+- `bun run test` → Jest (`ts-jest` ESM preset, jsdom environment). Unit tests live
+  in `test/`. Despite the generic Bun guidance in `CLAUDE.md`, this repository
+  uses Jest for unit tests and Playwright for E2E; follow the `package.json`
+  scripts.
+- `bun run test:e2e` → Playwright, tests in `e2e/`. The config builds the site and
+  serves it with `astro preview --ignore-lock`. Install the browser once with
+  `bunx playwright install chromium`.
 
 ## Skills
 
