@@ -1,5 +1,7 @@
 # Intelligence Frontend
 
+[![CI](https://github.com/ravexcode/intelligence/actions/workflows/ci.yml/badge.svg)](https://github.com/ravexcode/intelligence/actions/workflows/ci.yml)
+
 Astro + Preact frontend for Intelligence: the workflow, agent and code-review platform.
 
 ## Stack
@@ -66,3 +68,10 @@ emphasis. Landing is cinematic; dashboard is restrained and functional.
 - Astro output is static by default. To run data endpoints at the edge, add an
   adapter (`@astrojs/vercel`, `@astrojs/cloudflare`, …) and server endpoints
   under `src/pages/api/`.
+- Agent and contributor conventions live in [`AGENTS.md`](./AGENTS.md).
+
+## License
+
+Read-only license © 2026 Ravexcode. See [`LICENSE`](./LICENSE) for the full
+terms: the code may be read and studied, but copying, modifying, running or
+redistributing it requires written permission.
