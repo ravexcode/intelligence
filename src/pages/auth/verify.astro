@@ -1,0 +1,328 @@
+---
+import AuthLayout from '../../layouts/AuthLayout.astro';
+import AuthOtp from '../../components/islands/auth-otp';
+---
+
+<AuthLayout
+  title="Verify email"
+  description="Confirm your address to unlock your Intelligence workspace. A six-digit code is all that stands between you and your first workflow."
+>
+  <AuthOtp client:load />
+</AuthLayout>
+
+<style is:global>
+  /* ---------- shared auth form primitives ---------- */
+  .af {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    width: 100%;
+  }
+  .af-head {
+    display: grid;
+    gap: 8px;
+  }
+  .af-title {
+    font-family: var(--font-display);
+    font-size: clamp(22px, 2.6vw, 28px);
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+  .af-sub {
+    font-size: var(--fs-md);
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+  .af-link {
+    color: var(--text);
+    border-bottom: 1px solid var(--line-strong);
+    transition: color 0.25s, border-color 0.25s;
+  }
+  .af-link:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+  .af-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .af-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .af-forgot {
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+    transition: color 0.2s;
+  }
+  .af-forgot:hover {
+    color: var(--accent);
+  }
+  .af-centered {
+    align-self: center;
+    text-align: center;
+  }
+  .af-eye {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    margin-right: 3px;
+    border-radius: 9px;
+    color: var(--text-dim);
+    transition: color 0.2s, background 0.2s;
+  }
+  .af-eye:hover {
+    color: var(--text);
+    background: var(--surface-2);
+  }
+  .input.af-pw {
+    padding-right: 48px;
+  }
+  .af-field-msg {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--fs-sm);
+    line-height: 1.4;
+    color: var(--danger);
+  }
+  .af-field-msg svg {
+    flex: none;
+  }
+  .input.af-invalid {
+    border-color: rgba(255, 107, 107, 0.55);
+    background: rgba(255, 107, 107, 0.05);
+  }
+  .input.af-invalid:focus {
+    border-color: rgba(255, 107, 107, 0.7);
+    box-shadow: 0 0 0 4px rgba(255, 107, 107, 0.12);
+  }
+  .af-submit {
+    width: 100%;
+    height: 48px;
+    margin-top: 2px;
+  }
+  .af-submit:disabled {
+    opacity: 0.62;
+    cursor: not-allowed;
+  }
+  .af-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 11px 13px;
+    border-radius: 11px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--text-muted);
+    font-size: var(--fs-sm);
+    line-height: 1.5;
+    animation: af-pop 0.3s var(--ease);
+  }
+  .af-alert svg {
+    flex: none;
+    margin-top: 1px;
+  }
+  .af-alert.error {
+    color: #ffb9b9;
+    border-color: rgba(255, 107, 107, 0.28);
+    background: rgba(255, 107, 107, 0.08);
+  }
+  .af-alert.info {
+    color: var(--text-muted);
+  }
+  .af-foot {
+    text-align: center;
+    font-size: var(--fs-md);
+    color: var(--text-muted);
+  }
+  .af-note {
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    text-align: center;
+  }
+  .af-spin {
+    transform-origin: center;
+    animation: af-spin 0.9s linear infinite;
+  }
+  .af-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--fs-sm);
+    color: var(--text-dim);
+  }
+  .af-back:hover {
+    color: var(--text);
+  }
+  .af-panel {
+    animation: af-slide 0.45s var(--ease);
+  }
+  .af-success {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 11px;
+    padding: 14px 2px 4px;
+    text-align: center;
+    animation: af-slide 0.45s var(--ease);
+  }
+  .af-success-ico {
+    display: grid;
+    place-items: center;
+    width: 62px;
+    height: 62px;
+    margin-bottom: 4px;
+    border-radius: 50%;
+    color: var(--success);
+    background: radial-gradient(circle at 30% 25%, rgba(95, 211, 154, 0.24), rgba(95, 211, 154, 0.06));
+    border: 1px solid rgba(95, 211, 154, 0.3);
+    box-shadow: 0 0 46px rgba(95, 211, 154, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  }
+  .af-success h3 {
+    font-size: 22px;
+    letter-spacing: -0.03em;
+  }
+  .af-success p {
+    max-width: 34ch;
+    font-size: var(--fs-md);
+    line-height: 1.6;
+    color: var(--text-muted);
+  }
+  .af-success p strong {
+    color: var(--text);
+    font-weight: 500;
+  }
+  .af-success .btn {
+    margin-top: 6px;
+  }
+  @keyframes af-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes af-pop {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes af-slide {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @media (max-width: 420px) {
+    .af-title {
+      font-size: 21px;
+    }
+  }
+
+  /* ---------- verification specifics ---------- */
+  .af-otp {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+  }
+  .af-otp input {
+    min-width: 0;
+    height: 54px;
+    padding: 0;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 20px;
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    transition: border-color 0.25s, background 0.25s, box-shadow 0.25s;
+  }
+  .af-otp input:hover {
+    border-color: var(--line-strong);
+  }
+  .af-otp input:focus {
+    outline: none;
+    border-color: rgba(255, 122, 69, 0.55);
+    background: rgba(255, 255, 255, 0.06);
+    box-shadow: 0 0 0 4px rgba(255, 122, 69, 0.1);
+  }
+  .af-otp input.filled {
+    border-color: var(--line-strong);
+    background: rgba(255, 255, 255, 0.06);
+  }
+  .af-resend {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: var(--fs-sm);
+    color: var(--text-dim);
+  }
+  .af-resend button {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+  }
+  .af-resend button:hover:not(:disabled) {
+    color: var(--accent);
+  }
+  .af-resend button:disabled {
+    color: var(--text-dim);
+    cursor: default;
+  }
+  .af-resend a {
+    color: var(--text-muted);
+  }
+  .af-resend a:hover {
+    color: var(--accent);
+  }
+  .af-recovery-panel {
+    display: grid;
+    gap: 12px;
+    padding: 16px;
+    border-radius: 14px;
+    border: 1px dashed var(--line-strong);
+    background: rgba(255, 255, 255, 0.02);
+  }
+  .af-recovery-panel p {
+    font-size: var(--fs-sm);
+    line-height: 1.6;
+    color: var(--text-dim);
+  }
+  .af-recovery-panel p strong {
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+  .af-timer-ico {
+    opacity: 0.7;
+  }
+  @media (max-width: 380px) {
+    .af-otp {
+      gap: 5px;
+    }
+    .af-otp input {
+      height: 48px;
+      font-size: 17px;
+    }
+  }
+</style>

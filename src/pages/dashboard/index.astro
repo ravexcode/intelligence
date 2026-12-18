@@ -1,0 +1,55 @@
+---
+import AppLayout from '../../layouts/AppLayout.astro';
+import Icon from '../../components/Icon.astro';
+import { appSections } from '../../data/site';
+---
+
+<AppLayout title="Dashboard · Intelligence" description="Workspace overview." active="dashboard">
+  <header class="page-head">
+    <div>
+      <p class="mono page-date">Workspace</p>
+      <h1>Dashboard</h1>
+      <p class="page-sub">Aún no hay actividad en este workspace.</p>
+    </div>
+    <div class="page-actions">
+      <a href="/dashboard/workflows" class="btn btn-ghost"><Icon name="workflow" size={15} /> Crear workflow</a>
+      <a href="/dashboard/agents" class="btn btn-primary"><Icon name="plus" size={15} /> Crear agente</a>
+    </div>
+  </header>
+
+  <section class="empty panel glass" aria-live="polite">
+    <span class="empty-icon"><Icon name="layers" size={22} /></span>
+    <h2>Tu workspace está vacío</h2>
+    <p>Cuando haya workflows, ejecuciones y agentes, su actividad aparecerá aquí.</p>
+  </section>
+
+  <section class="section-grid" aria-label="Workspace sections">
+    {appSections.map((item) => (
+      <a href={item.href} class="section panel glass">
+        <span class="section-icon"><Icon name={item.icon} size={17} /></span>
+        <span><strong>{item.title}</strong><small>{item.description}</small></span>
+        <Icon name="chevron" size={14} />
+      </a>
+    ))}
+  </section>
+</AppLayout>
+
+<style>
+  .page-head { display:flex; align-items:flex-end; justify-content:space-between; gap:20px; padding:14px 4px 26px; flex-wrap:wrap; }
+  .page-date { font-size:var(--fs-xs); letter-spacing:.1em; text-transform:uppercase; color:var(--text-dim); margin-bottom:10px; }
+  .page-head h1 { font-size:clamp(26px,3vw,36px); letter-spacing:-.035em; }
+  .page-sub { color:var(--text-muted); font-size:var(--fs-base); margin-top:8px; }
+  .page-actions { display:flex; gap:8px; flex-wrap:wrap; }
+  .empty { min-height:260px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:32px; }
+  .empty-icon,.section-icon { display:grid; place-items:center; color:var(--accent); }
+  .empty-icon { width:48px; height:48px; border-radius:14px; background:rgba(255,122,69,.1); margin-bottom:16px; }
+  .empty h2 { font-size:20px; }
+  .empty p { max-width:420px; margin-top:8px; color:var(--text-muted); }
+  .section-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:12px; }
+  .section { display:flex; align-items:center; gap:12px; padding:16px; }
+  .section-icon { width:34px; height:34px; flex:none; border-radius:10px; background:var(--surface-2); }
+  .section > span:nth-child(2) { display:grid; gap:4px; flex:1; }
+  .section strong { font-size:var(--fs-md); }
+  .section small { color:var(--text-muted); }
+  @media(max-width:700px) { .section-grid { grid-template-columns:1fr; } }
+</style>

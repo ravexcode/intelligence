@@ -1,0 +1,167 @@
+---
+import Logo from '../components/Logo.astro';
+import Icon from '../components/Icon.astro';
+import { marketingNav } from '../data/site';
+
+---
+
+<header class="nav-shell">
+  <nav class="nav-pill glass" aria-label="Main">
+    <a href="/" class="nav-brand" aria-label="Intelligence home"><Logo /></a>
+
+    <ul class="nav-links">
+      {marketingNav.map((item) => (
+        <li><a href={item.href} class="nav-link">{item.label}</a></li>
+      ))}
+    </ul>
+
+    <div class="nav-actions">
+      <a href="/auth/signin" class="btn btn-quiet btn-sm">Sign in</a>
+      <a href="/auth/signup" class="btn btn-primary btn-sm">Get started <Icon name="arrow-right" size={14} /></a>
+    </div>
+
+    <details class="nav-mobile">
+      <summary aria-label="Open menu">
+        <span class="menu-open"><Icon name="menu" size={20} /></span>
+        <span class="menu-close"><Icon name="x" size={20} /></span>
+      </summary>
+      <div class="mobile-panel glass-solid">
+        <ul>
+          {marketingNav.map((item) => (
+            <li><a href={item.href}>{item.label}</a></li>
+          ))}
+          <li><a href="/dashboard">Dashboard</a></li>
+        </ul>
+        <div class="mobile-actions">
+          <a href="/auth/signin" class="btn btn-ghost">Sign in</a>
+          <a href="/auth/signup" class="btn btn-primary">Get started</a>
+        </div>
+      </div>
+    </details>
+  </nav>
+</header>
+
+<style>
+  .nav-shell {
+    position: fixed;
+    inset: 18px 0 auto;
+    z-index: 100;
+    display: flex;
+    justify-content: center;
+    padding-inline: 20px;
+    pointer-events: none;
+  }
+  .nav-pill {
+    pointer-events: auto;
+    width: min(100%, var(--max));
+    height: 58px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    padding: 0 12px 0 20px;
+    border-radius: var(--r-pill);
+    background: rgba(10, 10, 12, 0.96);
+  }
+  .nav-brand {
+    display: flex;
+    align-items: center;
+  }
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    flex: 1;
+    justify-content: center;
+  }
+  .nav-link {
+    display: inline-flex;
+    align-items: center;
+    height: 34px;
+    padding: 0 13px;
+    border-radius: var(--r-pill);
+    color: var(--text-muted);
+    font-size: var(--fs-base);
+    transition: color 0.2s, background 0.2s;
+  }
+  .nav-link:hover {
+    color: var(--text);
+    background: var(--surface-2);
+  }
+  .nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .nav-mobile {
+    display: none;
+    position: relative;
+  }
+  .nav-mobile summary {
+    list-style: none;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .nav-mobile summary::-webkit-details-marker {
+    display: none;
+  }
+  .menu-close {
+    display: none;
+  }
+  .nav-mobile[open] .menu-open {
+    display: none;
+  }
+  .nav-mobile[open] .menu-close {
+    display: inline-flex;
+  }
+  .mobile-panel {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 12px);
+    width: min(84vw, 300px);
+    padding: 14px;
+    border-radius: var(--r-lg);
+  }
+  .mobile-panel ul {
+    list-style: none;
+    margin: 0 0 12px;
+    padding: 0;
+    display: grid;
+  }
+  .mobile-panel li a {
+    display: block;
+    padding: 11px 12px;
+    border-radius: 10px;
+    color: var(--text-muted);
+    font-size: var(--fs-base);
+  }
+  .mobile-panel li a:hover {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+  .mobile-actions {
+    display: grid;
+    gap: 8px;
+  }
+  @media (max-width: 900px) {
+    .nav-links,
+    .nav-actions {
+      display: none;
+    }
+    .nav-mobile {
+      display: block;
+      margin-left: auto;
+    }
+    .nav-pill {
+      height: 54px;
+      padding: 0 10px 0 16px;
+    }
+  }
+</style>

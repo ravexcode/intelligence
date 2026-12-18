@@ -1,0 +1,16 @@
+---
+import AppLayout from '../../layouts/AppLayout.astro';
+---
+
+<AppLayout title="Profile · Intelligence" description="Account profile." active="profiles" breadcrumb={[{ label: 'Profile' }]}>
+  <section class="empty panel glass">
+    <h1>Perfil no disponible</h1>
+    <p>No hay una sesión iniciada para mostrar información de perfil.</p>
+    <a href="/auth/signin" class="btn btn-primary">Iniciar sesión</a>
+  </section>
+</AppLayout>
+
+<style>
+  .empty { min-height:300px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; text-align:center; padding:32px; }
+  .empty p { color:var(--text-muted); }
+</style>

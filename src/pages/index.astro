@@ -1,0 +1,512 @@
+---
+import MarketingLayout from '../layouts/MarketingLayout.astro';
+import BlackHole from '../components/islands/BlackHole';
+import Icon from '../components/Icon.astro';
+import { appSections, llmProviders, nodeTypes, releaseStages, runLimits } from '../data/site';
+
+// Each step maps to a route in ../backend/src/routes/workflows.ts.
+const flow = [
+  { icon: 'workflow', title: 'Draw', text: 'Sketch shapes and arrows in Excalidraw.', route: 'PUT /draft' },
+  { icon: 'circle-check', title: 'Validate', text: 'Compile the drawing into a typed graph.', route: 'POST /validate' },
+  { icon: 'layers', title: 'Publish', text: 'Freeze the graph as a numbered version.', route: 'POST /publish' },
+  { icon: 'play', title: 'Run', text: 'Execute the latest version on a worker.', route: 'POST /runs' },
+];
+
+const sidebar = appSections.slice(0, 7);
+
+// Illustrative run. Node types, statuses and event names match the engine.
+const runSteps = [
+  { type: 'trigger', label: 'Start manually', state: 'Succeeded', tone: 'done' },
+  { type: 'agent', label: 'Summarize the issue', state: 'Succeeded', tone: 'done' },
+  { type: 'condition', label: 'Is it a bug?', state: 'Succeeded', tone: 'done' },
+  { type: 'human_approval', label: 'Approve the reply', state: 'Waiting', tone: 'wait' },
+  { type: 'http', label: 'Post the reply', state: 'Pending', tone: 'idle' },
+  { type: 'output', label: 'Result', state: 'Pending', tone: 'idle' },
+];
+
+const runEvents = [
+  { seq: 1, type: 'run.started' },
+  { seq: 2, type: 'step.started' },
+  { seq: 3, type: 'step.succeeded' },
+  { seq: 4, type: 'step.started' },
+  { seq: 5, type: 'step.succeeded' },
+  { seq: 6, type: 'run.waiting_approval' },
+  { seq: 7, type: 'approval.approved' },
+  { seq: 8, type: 'run.succeeded' },
+];
+---
+
+<MarketingLayout bodyClass="landing">
+  <section class="hero">
+    <div class="hero-canvas">
+      <BlackHole client:only="preact" class="blackhole" />
+      <div class="hero-vignette"></div>
+    </div>
+
+    <div class="container hero-copy">
+      <h1>Draw a workflow.<br />Run it with AI agents.</h1>
+      <p>
+        Intelligence turns an Excalidraw diagram into a validated, versioned workflow, then runs it
+        step by step with a budget you set and approvals you control.
+      </p>
+      <div class="actions">
+        <a href="/auth/signup" class="btn btn-primary">Create account</a>
+        <a href="#product" class="btn btn-ghost">See how it works</a>
+      </div>
+    </div>
+
+    <div class="container">
+      <figure class="app">
+        <div class="app-window" role="img" aria-label="Example run of a six-step workflow, paused at a human approval step">
+          <div class="app-side">
+            <span class="app-title">Workspace</span>
+            {sidebar.map((item) => (
+              <span class:list={['app-nav', { on: item.id === 'runs' }]}><Icon name={item.icon} size={15} />{item.title}</span>
+            ))}
+          </div>
+          <div class="app-main">
+            <div class="app-bar">
+              <span class="crumb">Runs</span><Icon name="chevron" size={13} /><span>Issue triage</span>
+              <span class="status wait">Waiting for approval</span>
+            </div>
+            <div class="app-body">
+              <ol class="steps">
+                {runSteps.map((step) => (
+                  <li class={step.tone}>
+                    <i class="dot"></i>
+                    <span class="step-label">{step.label}</span>
+                    <code>{step.type}</code>
+                    <span class="step-state">{step.state}</span>
+                  </li>
+                ))}
+              </ol>
+              <div class="ask">
+                <strong>Approve the reply</strong>
+                <p>The agent drafted a reply to this issue. Nothing is posted until someone approves it.</p>
+                <div class="ask-actions"><span class="fake-btn solid">Approve</span><span class="fake-btn">Reject</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <figcaption>Example run. The workspace interface is in progress.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="providers" aria-labelledby="providers-title">
+    <div class="container">
+      <h2 id="providers-title">Bring your own key for {llmProviders.length} provider options</h2>
+      <ul>{llmProviders.map((name) => <li>{name}</li>)}</ul>
+    </div>
+  </section>
+
+  <section class="block" id="product">
+    <div class="container">
+      <h2 class="heading">Start with a drawing. <span>End with a graph that can run.</span></h2>
+
+      <ol class="flow">
+        {flow.map((step) => (
+          <li>
+            <h3><Icon name={step.icon} size={17} />{step.title}</h3>
+            <p>{step.text}</p>
+            <code>{step.route}</code>
+          </li>
+        ))}
+      </ol>
+
+      <div class="panel thirds">
+        <article class="cell">
+          <div class="visual">
+            <ul class="nodes">
+              {nodeTypes.map((node) => (
+                <li><Icon name={node.icon} size={15} /><code>{node.type}</code></li>
+              ))}
+            </ul>
+          </div>
+          <p class="caption"><strong>Six node types.</strong> Triggers, agents, conditions, HTTP calls, approvals and outputs.</p>
+        </article>
+
+        <article class="cell">
+          <div class="visual">
+            <div class="sketch">
+              <svg viewBox="0 0 280 170" aria-hidden="true">
+                <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17 23c22-2 52-1 74 0 2 12 1 26 0 37-24 2-50 1-73 0-2-12-2-25-1-37Z" />
+                  <path d="M93 42c20-1 42 0 66 0m-9-6 10 6-9 7" />
+                  <path d="M163 23c26-2 58-1 88 0 2 13 1 25 0 37-30 2-60 1-87 0-2-12-2-24-1-37Z" />
+                  <path class="bad" d="M163 107c28-2 60-1 88 0 2 12 1 25 0 37-30 2-61 1-87 0-2-13-2-25-1-37Z" />
+                </g>
+                <text x="54" y="46">trigger</text>
+                <text x="207" y="46">output</text>
+                <text x="207" y="130">agent</text>
+              </svg>
+              <span class="error-tag">UNREACHABLE_NODE</span>
+            </div>
+          </div>
+          <p class="caption"><strong>Errors on the shape.</strong> Loose arrows, orphan nodes and cycles point to the element that caused them.</p>
+        </article>
+
+        <article class="cell">
+          <div class="visual">
+            <ul class="versions">
+              <li><span>Draft</span><em>Editable</em></li>
+              <li><span>Version 3</span><em>New runs use this</em></li>
+              <li><span>Version 2</span><em>Unchanged</em></li>
+              <li><span>Version 1</span><em>Unchanged</em></li>
+            </ul>
+          </div>
+          <p class="caption"><strong>Versions that stay put.</strong> Editing the drawing never changes a published version or a run in progress.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="runs">
+    <div class="container">
+      <h2 class="heading">Follow every step. <span>Keep going after a restart.</span></h2>
+
+      <div class="panel wide-left">
+        <article class="cell">
+          <div class="visual tall">
+            <div class="stream">
+              <div class="stream-head"><code>GET /runs/:id/events</code><span>Server-sent events</span></div>
+              <ol>
+                {runEvents.map((event) => (
+                  <li class:list={[{ wait: event.type === 'run.waiting_approval' }]}>
+                    <span>{event.seq}</span><code>{event.type}</code>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </div>
+          <p class="caption"><strong>Live events, in order.</strong> Reconnect or reload and the stream replays everything you missed before it goes live again.</p>
+        </article>
+
+        <article class="cell">
+          <div class="visual tall">
+            <ul class="resume">
+              <li class="done"><i class="dot"></i>Step 1<em>Saved</em></li>
+              <li class="done"><i class="dot"></i>Step 2<em>Saved</em></li>
+              <li class="cut"><span>Worker restarts</span></li>
+              <li class="wait"><i class="dot"></i>Step 3<em>Resumes here</em></li>
+              <li><i class="dot"></i>Step 4<em>Pending</em></li>
+            </ul>
+          </div>
+          <p class="caption"><strong>Durable by design.</strong> Step state lives in Postgres, so finished steps are not repeated.</p>
+        </article>
+
+        <dl class="limits">
+          {runLimits.map((limit) => (
+            <div><dt>{limit.label}</dt><dd>{limit.value}</dd></div>
+          ))}
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="control">
+    <div class="container">
+      <h2 class="heading">Agents do the work. <span>You decide what goes through.</span></h2>
+
+      <div class="panel halves">
+        <article class="cell">
+          <div class="visual">
+            <div class="decision">
+              <div><i class="dot wait"></i><code>WAITING_APPROVAL</code></div>
+              <div class="branches">
+                <div><span>Approve</span><code class="ok">QUEUED</code><em>The run resumes</em></div>
+                <div><span>Reject</span><code class="no">FAILED</code><em>The run stops</em></div>
+              </div>
+            </div>
+          </div>
+          <p class="caption"><strong>Human approval.</strong> A run can pause for as long as it needs without holding a worker. The decision records who made it and when.</p>
+        </article>
+
+        <article class="cell">
+          <div class="visual">
+            <div class="budget">
+              <div class="budget-row"><span>Run budget</span><code>$0.50</code></div>
+              <div class="budget-track"><i></i></div>
+              <div class="budget-row"><span>Next call could exceed it</span><code class="no">BUDGET_EXCEEDED</code></div>
+            </div>
+          </div>
+          <p class="caption"><strong>A budget per run.</strong> Estimated cost is checked before each model call. If the call does not fit, it is not made.</p>
+        </article>
+      </div>
+
+      <div class="notes">
+        <article>
+          <Icon name="lock" size={18} />
+          <h3>Encrypted keys</h3>
+          <p>Provider keys and connection strings are stored under three layers of AES-256-GCM. The API only returns a masked hint.</p>
+        </article>
+        <article>
+          <Icon name="users" size={18} />
+          <h3>Workspace roles</h3>
+          <p>Owner, admin, member and viewer. Access is checked on every request, and viewers cannot edit or run workflows.</p>
+        </article>
+        <article>
+          <Icon name="shield" size={18} />
+          <h3>Guarded HTTP calls</h3>
+          <p>HTTP nodes cannot reach private networks or cloud metadata. Every redirect is resolved and checked again.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="roadmap">
+    <div class="container">
+      <h2 class="heading">Where it stands. <span>What is built, and what comes next.</span></h2>
+      <div class="stages">
+        {releaseStages.map((stage) => (
+          <section class="stage">
+            <h3><i class:list={['dot', stage.tone]}></i>{stage.title}</h3>
+            <ul>
+              {stage.items.map((item) => (
+                <li><strong>{item.title}</strong><span>{item.text}</span></li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="closing">
+    <div class="container">
+      <h2>Bring a diagram.<br />We will help you run it.</h2>
+      <div class="actions">
+        <a href="/auth/signup" class="btn btn-primary">Create account</a>
+        <a href="mailto:contact@ravexcode.com" class="btn btn-ghost">Contact us</a>
+      </div>
+    </div>
+  </section>
+</MarketingLayout>
+
+<style>
+  ul, ol, dl, dd, figure { margin: 0; padding: 0; list-style: none; }
+  code { font-family: var(--font-mono); font-size: var(--fs-xs); }
+  em { font-style: normal; }
+
+  .dot {
+    flex: none;
+    inline-size: 8px;
+    block-size: 8px;
+    border-radius: 50%;
+    border: 1.5px solid var(--text-dim);
+  }
+  .dot.done, .done > .dot { border-color: var(--success); background: var(--success); }
+  .dot.wait, .wait > .dot { border-color: var(--accent); background: var(--accent); }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    isolation: isolate;
+    padding-block-start: clamp(300px, 50svh, 560px);
+  }
+  .hero-canvas {
+    position: absolute;
+    inset: 0 0 auto;
+    block-size: 100svh;
+    min-block-size: 640px;
+    z-index: -1;
+  }
+  .hero-canvas :global(.blackhole) { position: absolute; inset: 0; }
+  .hero-vignette {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(90deg, rgba(5, 5, 6, 0.7), transparent 60%),
+      linear-gradient(180deg, rgba(5, 5, 6, 0.5), transparent 18%, transparent 38%, rgba(5, 5, 6, 0.86) 70%, var(--bg) 96%);
+  }
+  .hero-copy { display: grid; gap: 20px; justify-items: start; }
+  .hero h1 { font-size: clamp(36px, 5vw, 64px); line-height: 1.04; }
+  .hero-copy p { max-inline-size: 56ch; color: var(--text-muted); font-size: clamp(16px, 1.4vw, 18px); }
+  .hero-copy .actions { margin-block-start: 6px; }
+
+  /* Product window */
+  .app { margin-block-start: clamp(48px, 7vw, 80px); }
+  .app-window {
+    display: grid;
+    grid-template-columns: 216px minmax(0, 1fr);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-md);
+    background: var(--bg-elev);
+    box-shadow: var(--shadow-deep);
+    overflow: clip;
+    font-size: var(--fs-md);
+  }
+  .app-side { padding: 18px 12px; display: grid; align-content: start; gap: 2px; border-inline-end: 1px solid var(--line); }
+  .app-title { padding: 0 10px 12px; font-weight: 500; }
+  .app-nav { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: var(--r-xs); color: var(--text-dim); }
+  .app-nav.on { background: var(--surface-2); color: var(--text); }
+  .app-bar { display: flex; align-items: center; gap: 8px; padding: 14px 20px; border-block-end: 1px solid var(--line); }
+  .crumb { color: var(--text-dim); }
+  .status { margin-inline-start: auto; font-size: var(--fs-sm); color: var(--accent); }
+  .app-body { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 28px; padding: 28px 20px 36px; align-items: start; }
+  .steps li { display: grid; grid-template-columns: auto minmax(0, 1fr) 120px 76px; align-items: center; gap: 14px; padding: 13px 10px; border-block-end: 1px solid var(--line); }
+  .steps li:last-child { border: 0; }
+  .steps .idle .step-label { color: var(--text-muted); }
+  .steps .wait { background: var(--accent-soft); border-radius: var(--r-xs); border-color: transparent; }
+  .steps code, .step-state { color: var(--text-dim); font-size: var(--fs-xs); }
+  .steps .wait code, .steps .wait .step-state { color: var(--text-muted); }
+  .step-state { text-align: end; }
+  .ask { padding: 18px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface); }
+  .ask strong { font-weight: 500; }
+  .ask p { margin-block: 8px 16px; color: var(--text-muted); }
+  .ask-actions { display: flex; gap: 8px; }
+  .fake-btn { padding: 5px 13px; border-radius: var(--r-pill); border: 1px solid var(--line-strong); font-size: var(--fs-sm); }
+  .fake-btn.solid { background: var(--text); color: var(--bg); border-color: transparent; }
+  .app figcaption { margin-block-start: 14px; font-size: var(--fs-sm); color: var(--text-dim); }
+
+  /* Providers */
+  .providers { padding-block: clamp(64px, 8vw, 104px); border-block-end: 1px solid var(--line); }
+  .providers h2 { font: 400 var(--fs-md) / 1.5 var(--font-sans); letter-spacing: 0; color: var(--text-dim); }
+  .providers ul { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px 32px; margin-block-start: 22px; }
+  .providers li { font: 500 clamp(16px, 1.5vw, 19px) / 1.3 var(--font-display); letter-spacing: -0.02em; }
+
+  /* Sections */
+  .block { padding-block-start: clamp(88px, 11vw, 150px); scroll-margin-block-start: 0; }
+  .heading { font-size: clamp(26px, 3.1vw, 38px); line-height: 1.18; margin-block-end: clamp(32px, 4.5vw, 56px); }
+  .heading span { display: block; color: var(--text-dim); }
+
+  .flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px; margin-block-end: 40px; }
+  .flow li { position: relative; padding: 18px 20px; border: 1px solid var(--line); border-radius: var(--r-sm); }
+  .flow li + li::before {
+    content: '';
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: -33px;
+    inline-size: 24px;
+    block-size: 7px;
+    translate: 0 -50%;
+    background: linear-gradient(var(--text-dim), var(--text-dim)) 0 50% / 18px 1px no-repeat;
+  }
+  .flow li + li::after {
+    content: '';
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: -15px;
+    translate: 0 -50%;
+    border: 4px solid transparent;
+    border-inline-start: 6px solid var(--text-dim);
+    border-inline-end: 0;
+  }
+  .flow h3 { display: flex; align-items: center; gap: 10px; font: 500 var(--fs-lg) / 1.4 var(--font-sans); letter-spacing: -0.01em; }
+  .flow p { margin-block: 8px 14px; color: var(--text-muted); font-size: var(--fs-md); }
+  .flow code { color: var(--text-dim); }
+
+  /* Joined panels: hairlines come from the 1px gap. */
+  .panel { display: grid; gap: 1px; background: #1a1a1c; border: 1px solid #1a1a1c; border-radius: var(--r-sm); overflow: clip; }
+  .thirds { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .halves { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wide-left { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  .cell { display: flex; flex-direction: column; background: var(--bg); padding: 28px; }
+  .visual { flex: 1; display: grid; align-items: center; min-block-size: 250px; padding-block-end: 28px; font-size: var(--fs-md); }
+  .visual.tall { min-block-size: 340px; }
+  .caption { color: var(--text-dim); font-size: 17px; line-height: 1.45; letter-spacing: -0.01em; max-inline-size: 48ch; }
+  .caption strong { color: var(--text); font-weight: 500; }
+
+  .nodes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .nodes li { display: flex; align-items: center; gap: 9px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-xs); background: var(--surface); color: var(--text-muted); min-inline-size: 0; }
+
+  .nodes :global(svg) { flex: none; }
+
+  .sketch { position: relative; max-inline-size: 320px; inline-size: 100%; margin-inline: auto; color: var(--text-muted); }
+  .sketch svg { inline-size: 100%; }
+  .sketch text { fill: var(--text-muted); font: 12px var(--font-mono); text-anchor: middle; }
+  .sketch .bad { stroke: var(--danger); stroke-dasharray: 5 5; }
+  .error-tag { position: absolute; inset-inline-start: 0; inset-block-end: 17%; padding: 4px 8px; border-radius: 6px; background: #2a1214; color: #ff9a9a; font: var(--fs-2xs) var(--font-mono); }
+
+  .versions { display: grid; gap: 8px; }
+  .versions li { display: flex; justify-content: space-between; gap: 12px; padding: 11px 14px; border: 1px solid var(--line); border-radius: var(--r-xs); color: var(--text-muted); }
+  .versions em { color: var(--text-dim); font-size: var(--fs-sm); }
+  .versions li:first-child { border-style: dashed; border-color: var(--line-strong); }
+  .versions li:nth-child(2) { background: var(--surface-2); color: var(--text); }
+  .versions li:nth-child(2) em { color: var(--text-muted); }
+
+  .stream { align-self: stretch; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg-elev); }
+  .stream-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 12px 16px; border-block-end: 1px solid var(--line); color: var(--text-muted); font-size: var(--fs-sm); }
+  .stream ol { padding: 10px 16px; }
+  .stream li { display: grid; grid-template-columns: 28px 1fr; align-items: baseline; padding-block: 5px; color: var(--text-muted); }
+  .stream li span { color: var(--text-dim); font: var(--fs-xs) var(--font-mono); }
+  .stream li.wait code { color: var(--accent); }
+
+  .resume { display: grid; gap: 4px; }
+  .resume li { display: flex; align-items: center; gap: 12px; padding-block: 9px; color: var(--text-muted); }
+  .resume em { margin-inline-start: auto; font-size: var(--fs-sm); color: var(--text-dim); }
+  .resume .wait, .resume .wait em { color: var(--text); }
+  .resume .cut { gap: 12px; color: var(--text-dim); font-size: var(--fs-sm); }
+  .resume .cut::before, .resume .cut::after { content: ''; flex: 1; border-block-start: 1px dashed var(--line-strong); }
+
+  .limits { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; padding: 26px 28px; background: var(--bg); }
+  .limits dt { color: var(--text-dim); font-size: var(--fs-md); }
+  .limits dd { margin-block-start: 4px; font: 500 22px / 1.2 var(--font-display); letter-spacing: -0.03em; }
+
+  .decision { display: grid; gap: 18px; max-inline-size: 400px; inline-size: 100%; margin-inline: auto; }
+  .decision > div:first-child { display: flex; align-items: center; gap: 10px; justify-self: center; padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: var(--r-xs); }
+  .branches { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .branches > div { display: grid; gap: 4px; justify-items: start; padding: 14px; border: 1px solid var(--line); border-radius: var(--r-xs); background: var(--surface); }
+  .branches em { color: var(--text-dim); font-size: var(--fs-sm); }
+  .ok { color: var(--success); }
+  .no { color: #ff9a9a; }
+
+  .budget { display: grid; gap: 14px; max-inline-size: 400px; inline-size: 100%; margin-inline: auto; padding: 20px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); }
+  .budget-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; color: var(--text-muted); }
+  .budget-track { block-size: 6px; border-radius: 99px; background: var(--surface-3); overflow: clip; }
+  .budget-track i { display: block; block-size: 100%; inline-size: 92%; background: var(--accent); }
+
+  .notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; margin-block-start: 56px; padding-inline: 28px; }
+  .notes :global(svg) { color: var(--text-dim); }
+  .notes h3 { margin-block: 14px 8px; font: 500 var(--fs-lg) / 1.4 var(--font-sans); letter-spacing: -0.01em; }
+  .notes p { color: var(--text-muted); font-size: var(--fs-base); }
+
+  /* Roadmap */
+  .stages { border-block-end: 1px solid var(--line); }
+  .stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); gap: 24px; padding-block: 28px; border-block-start: 1px solid var(--line); }
+  .stage h3 { display: flex; align-items: center; gap: 12px; align-self: start; font: 500 var(--fs-lg) / 1.5 var(--font-sans); letter-spacing: -0.01em; }
+  .stage ul { display: grid; gap: 14px; }
+  .stage li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 4px 24px; }
+  .stage li strong { font-weight: 500; }
+  .stage li span { color: var(--text-muted); font-size: var(--fs-base); }
+
+  .closing { padding-block: clamp(110px, 14vw, 190px); }
+  .closing h2 { font-size: clamp(34px, 4.6vw, 58px); margin-block-end: 30px; }
+
+  /* Decorative entrance. Browsers without view timelines show content as is. */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports ((animation-timeline: view()) and (animation-range: entry)) {
+      .heading, .flow, .panel, .notes, .stages {
+        animation: rise auto ease-out backwards;
+        animation-timeline: view();
+        animation-range: entry 0% entry 220px;
+      }
+    }
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(24px); }
+  }
+
+  @media (max-width: 960px) {
+    .app-window { grid-template-columns: minmax(0, 1fr); }
+    .app-side { display: none; }
+    .app-body { grid-template-columns: minmax(0, 1fr); }
+    .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .flow li + li::before, .flow li + li::after { display: none; }
+    .thirds, .wide-left { grid-template-columns: minmax(0, 1fr); }
+    .visual, .visual.tall { min-block-size: 220px; }
+    .notes { grid-template-columns: minmax(0, 1fr); gap: 32px; padding-inline: 0; }
+    .limits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 640px) {
+    .hero { padding-block-start: 42svh; }
+    .halves { grid-template-columns: minmax(0, 1fr); }
+    .cell, .limits { padding: 20px; }
+    .flow { grid-template-columns: minmax(0, 1fr); }
+    .providers ul { justify-content: flex-start; }
+    .steps li { grid-template-columns: auto minmax(0, 1fr) auto; }
+    .steps code { display: none; }
+    .stage, .stage li { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>

@@ -1,0 +1,36 @@
+---
+import AppLayout from '../../layouts/AppLayout.astro';
+import Icon from '../../components/Icon.astro';
+import { appSections } from '../../data/site';
+
+export function getStaticPaths() {
+  return appSections.map((section) => ({ params: { section: section.id } }));
+}
+
+const { section = '' } = Astro.params;
+const current = appSections.find((item) => item.id === section);
+---
+
+{current ? (
+  <AppLayout title={`${current.title} · Intelligence`} description={current.description} active={current.id}>
+    <header class="page-head">
+      <div><p class="mono page-date">Workspace</p><h1>{current.title}</h1><p class="page-sub">{current.description}</p></div>
+    </header>
+    <section class="empty panel glass" aria-live="polite">
+      <span class="empty-icon"><Icon name={current.icon} size={22} /></span>
+      <h2>Aún no hay {current.title.toLowerCase()}</h2>
+      <p>Esta sección se mostrará aquí cuando haya información disponible en el workspace.</p>
+    </section>
+  </AppLayout>
+) : <AppLayout title="Workspace · Intelligence" description="Workspace section unavailable."><p>Sección no disponible.</p></AppLayout>}
+
+<style>
+  .page-head { padding:14px 4px 26px; }
+  .page-date { font-size:var(--fs-xs); letter-spacing:.1em; text-transform:uppercase; color:var(--text-dim); margin-bottom:10px; }
+  .page-head h1 { font-size:clamp(26px,3vw,36px); letter-spacing:-.035em; }
+  .page-sub { color:var(--text-muted); font-size:var(--fs-base); margin-top:8px; }
+  .empty { min-height:260px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:32px; }
+  .empty-icon { width:48px; height:48px; display:grid; place-items:center; color:var(--accent); border-radius:14px; background:rgba(255,122,69,.1); margin-bottom:16px; }
+  .empty h2 { font-size:20px; }
+  .empty p { max-width:420px; margin-top:8px; color:var(--text-muted); }
+</style>

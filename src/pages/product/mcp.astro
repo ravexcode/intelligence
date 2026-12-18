@@ -1,0 +1,460 @@
+---
+import MarketingLayout from '../../layouts/MarketingLayout.astro';
+import Icon from '../../components/Icon.astro';
+import ProductCodeTabs from '../../components/islands/product-code-tabs';
+
+const sections = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'quickstart', label: 'Quickstart' },
+  { id: 'authentication', label: 'Authentication' },
+  { id: 'tools', label: 'Tools' },
+  { id: 'resources', label: 'Resources' },
+  { id: 'prompts', label: 'Prompts' },
+  { id: 'transports', label: 'Transports' },
+  { id: 'errors', label: 'Errors' },
+  { id: 'rate-limits', label: 'Rate limits' },
+  { id: 'changelog', label: 'Changelog' },
+];
+
+const quickstartTabs = [
+  {
+    label: 'TypeScript',
+    code: `import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+
+const transport = new StreamableHTTPClientTransport(
+  new URL("https://mcp.subq.dev/mcp"),
+  { requestInit: { headers: { Authorization: \`Bearer \${process.env.INTELLIGENCE_TOKEN}\` } } },
+);
+
+const client = new Client({ name: "my-agent", version: "1.0.0" });
+await client.connect(transport);
+
+const tools = await client.listTools();
+console.log(tools.tools.map((t) => t.name));`,
+  },
+  {
+    label: 'Python',
+    code: `import asyncio, os
+from mcp import ClientSession
+from mcp.client.streamable_http import streamablehttp_client
+
+async def main():
+    headers = {"Authorization": f"Bearer {os.environ['INTELLIGENCE_TOKEN']}"}
+    async with streamablehttp_client("https://mcp.subq.dev/mcp", headers=headers) as (read, write, _):
+        async with ClientSession(read, write) as session:
+            await session.initialize()
+            tools = await session.list_tools()
+            print([t.name for t in tools.tools])
+
+asyncio.run(main())`,
+  },
+  {
+    label: 'curl',
+    code: `curl -s https://mcp.subq.dev/mcp \\
+  -H "Authorization: Bearer $INTELLIGENCE_TOKEN" \\
+  -H "Content-Type: application/json" \\
+  -H "Accept: application/json, text/event-stream" \\
+  -d '{
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools/list"
+  }'`,
+  },
+];
+
+const authTabs = [
+  {
+    label: 'TypeScript',
+    code: `const transport = new StreamableHTTPClientTransport(
+  new URL("https://mcp.subq.dev/mcp"),
+  {
+    requestInit: {
+      headers: {
+        Authorization: "Bearer " + process.env.INTELLIGENCE_TOKEN,
+        "X-Intelligence-Workspace": "ws_subq",
+      },
+    },
+  },
+);`,
+  },
+  {
+    label: 'Python',
+    code: `headers = {
+    "Authorization": f"Bearer {os.environ['INTELLIGENCE_TOKEN']}",
+    "X-Intelligence-Workspace": "ws_subq",
+}
+
+async with streamablehttp_client("https://mcp.subq.dev/mcp", headers=headers) as (read, write, _):
+    ...`,
+  },
+  {
+    label: 'curl',
+    code: `curl -s https://mcp.subq.dev/mcp \\
+  -H "Authorization: Bearer $INTELLIGENCE_TOKEN" \\
+  -H "X-Intelligence-Workspace: ws_subq" \\
+  -H "Content-Type: application/json" \\
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'`,
+  },
+];
+
+const tools = [
+  { name: 'list_workflows', desc: 'List workflows in a workspace with status and last version.', scope: 'workflows:read' },
+  { name: 'get_workflow', desc: 'Fetch one workflow, its draft graph and published versions.', scope: 'workflows:read' },
+  { name: 'start_run', desc: 'Start a run for a published workflow version. Returns a run id.', scope: 'runs:write' },
+  { name: 'get_run', desc: 'Read a run with every step, cost, token count and event cursor.', scope: 'runs:read' },
+  { name: 'cancel_run', desc: 'Request cancellation. In-flight steps receive an abort signal.', scope: 'runs:write' },
+  { name: 'list_approvals', desc: 'List pending human approvals for the workspace.', scope: 'approvals:read' },
+  { name: 'decide_approval', desc: 'Approve or reject a pending checkpoint. Requires a reason.', scope: 'approvals:write' },
+  { name: 'query_schema', desc: 'Inspect a connected database schema (read-only SQL).', scope: 'erd:read' },
+  { name: 'create_card', desc: 'Create a kanban card linked to an issue or run.', scope: 'kanban:write' },
+];
+
+const resources = [
+  { uri: 'subq://workspaces/{workspaceId}', desc: 'Workspace metadata, plan, members and roles.' },
+  { uri: 'subq://workflows/{workflowId}/graph', desc: 'The compiled graph of the latest published version.' },
+  { uri: 'subq://runs/{runId}/events', desc: 'Append-only run events, newest first.' },
+  { uri: 'subq://agents/{agentId}/versions', desc: 'Immutable agent versions with model and limits.' },
+  { uri: 'subq://usage/current', desc: 'Current cycle spend, runs and token totals.' },
+];
+
+const errors = [
+  ['-32700', 'Parse error', 'The JSON body is not valid JSON-RPC.', 'Fix the payload.'],
+  ['-32601', 'Method not found', 'The MCP method does not exist.', 'Check the MCP version.'],
+  ['401', 'Unauthorized', 'Missing or expired bearer token.', 'Refresh the token and retry.'],
+  ['403', 'Forbidden', 'The token lacks the required scope.', 'Request a narrower token or ask an admin.'],
+  ['404', 'Not found', 'The workspace, run or workflow does not exist for this token.', 'Verify the id and workspace.'],
+  ['409', 'Conflict', 'The run already finished or the approval was decided.', 'Re-read the resource.'],
+  ['429', 'Rate limited', 'Too many requests in the window.', 'Honor Retry-After.'],
+  ['500', 'Internal error', 'Unexpected failure. The run state is preserved.', 'Retry with backoff; report the trace id.'],
+];
+
+const changelog = [
+  { date: 'Dec 2026', tag: 'v1.4', body: 'Streamable HTTP transport is now the default. Added query_schema and create_card tools.' },
+  { date: 'Nov 2026', tag: 'v1.3', body: 'Approval tools, resource templates and per-token scopes.' },
+  { date: 'Sep 2026', tag: 'v1.2', body: 'Run event resources with cursor pagination. SSE fallback documented.' },
+  { date: 'Jun 2026', tag: 'v1.0', body: 'First public MCP server: workflows, runs and usage resources.' },
+];
+---
+
+<MarketingLayout title="MCP Docs · Intelligence" description="Connect your agents to the Intelligence MCP server: tools, resources, prompts, transports, errors and rate limits." bodyClass="mcp-body">
+  <section class="mcp-hero">
+    <div class="grid-lines"></div>
+    <div class="glow-orb mcp-glow"></div>
+    <div class="container mcp-hero-inner">
+      <h1 class="display-lg">Intelligence MCP server</h1>
+      <p class="lede">One endpoint for workflows, runs, approvals, schemas and kanban. Connect any MCP-capable agent and give it exactly the scopes it needs.</p>
+      <div class="mcp-endpoint">
+        <span class="mcp-method">POST</span>
+        <code>https://mcp.subq.dev/mcp</code>
+        <span class="badge badge-live">v1.4</span>
+      </div>
+      <div class="mcp-hero-links">
+        <a href="#quickstart" class="btn btn-primary btn-sm">Quickstart <Icon name="arrow-right" size={14} /></a>
+        <a href="#tools" class="btn btn-ghost btn-sm">Tool reference</a>
+        <a href="/product/pricing" class="btn btn-quiet btn-sm">Limits by plan</a>
+      </div>
+    </div>
+  </section>
+
+  <div class="container mcp-shell">
+    <aside class="mcp-side">
+      <p class="tag">On this page</p>
+      <nav>
+        {sections.map((s) => <a href={`#${s.id}`}>{s.label}</a>)}
+      </nav>
+      <div class="mcp-side-card glass">
+        <Icon name="terminal" size={16} />
+        <p>Test it locally with <code>bunx @modelcontextprotocol/inspector</code>.</p>
+        <a href="#quickstart">Open quickstart <Icon name="arrow-right" size={12} /></a>
+      </div>
+    </aside>
+
+    <div class="mcp-main">
+      <section id="overview" class="mcp-section">
+        <h2>Overview</h2>
+        <p>
+          The Intelligence MCP server exposes the workspace over the <a href="https://modelcontextprotocol.io" class="inline-link">Model Context Protocol</a>.
+          It supports tools (actions), resources (readable context) and prompts (reusable instructions).
+          Every call is scoped to a workspace and checked server-side; the UI hiding a button is never the security boundary.
+        </p>
+        <div class="mcp-callout">
+          <Icon name="shield" size={16} />
+          <p>Tokens are workspace-scoped and least-privilege. An agent can read a run without being able to start one, and no agent can merge a pull request.</p>
+        </div>
+        <div class="mcp-facts">
+          <div><span class="mono">Protocol</span><strong>MCP 2026-06-18</strong></div>
+          <div><span class="mono">Transport</span><strong>Streamable HTTP</strong></div>
+          <div><span class="mono">Auth</span><strong>Bearer token</strong></div>
+          <div><span class="mono">Region</span><strong>us-east · eu-west</strong></div>
+        </div>
+      </section>
+
+      <section id="quickstart" class="mcp-section">
+        <h2>Quickstart</h2>
+        <p>Create a token in <a href="/user/settings" class="inline-link">Settings → Security</a>, then connect with the SDK or raw JSON-RPC.</p>
+        <ProductCodeTabs tabs={quickstartTabs} filename="connect.ts" client:visible />
+        <ol class="mcp-steps">
+          <li><span>1</span>Create a workspace token with the scopes you need.</li>
+          <li><span>2</span>Initialize a session and call <code>tools/list</code>.</li>
+          <li><span>3</span>Call a tool, then read the run with <code>get_run</code>.</li>
+        </ol>
+      </section>
+
+      <section id="authentication" class="mcp-section">
+        <h2>Authentication</h2>
+        <p>Send an <code>Authorization: Bearer &lt;token&gt;</code> header on every request. Tokens are prefixed <code>subq_sk_</code> and shown once.</p>
+        <ProductCodeTabs tabs={authTabs} filename="auth" client:visible />
+        <p>Scopes are comma-separated at creation: <code>workflows:read</code>, <code>runs:read</code>, <code>runs:write</code>, <code>approvals:read</code>, <code>approvals:write</code>, <code>erd:read</code>, <code>kanban:write</code>. A token can belong to exactly one workspace.</p>
+        <div class="mcp-callout warn">
+          <Icon name="lock" size={16} />
+          <p>Never ship a token in client-side code. For browser apps, proxy through your own server or an edge function and keep the token server-side.</p>
+        </div>
+      </section>
+
+      <section id="tools" class="mcp-section">
+        <h2>Tools</h2>
+        <p>Each tool validates its input with a JSON schema and returns structured content plus a text summary.</p>
+        <div class="mcp-table">
+          <div class="mcp-tr head"><span>Tool</span><span>Description</span><span>Scope</span></div>
+          {tools.map((t) => (
+            <div class="mcp-tr">
+              <span class="mono t-name">{t.name}</span>
+              <span>{t.desc}</span>
+              <span class="mono t-scope">{t.scope}</span>
+            </div>
+          ))}
+        </div>
+        <h3>Example call</h3>
+        <div class="mcp-code">
+          <div class="mcp-code-head"><span class="mono">json-rpc</span><span class="chip">tools/call</span></div>
+          <pre><code>{`{
+  "jsonrpc": "2.0",
+  "id": 7,
+  "method": "tools/call",
+  "params": {
+    "name": "start_run",
+    "arguments": {
+      "workflowId": "wf_3f9a",
+      "version": 12,
+      "input": { "issue": 142 }
+    }
+  }
+}`}</code></pre>
+        </div>
+        <p class="mcp-note">Run-starting tools return <code>202</code>-style content with a <code>runId</code>. Poll <code>get_run</code> or subscribe to the run event resource; do not block the agent on completion.</p>
+      </section>
+
+      <section id="resources" class="mcp-section">
+        <h2>Resources</h2>
+        <p>Resources are addressed by URI templates and are read-only. List them with <code>resources/templates/list</code>.</p>
+        <div class="mcp-res-list">
+          {resources.map((r) => (
+            <div class="mcp-res">
+              <code>{r.uri}</code>
+              <span>{r.desc}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section id="prompts" class="mcp-section">
+        <h2>Prompts</h2>
+        <p>Prompts are reusable, parameterized instructions served by the workspace. They are not executed server-side; your client inserts them into the model context.</p>
+        <div class="mcp-prompts">
+          <div class="mcp-prompt"><code>plan_from_issue</code><span>Args: <code>issue</code>, <code>repo</code>. Produces a plan with tasks, risks and acceptance criteria.</span></div>
+          <div class="mcp-prompt"><code>review_diff</code><span>Args: <code>pullRequest</code>. Reviews a diff against the repo's AGENTS.md.</span></div>
+          <div class="mcp-prompt"><code>write_agents_md</code><span>Args: <code>project</code>. Drafts AGENTS.md from stack and commands.</span></div>
+        </div>
+      </section>
+
+      <section id="transports" class="mcp-section">
+        <h2>Transports</h2>
+        <p><strong>Streamable HTTP</strong> is the default: a single <code>POST /mcp</code> endpoint that may answer with JSON or an SSE stream. Responses can be resumable with <code>Last-Event-ID</code>.</p>
+        <p>A legacy <strong>SSE</strong> transport is available at <code>/mcp/sse</code> for clients that have not migrated. It is deprecated and will be removed in the next major version.</p>
+        <div class="mcp-callout">
+          <Icon name="zap" size={16} />
+          <p>Long-running calls stream progress notifications. Keep the connection open and handle <code>notifications/progress</code> to show step status.</p>
+        </div>
+      </section>
+
+      <section id="errors" class="mcp-section">
+        <h2>Errors</h2>
+        <p>JSON-RPC errors use standard codes. HTTP-level errors include a <code>traceId</code> in the body; include it in support requests.</p>
+        <div class="mcp-table err">
+          <div class="mcp-tr head"><span>Code</span><span>Name</span><span>Meaning</span><span>Fix</span></div>
+          {errors.map(([code, name, meaning, fix]) => (
+            <div class="mcp-tr">
+              <span class="mono t-name">{code}</span>
+              <span>{name}</span>
+              <span>{meaning}</span>
+              <span class="t-fix">{fix}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section id="rate-limits" class="mcp-section">
+        <h2>Rate limits</h2>
+        <p>Limits are per token and per minute, returned in headers on every response.</p>
+        <div class="mcp-limits">
+          <div><span class="mono">X-RateLimit-Limit</span><strong>120</strong><small>requests / minute</small></div>
+          <div><span class="mono">X-RateLimit-Remaining</span><strong>live</strong><small>decrements per call</small></div>
+          <div><span class="mono">Retry-After</span><strong>seconds</strong><small>on 429 only</small></div>
+        </div>
+        <p>Run-starting calls are additionally limited by your plan's concurrent runs. When a run cannot start, the call returns a <code>429</code> with <code>reason: "concurrency"</code> and a suggested retry time.</p>
+      </section>
+
+      <section id="changelog" class="mcp-section">
+        <h2>Changelog</h2>
+        <div class="mcp-changelog">
+          {changelog.map((c) => (
+            <div class="mcp-change">
+              <span class="mono">{c.date}</span>
+              <span class="chip chip-accent">{c.tag}</span>
+              <p>{c.body}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <div class="mcp-next glass">
+        <div>
+          <h3>Ready to connect?</h3>
+          <p>Create a token and run the quickstart against your workspace.</p>
+        </div>
+        <div class="row" style="gap:8px;flex-wrap:wrap">
+          <a href="/user/settings" class="btn btn-primary">Create a token <Icon name="arrow-right" size={14} /></a>
+          <a href="/dashboard" class="btn btn-ghost">Open dashboard</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</MarketingLayout>
+
+<style is:global>
+  .mcp-body { background: var(--bg); }
+  .mcp-hero { position: relative; padding: 170px 0 70px; overflow: hidden; }
+  .mcp-hero-inner { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 18px; }
+  .mcp-glow { width: 600px; height: 340px; top: -80px; right: -100px; background: radial-gradient(ellipse, rgba(155,140,255,.18), transparent 65%); filter: blur(70px); }
+  .mcp-endpoint {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 9px 14px; border-radius: 12px; border: 1px solid var(--line);
+    background: rgba(255,255,255,.03); font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--text-muted);
+  }
+  .mcp-method { color: var(--success); font-size: var(--fs-xs); letter-spacing: .08em; border: 1px solid rgba(95,211,154,.3); border-radius: 5px; padding: 1px 6px; }
+  .mcp-endpoint code { color: var(--text); font-size: var(--fs-sm); }
+  .mcp-hero-links { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .mcp-shell { display: grid; grid-template-columns: 230px 1fr; gap: clamp(28px, 5vw, 70px); padding-bottom: 100px; align-items: start; }
+  .mcp-side { position: sticky; top: 96px; display: flex; flex-direction: column; gap: 14px; }
+  .mcp-side nav { display: grid; gap: 1px; border-left: 1px solid var(--line); }
+  .mcp-side nav a { padding: 6px 0 6px 14px; font-size: var(--fs-md); color: var(--text-dim); border-left: 1px solid transparent; margin-left: -1px; transition: color .2s, border-color .2s; }
+  .mcp-side nav a:hover { color: var(--text); border-color: var(--line-strong); }
+  .mcp-side-card { padding: 14px; border-radius: 13px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .mcp-side-card svg { color: var(--accent); }
+  .mcp-side-card p { overflow-wrap: anywhere; font-size: var(--fs-xs); color: var(--text-muted); line-height: 1.5; }
+  .mcp-side-card code { font-family: var(--font-mono); font-size: var(--fs-xs); color: #ffd2bd; }
+  .mcp-side-card a { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-xs); color: var(--text); }
+  .mcp-side-card a:hover { color: var(--accent); }
+
+  .mcp-main { min-width: 0; display: flex; flex-direction: column; gap: 52px; }
+  .mcp-section { scroll-margin-top: 100px; display: flex; flex-direction: column; gap: 14px; }
+  .mcp-section h2 { font-size: clamp(24px, 2.6vw, 32px); letter-spacing: -.035em; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+  .mcp-section h3 { font-size: 18px; letter-spacing: -.02em; margin-top: 8px; }
+  .mcp-section p { font-size: var(--fs-base); line-height: 1.7; color: var(--text-muted); max-width: 72ch; }
+  .mcp-section p code, .mcp-section li code, .mcp-note code { font-family: var(--font-mono); font-size: var(--fs-sm); color: #ffd2bd; background: rgba(255,255,255,.04); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; }
+  .inline-link { color: var(--text); border-bottom: 1px solid var(--line-strong); }
+  .inline-link:hover { color: var(--accent); border-color: var(--accent); }
+
+  .mcp-callout { display: flex; gap: 10px; padding: 13px 15px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,.025); color: var(--text-muted); }
+  .mcp-callout svg { flex: none; margin-top: 2px; color: var(--accent); }
+  .mcp-callout p { font-size: var(--fs-sm); line-height: 1.6; }
+  .mcp-callout.warn { border-color: rgba(255,196,107,.22); background: rgba(255,196,107,.05); }
+  .mcp-callout.warn svg { color: var(--warning); }
+
+  .mcp-facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 4px; }
+  .mcp-facts div { padding: 12px; border-radius: 11px; border: 1px solid var(--line); background: rgba(255,255,255,.02); display: grid; gap: 4px; }
+  .mcp-facts span { font-size: var(--fs-2xs); text-transform: uppercase; letter-spacing: .08em; color: var(--text-dim); }
+  .mcp-facts strong { font-size: var(--fs-sm); font-weight: 500; }
+
+  .mcp-steps { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 8px; }
+  .mcp-steps li { display: flex; align-items: center; gap: 10px; font-size: var(--fs-md); color: var(--text-muted); }
+  .mcp-steps li span { width: 20px; height: 20px; flex: none; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-mono); font-size: var(--fs-2xs); border: 1px solid var(--line); color: var(--text-dim); }
+
+  .mcp-code { border-radius: 12px; border: 1px solid var(--line); background: rgba(6,6,8,.8); overflow: hidden; }
+  .mcp-code-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: var(--fs-xs); color: var(--text-dim); }
+  .mcp-code pre { margin: 0; padding: 14px; overflow-x: auto; font-family: var(--font-mono); font-size: var(--fs-sm); line-height: 1.7; color: #cfcdc9; }
+  .mcp-note { font-size: var(--fs-sm) !important; color: var(--text-dim) !important; }
+
+  .mcp-table { border: 1px solid var(--line); border-radius: 13px; overflow: hidden; }
+  .mcp-tr { display: grid; grid-template-columns: 1.1fr 2fr .9fr; gap: 14px; padding: 10px 14px; border-top: 1px solid var(--line); font-size: var(--fs-sm); color: var(--text-muted); align-items: start; }
+  .mcp-tr:first-child { border-top: 0; }
+  .mcp-tr.head { background: rgba(255,255,255,.025); font-family: var(--font-mono); font-size: var(--fs-2xs); text-transform: uppercase; letter-spacing: .08em; color: var(--text-dim); }
+  .mcp-tr:hover:not(.head) { background: rgba(255,255,255,.02); }
+  .t-name { color: var(--text); font-size: var(--fs-xs); }
+  .t-scope { color: var(--accent-2); font-size: var(--fs-xs); }
+  .mcp-table.err .mcp-tr { grid-template-columns: .6fr .8fr 1.8fr 1.2fr; }
+  .t-fix { color: var(--text-dim); font-size: var(--fs-xs); }
+
+  .mcp-res-list { display: grid; gap: 6px; }
+  .mcp-res { display: grid; grid-template-columns: 1.1fr 1.4fr; gap: 14px; padding: 10px 13px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,.02); align-items: center; }
+  .mcp-res code { font-family: var(--font-mono); font-size: var(--fs-xs); color: #ffd2bd; overflow-wrap: anywhere; }
+  .mcp-res span { font-size: var(--fs-xs); color: var(--text-dim); }
+
+  .mcp-prompts { display: grid; gap: 6px; }
+  .mcp-prompt { display: grid; gap: 4px; padding: 11px 13px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,.02); }
+  .mcp-prompt code { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text); }
+  .mcp-prompt span { font-size: var(--fs-xs); color: var(--text-dim); line-height: 1.5; }
+  .mcp-prompt span code { color: #ffd2bd; }
+
+  .mcp-limits { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .mcp-limits div { padding: 13px; border-radius: 11px; border: 1px solid var(--line); background: rgba(255,255,255,.02); display: grid; gap: 3px; }
+  .mcp-limits span { font-size: var(--fs-2xs); color: var(--text-dim); }
+  .mcp-limits strong { font-family: var(--font-display); font-size: 20px; font-weight: 500; letter-spacing: -.03em; }
+  .mcp-limits small { font-size: var(--fs-xs); color: var(--text-dim); }
+
+  .mcp-changelog { display: grid; gap: 0; border-left: 1px solid var(--line); padding-left: 18px; }
+  .mcp-change { position: relative; display: grid; grid-template-columns: 80px auto 1fr; gap: 10px; align-items: baseline; padding: 10px 0; }
+  .mcp-change::before { content: ''; position: absolute; left: -22px; top: 16px; width: 6px; height: 6px; border-radius: 50%; background: var(--text-dim); border: 2px solid var(--bg); }
+  .mcp-change:first-child::before { background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+  .mcp-change > span:first-child { font-size: var(--fs-xs); color: var(--text-dim); }
+  .mcp-change p { font-size: var(--fs-sm); color: var(--text-muted); line-height: 1.5; }
+
+  .mcp-next { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; padding: 22px; border-radius: 18px; }
+  .mcp-next h3 { font-size: 20px; letter-spacing: -.025em; margin-bottom: 5px; }
+  .mcp-next p { font-size: var(--fs-sm); color: var(--text-muted); }
+
+  /* Code tabs island */
+  .pct { border: 1px solid var(--line); border-radius: 12px; background: rgba(6,6,8,.8); overflow: hidden; }
+  .pct-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 8px 6px 12px; border-bottom: 1px solid var(--line); }
+  .pct-tabs { display: flex; gap: 2px; }
+  .pct-tabs button { height: 25px; padding: 0 10px; border-radius: 6px; font-size: var(--fs-xs); color: var(--text-dim); }
+  .pct-tabs button:hover { color: var(--text-muted); }
+  .pct-tabs button.on { background: var(--surface-3); color: var(--text); }
+  .pct-file { font-family: var(--font-mono); font-size: var(--fs-2xs); color: var(--text-dim); }
+  .pct-actions { display: flex; align-items: center; gap: 8px; }
+  .pct-copy { display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-xs); color: var(--text-dim); height: 25px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--line); }
+  .pct-copy:hover { color: var(--text); border-color: var(--line-strong); }
+  .pct-pre { margin: 0; padding: 14px; overflow-x: auto; font-family: var(--font-mono); font-size: var(--fs-sm); line-height: 1.7; color: #cfcdc9; }
+
+  @media (max-width: 1000px) {
+    .mcp-shell { grid-template-columns: 1fr; }
+    .mcp-side { position: static; order: -1; }
+    .mcp-side nav { grid-template-columns: repeat(3, 1fr); border-left: 0; gap: 2px; }
+    .mcp-side nav a { border-left: 0; padding: 5px 8px; border-radius: 6px; background: var(--surface); }
+    .mcp-side-card { display: none; }
+    .mcp-hero { padding-top: 140px; }
+  }
+  @media (max-width: 720px) {
+    .mcp-facts { grid-template-columns: 1fr 1fr; }
+    .mcp-tr { grid-template-columns: 1fr; gap: 3px; }
+    .mcp-tr.head { display: none; }
+    .mcp-table.err .mcp-tr { grid-template-columns: 1fr; }
+    .mcp-res { grid-template-columns: 1fr; gap: 4px; }
+    .mcp-limits { grid-template-columns: 1fr; }
+    .mcp-change { grid-template-columns: 70px auto; }
+    .mcp-change p { grid-column: span 2; }
+    .mcp-side nav { grid-template-columns: 1fr 1fr; }
+  }
+</style>

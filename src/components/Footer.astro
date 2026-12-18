@@ -1,0 +1,131 @@
+---
+import Logo from './Logo.astro';
+import Icon from './Icon.astro';
+import { footerNav, site } from '../data/site';
+const year = new Date().getFullYear();
+---
+
+<footer class="footer">
+  <div class="container">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <Logo />
+        <p>{site.description}</p>
+        <div class="footer-social">
+          <a href="mailto:contact@ravexcode.com" class="btn-icon" aria-label="Email"><Icon name="mail" size={17} /></a>
+        </div>
+      </div>
+
+      <div class="footer-cols">
+        {footerNav.map((col) => (
+          <div class="footer-col">
+            <h4>{col.title}</h4>
+            <ul>
+              {col.links.map((link) => (
+                <li><a href={link.href}>{link.label}</a></li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    <div class="footer-wordmark" aria-hidden="true">Intelligence</div>
+
+    <div class="footer-bottom">
+      <span>© {year} Intelligence Labs. All rights reserved.</span>
+      <span class="mono">Built with Astro + Preact</span>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .footer {
+    position: relative;
+    border-top: 1px solid var(--line);
+    background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.02));
+    padding-top: 72px;
+    overflow: hidden;
+  }
+  .footer-top {
+    display: grid;
+    grid-template-columns: 1.1fr 1.6fr;
+    gap: 60px;
+    padding-bottom: 64px;
+  }
+  .footer-brand p {
+    margin-top: 18px;
+    color: var(--text-muted);
+    font-size: var(--fs-base);
+    max-width: 34ch;
+  }
+  .footer-social {
+    display: flex;
+    gap: 8px;
+    margin-top: 24px;
+  }
+  .footer-cols {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 24px;
+  }
+  .footer-col h4 {
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 16px;
+    font-weight: 500;
+  }
+  .footer-col ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+  }
+  .footer-col a {
+    font-size: var(--fs-base);
+    color: var(--text-muted);
+    transition: color 0.2s;
+  }
+  .footer-col a:hover {
+    color: var(--text);
+  }
+  .footer-wordmark {
+    font-family: var(--font-display);
+    font-size: min(16.5vw, 208px);
+    line-height: 0.75;
+    font-weight: 600;
+    letter-spacing: -0.06em;
+    text-align: center;
+    color: transparent;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), transparent 82%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    user-select: none;
+    transform: translateY(14px);
+  }
+  .footer-bottom {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 32px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 22px 0 26px;
+    border-top: 1px solid var(--line);
+    font-size: var(--fs-sm);
+    color: var(--text-dim);
+  }
+  @media (max-width: 900px) {
+    .footer-top {
+      grid-template-columns: 1fr;
+      gap: 40px;
+    }
+    .footer-cols {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 32px 24px;
+    }
+  }
+</style>

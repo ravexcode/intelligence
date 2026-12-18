@@ -1,0 +1,20 @@
+---
+interface Props {
+  class?: string;
+}
+const { class: className = '' } = Astro.props;
+---
+
+<span class:list={['logo', className]}>Intelligence</span>
+
+<style>
+  .logo {
+    display: inline-flex;
+    align-items: center;
+    color: var(--text);
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 17px;
+    letter-spacing: -0.03em;
+  }
+</style>

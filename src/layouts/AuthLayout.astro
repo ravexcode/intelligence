@@ -1,0 +1,201 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import Logo from '../components/Logo.astro';
+import Icon from '../components/Icon.astro';
+
+interface Props {
+  title: string;
+  description?: string;
+}
+const { title, description } = Astro.props;
+---
+
+<BaseLayout title={`${title} · Intelligence`} description={description}>
+  <div class="auth-shell">
+    <div class="auth-bg" aria-hidden="true">
+      <div class="orb orb-1"></div>
+      <div class="orb orb-2"></div>
+      <div class="grid-lines"></div>
+      <div class="noise"></div>
+    </div>
+
+    <header class="auth-top">
+      <a href="/" aria-label="Intelligence home"><Logo /></a>
+      <a href="/" class="btn btn-quiet btn-sm">Back to home <Icon name="arrow-up-right" size={14} /></a>
+    </header>
+
+    <main class="auth-main">
+      <section class="auth-side">
+        <h1 class="display-lg">{title}</h1>
+        {description && <p class="lede">{description}</p>}
+      </section>
+
+      <section class="auth-card glass">
+        <slot />
+      </section>
+    </main>
+
+    <footer class="auth-foot">
+      <span>© {new Date().getFullYear()} Intelligence Labs</span>
+      <span class="row" style="gap:18px">
+        <a href="/legal/terms">Terms</a>
+        <a href="/legal/privacy">Privacy</a>
+        <a href="/product/mcp">Docs</a>
+      </span>
+    </footer>
+  </div>
+</BaseLayout>
+
+<style>
+  .auth-shell {
+    position: relative;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 0 28px;
+  }
+  .auth-bg {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(110px);
+    opacity: 0.5;
+  }
+  .orb-1 {
+    width: 620px;
+    height: 620px;
+    top: -220px;
+    right: -160px;
+    background: radial-gradient(circle, rgba(155, 140, 255, 0.22), transparent 65%);
+  }
+  .orb-2 {
+    width: 560px;
+    height: 560px;
+    bottom: -240px;
+    left: -140px;
+    background: radial-gradient(circle, rgba(255, 122, 69, 0.14), transparent 65%);
+  }
+  .auth-top {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 84px;
+    width: min(100%, 1200px);
+    margin-inline: auto;
+  }
+  .auth-main {
+    position: relative;
+    z-index: 2;
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    align-items: center;
+    gap: clamp(40px, 7vw, 110px);
+    width: min(100%, 1120px);
+    margin-inline: auto;
+    padding: 20px 0 60px;
+  }
+  .auth-side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 22px;
+  }
+  .auth-side .display-lg {
+    max-width: 12ch;
+  }
+  .auth-quote {
+    margin-top: 20px;
+    padding: 22px;
+    border-radius: 18px;
+    max-width: 440px;
+  }
+  .quote-mark {
+    font-family: var(--font-display);
+    font-size: 44px;
+    line-height: 0.6;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+  .auth-quote p {
+    font-size: var(--fs-base);
+    color: var(--text-muted);
+    line-height: 1.65;
+  }
+  .quote-author {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .quote-author .avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    color: #0b0b0b;
+    background: linear-gradient(135deg, #fff, #999);
+  }
+  .quote-author span:last-child {
+    display: grid;
+    line-height: 1.3;
+  }
+  .quote-author strong {
+    font-size: var(--fs-sm);
+    font-weight: 500;
+  }
+  .quote-author small {
+    font-size: var(--fs-xs);
+    color: var(--text-dim);
+  }
+  .auth-card {
+    padding: clamp(24px, 3vw, 38px);
+    border-radius: 24px;
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
+  }
+  .auth-foot {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    width: min(100%, 1200px);
+    margin-inline: auto;
+    padding: 20px 0 28px;
+    border-top: 1px solid var(--line);
+    color: var(--text-dim);
+    font-size: var(--fs-sm);
+  }
+  .auth-foot a:hover {
+    color: var(--text);
+  }
+  @media (max-width: 900px) {
+    .auth-main {
+      grid-template-columns: 1fr;
+      max-width: 480px;
+      padding-top: 10px;
+    }
+    .auth-side {
+      display: none;
+    }
+    .auth-card {
+      order: -1;
+    }
+    .auth-shell {
+      padding: 0 18px;
+    }
+    .auth-top {
+      height: 68px;
+    }
+  }
+</style>

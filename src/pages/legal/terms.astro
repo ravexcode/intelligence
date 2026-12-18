@@ -1,0 +1,700 @@
+---
+import MarketingLayout from '../../layouts/MarketingLayout.astro';
+import Icon from '../../components/Icon.astro';
+
+const updated = 'December 12, 2026';
+
+const sections = [
+  { id: 'acceptance', label: 'Acceptance of terms' },
+  { id: 'service', label: 'The Intelligence service' },
+  { id: 'accounts', label: 'Accounts and eligibility' },
+  { id: 'organizations', label: 'Organizations and workspaces' },
+  { id: 'billing', label: 'Plans, fees and billing' },
+  { id: 'content', label: 'Your content' },
+  { id: 'ai', label: 'AI processing and outputs' },
+  { id: 'acceptable-use', label: 'Acceptable use' },
+  { id: 'third-parties', label: 'Third-party services' },
+  { id: 'ip', label: 'Our intellectual property' },
+  { id: 'beta', label: 'Beta and preview features' },
+  { id: 'termination', label: 'Suspension and termination' },
+  { id: 'disclaimers', label: 'Disclaimers' },
+  { id: 'liability', label: 'Limitation of liability' },
+  { id: 'indemnity', label: 'Indemnification' },
+  { id: 'law', label: 'Governing law and disputes' },
+  { id: 'changes', label: 'Changes to these terms' },
+  { id: 'contact', label: 'Contact' },
+];
+---
+
+<MarketingLayout
+  title="Terms of Service · Intelligence"
+  description="The agreement that governs your use of Intelligence, the workflow canvas, AI agents, MCP server and developer platform."
+  bodyClass="legal-body"
+>
+  <div class="legal-page">
+    <header class="legal-hero">
+      <div class="grid-lines"></div>
+      <div class="glow-orb legal-glow"></div>
+      <div class="container legal-hero-inner">
+        <h1 class="display-lg">Terms of Service</h1>
+        <p class="legal-sub">
+          These terms form the agreement between you and Jose Rafael Martinez Bocaegra, located in Nuevo León, Mexico, for the Intelligence developer
+          platform: the workflow canvas, versioned agents, runs, kanban, repository integrations,
+          database tooling and the Intelligence MCP server.
+        </p>
+        <div class="legal-meta">
+          <span class="badge">Last updated · {updated}</span>
+          <span class="badge">Effective · {updated}</span>
+          <a class="badge" href="mailto:contact@ravexcode.com"><Icon name="mail" size={12} /> contact@ravexcode.com</a>
+        </div>
+      </div>
+    </header>
+
+    <div class="container legal-shell">
+      <aside class="legal-toc" aria-label="On this page">
+        <p class="toc-title">On this page</p>
+        <nav>
+          <ol>
+            {sections.map((section, index) => (
+              <li>
+                <a href={`#${section.id}`}>
+                  <span>{String(index + 1).padStart(2, '0')}</span>
+                  {section.label}
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+        <div class="toc-contact">
+          <p>Questions about this agreement?</p>
+          <a href="mailto:contact@ravexcode.com">contact@ravexcode.com</a>
+        </div>
+      </aside>
+
+      <article class="legal-prose">
+        <div class="legal-note">
+          <Icon name="book" size={18} />
+          <p>
+            <strong>A note before you read.</strong> This document is written for clarity, but it is
+            not legal advice. If you are evaluating it for a company, procurement or a regulated
+            workload, have your own counsel review it. Plain-language summaries are not part of the
+            agreement.
+          </p>
+        </div>
+
+        <section id="acceptance">
+          <h2><span class="num">01</span>Acceptance of terms</h2>
+          <p>
+            By creating an account, accessing subq.dev, using the hosted workspace, or connecting a
+            client to the Intelligence MCP server, you agree to these Terms of Service (the
+            <strong>“Terms”</strong>) and to our <a href="/legal/privacy">Privacy Policy</a>. If you
+            use Intelligence on behalf of an organization, you represent that you have authority to bind that
+            organization, and “you” refers to both you and the organization.
+          </p>
+          <p>
+            If you do not agree to these Terms, do not use the service. If you are using Intelligence as an
+            employee or contractor, your organization may have a separate written agreement with us.
+            If that agreement conflicts with these Terms, the signed agreement controls for that
+            organization.
+          </p>
+        </section>
+
+        <section id="service">
+          <h2><span class="num">02</span>The Intelligence service</h2>
+          <p>
+            Intelligence is a developer platform for designing agentic workflows on a canvas, configuring AI
+            agents, executing runs, reviewing outputs, tracking work on shared boards, connecting
+            source repositories and databases, and exposing tools to compatible MCP clients. We
+            provide the service on a subscription or usage basis, as described on our
+            <a href="/product/pricing">pricing page</a>.
+          </p>
+          <p>
+            We may add, change or retire features over time. We will not materially reduce the core
+            functionality of a paid plan during its current billing period. Some capabilities depend
+            on third-party models, providers or integrations and may change as those providers do.
+          </p>
+          <h3>Availability</h3>
+          <p>
+            We work to keep Intelligence available and reliable, but the service is not promised to be
+            uninterrupted. Scheduled maintenance, provider incidents and security events may affect
+            availability. Any uptime commitment for an enterprise plan is stated in that plan’s
+            written order form or service-level agreement, not in these Terms.
+          </p>
+        </section>
+
+        <section id="accounts">
+          <h2><span class="num">03</span>Accounts and eligibility</h2>
+          <p>
+            You must be at least 18 years old, or the age of majority where you live, to create an
+            account. You must provide accurate account information, keep it current, and maintain
+            the security of your credentials, API tokens and connected repositories.
+          </p>
+          <ul>
+            <li>You are responsible for activity that occurs under your account and tokens.</li>
+            <li>Do not share an individual account; use organization seats for teammates.</li>
+            <li>Notify us promptly at <a href="mailto:contact@ravexcode.com">contact@ravexcode.com</a> if you suspect unauthorized access.</li>
+            <li>We may require additional verification for accounts that appear automated, abusive or fraudulent.</li>
+          </ul>
+        </section>
+
+        <section id="organizations">
+          <h2><span class="num">04</span>Organizations and workspaces</h2>
+          <p>
+            An organization owner controls billing, membership and the workspace settings for an
+            organization. Administrators can invite members, assign roles, connect integrations and
+            access content created in the organization’s workspaces. If you join an organization,
+            the owner or an administrator may be able to see, export, restrict or delete your
+            content in that organization.
+          </p>
+          <p>
+            Seats are assigned to people, not to shared logins. You are responsible for removing
+            access when a teammate leaves. Usage in a workspace is attributed to the organization
+            that owns it, and the organization is responsible for the conduct of its members.
+          </p>
+        </section>
+
+        <section id="billing">
+          <h2><span class="num">05</span>Plans, fees and billing</h2>
+          <p>
+            Paid plans are billed in advance in U.S. dollars, monthly or yearly, through our payment
+            processor. Prices on the <a href="/product/pricing">pricing page</a> are shown per month;
+            yearly plans display the discounted monthly equivalent and are charged for the full year
+            at checkout.
+          </p>
+          <ul>
+            <li><strong>Auto-renewal.</strong> Subscriptions renew automatically until cancelled. You can cancel from the billing settings in your workspace; access continues until the end of the paid period.</li>
+            <li><strong>Refunds.</strong> Fees are non-refundable except where required by law or expressly stated in a signed order form. We do not provide prorated refunds for partial periods or unused runs.</li>
+            <li><strong>Taxes.</strong> Fees exclude taxes, which you are responsible for, other than taxes on our net income.</li>
+            <li><strong>Price changes.</strong> We may change prices with at least 30 days’ notice before your next renewal. Continuing the subscription after renewal means you accept the new price.</li>
+            <li><strong>Overages and budgets.</strong> Where a plan includes usage limits, you can set budgets and alerts. Work may pause when a limit is reached unless you enable overage billing.</li>
+            <li><strong>Failed payments.</strong> We may retry a failed charge, notify your billing contact and suspend paid features after a reasonable grace period.</li>
+          </ul>
+          <p>
+            Usage-based model charges are passed through at the rates shown in the workspace. If you
+            bring your own model keys (BYOK), your provider bills you directly and their terms apply.
+          </p>
+        </section>
+
+        <section id="content">
+          <h2><span class="num">06</span>Your content</h2>
+          <p>
+            <strong>You own your content.</strong> As between you and Intelligence, you retain all rights in
+            the workflow graphs, prompts, files, code, database schemas, agent instructions, board
+            cards and other materials you submit to the service, and in the outputs generated for
+            you from them (“Your Content”).
+          </p>
+          <p>
+            You grant Intelligence a worldwide, non-exclusive, royalty-free license to host, store, copy,
+            transmit, display and process Your Content as needed to provide, secure, support and
+            improve the service, and as described in our <a href="/legal/privacy">Privacy Policy</a>.
+            This license ends when Your Content is deleted, except for backups, legal records and
+            content retained under a lawful basis.
+          </p>
+          <p>
+            You are responsible for Your Content and for having the rights needed to submit it. Do
+            not upload secrets you do not want processed, or content that violates the law or
+            another person’s rights. We may remove content that violates these Terms or applicable
+            law, but we are not obligated to review all content.
+          </p>
+        </section>
+
+        <section id="ai">
+          <h2><span class="num">07</span>AI processing and outputs</h2>
+          <p>
+            Intelligence uses machine-learning models to plan, generate, transform, summarize, classify and
+            execute parts of your workflows. Model providers process inputs under contract and are
+            not permitted to train their models on your content. We do not use customer content to
+            train Intelligence models unless you explicitly opt in to a research or feedback program.
+          </p>
+          <p>
+            AI outputs are probabilistic. They may be incomplete, inaccurate, biased or insecure,
+            and generated code may not compile or may contain vulnerabilities. You are responsible
+            for reviewing outputs before relying on them, particularly for security, legal,
+            financial, medical or other high-impact decisions. Intelligence does not provide professional
+            advice, and agent output is not a substitute for a qualified human.
+          </p>
+          <ul>
+            <li>Prompts and context may be sent to model providers to fulfill your request.</li>
+            <li>Outputs may resemble material from other sources; we do not guarantee originality.</li>
+            <li>You must keep a human decision-maker in the loop for decisions that affect people’s rights, access or safety.</li>
+          </ul>
+        </section>
+
+        <section id="acceptable-use">
+          <h2><span class="num">08</span>Acceptable use</h2>
+          <p>
+            You may use Intelligence only for lawful purposes and in a way that does not harm the service,
+            other customers or third parties. You agree not to:
+          </p>
+          <ul>
+            <li>Break the law, infringe intellectual property, or violate privacy or publicity rights.</li>
+            <li>Upload malware, ransomware, credential stealers or code whose primary purpose is harm.</li>
+            <li>Attempt to access another tenant’s data, probe the service without authorization, or bypass rate limits and authentication.</li>
+            <li>Reverse engineer the service except where permitted by law, or resell it as a competing hosted product without a written agreement.</li>
+            <li>Mine cryptocurrency, run denial-of-service workloads, or use the sandbox for purposes unrelated to your workflow.</li>
+            <li>Send spam, generate deceptive content, impersonate a person or organization, or build systems intended to manipulate people.</li>
+            <li>Make automated decisions about employment, housing, credit, education, healthcare or criminal justice without meaningful human review and required legal safeguards.</li>
+            <li>Use the service to develop weapons, violate export controls or sanctions, or facilitate serious harm.</li>
+          </ul>
+          <p>
+            We may investigate and restrict usage that we reasonably believe violates this section.
+            We may report unlawful activity to appropriate authorities.
+          </p>
+        </section>
+
+        <section id="third-parties">
+          <h2><span class="num">09</span>Third-party services</h2>
+          <p>
+            Intelligence connects to services such as GitHub, model providers, package registries and
+            databases. When you enable an integration, you authorize us to exchange data with that
+            provider on your behalf. Third-party services are governed by their own terms and
+            privacy policies, not ours.
+          </p>
+          <p>
+            We are not responsible for third-party services, including their availability, security
+            practices or changes to their APIs. If a provider’s model or endpoint is retired, we may
+            route the request to a comparable fallback configured in your workspace.
+          </p>
+        </section>
+
+        <section id="ip">
+          <h2><span class="num">10</span>Our intellectual property</h2>
+          <p>
+            Intelligence and its licensors own the service, the Intelligence name and marks, the visual design, the
+            runtime, the documentation and all improvements to them. These Terms grant you a limited,
+            non-exclusive, non-transferable right to use the service during your subscription; they
+            do not transfer ownership.
+          </p>
+          <p>
+            Intelligence may include open-source components. Those components remain under their respective
+            licenses, which take precedence over these Terms for the component itself.
+          </p>
+          <p>
+            If you send us feedback or suggestions, you grant us a perpetual, royalty-free license to
+            use them without obligation to you. We appreciate it, but we cannot promise attribution.
+          </p>
+        </section>
+
+        <section id="beta">
+          <h2><span class="num">11</span>Beta and preview features</h2>
+          <p>
+            Features labeled beta, preview, experimental or “coming soon” are offered as-is for
+            evaluation. They may change, break or be removed without notice, may have weaker
+            security or reliability guarantees, and should not be used for production workloads
+            without your own assessment. Data created in a preview feature may not be migratable.
+          </p>
+        </section>
+
+        <section id="termination">
+          <h2><span class="num">12</span>Suspension and termination</h2>
+          <p>
+            You may stop using Intelligence at any time and cancel your subscription from billing settings.
+            We may suspend or terminate access immediately if you materially breach these Terms, if
+            required by law, or if your use creates a security or operational risk. We may also
+            terminate for convenience with 30 days’ notice.
+          </p>
+          <p>
+            After termination, you have 30 days to export Your Content unless we are required to
+            retain it or it was already deleted. We may delete it after that period. Sections that by
+            their nature should survive, including content ownership, disclaimers, liability,
+            indemnity and governing law, survive termination.
+          </p>
+        </section>
+
+        <section id="disclaimers">
+          <h2><span class="num">13</span>Disclaimers</h2>
+          <p>
+            THE SERVICE IS PROVIDED “AS IS” AND “AS AVAILABLE.” TO THE MAXIMUM EXTENT PERMITTED BY
+            LAW, INTELLIGENCE DISCLAIMS ALL WARRANTIES, EXPRESS OR IMPLIED, INCLUDING MERCHANTABILITY, FITNESS
+            FOR A PARTICULAR PURPOSE, TITLE, NON-INFRINGEMENT AND ANY WARRANTY THAT OUTPUTS WILL BE
+            ACCURATE, COMPLETE, SECURE OR SUITABLE FOR YOUR USE. We do not warrant that the service
+            will be uninterrupted or error-free, or that any defect will be corrected.
+          </p>
+          <p>
+            Some jurisdictions do not allow the exclusion of certain warranties, so part of this
+            section may not apply to you.
+          </p>
+        </section>
+
+        <section id="liability">
+          <h2><span class="num">14</span>Limitation of liability</h2>
+          <p>
+            TO THE MAXIMUM EXTENT PERMITTED BY LAW, NEITHER PARTY WILL BE LIABLE FOR INDIRECT,
+            INCIDENTAL, SPECIAL, CONSEQUENTIAL OR PUNITIVE DAMAGES, OR FOR LOST PROFITS, REVENUE,
+            DATA OR GOODWILL, EVEN IF ADVISED OF THE POSSIBILITY.
+          </p>
+          <p>
+            INTELLIGENCE’S TOTAL LIABILITY FOR ALL CLAIMS RELATING TO THE SERVICE WILL NOT EXCEED THE GREATER
+            OF (A) THE AMOUNT YOU PAID US IN THE 12 MONTHS BEFORE THE EVENT GIVING RISE TO THE CLAIM
+            OR (B) US$100. These limits do not apply to fraud, willful misconduct, gross negligence,
+            or liability that cannot be limited by law.
+          </p>
+        </section>
+
+        <section id="indemnity">
+          <h2><span class="num">15</span>Indemnification</h2>
+          <p>
+            You will defend and indemnify Intelligence and its officers, employees and contractors against
+            third-party claims, damages and reasonable legal fees arising from (a) Your Content,
+            (b) your use of the service in violation of these Terms or law, or (c) your products or
+            agent outputs. We will promptly notify you of a claim and reasonably cooperate at your
+            expense. You may not settle a claim in a way that admits fault by us without our consent.
+          </p>
+        </section>
+
+        <section id="law">
+          <h2><span class="num">16</span>Governing law and disputes</h2>
+          <p>
+            These Terms are governed by the applicable laws of Nuevo León, Mexico. Before filing a claim, you agree to contact
+            <a href="mailto:contact@ravexcode.com">contact@ravexcode.com</a> and attempt to resolve the dispute
+            informally for at least 30 days. If that fails, disputes will be submitted to the
+            competent courts in Nuevo León, Mexico, except that either party may seek relief in any court of competent
+            jurisdiction for intellectual-property or injunctive matters.
+          </p>
+          <p>
+            Nothing in this section prevents you from bringing a claim in a consumer-protection
+            forum where mandatory local law gives you that right.
+          </p>
+        </section>
+
+        <section id="changes">
+          <h2><span class="num">17</span>Changes to these terms</h2>
+          <p>
+            We may update these Terms as the product evolves. If a change is material, we will
+            provide notice by email or in the product at least 30 days before it takes effect, unless
+            the change is required sooner by law or to address a security issue. Continuing to use
+            Intelligence after the effective date means you accept the updated Terms. The “Last updated”
+            date at the top always reflects the current version.
+          </p>
+        </section>
+
+        <section id="contact">
+          <h2><span class="num">18</span>Contact</h2>
+          <p>
+            Jose Rafael Martinez Bocaegra, located in Nuevo León, Mexico, is responsible for these Terms. Questions about security or a data-processing
+            agreement can be sent to the addresses below. We aim to respond within five business
+            days.
+          </p>
+          <div class="legal-contact">
+            <h3>Jose Rafael Martinez Bocaegra</h3>
+            <p>Nuevo León, México</p>
+            <div class="legal-contact-grid">
+              <a href="mailto:contact@ravexcode.com"><Icon name="book" size={15} /> contact@ravexcode.com <span>Contracts & terms</span></a>
+              <a href="mailto:contact@ravexcode.com"><Icon name="shield" size={15} /> contact@ravexcode.com <span>Privacy & data requests</span></a>
+              <a href="mailto:contact@ravexcode.com"><Icon name="lock" size={15} /> contact@ravexcode.com <span>Vulnerability reports</span></a>
+              <a href="mailto:contact@ravexcode.com"><Icon name="mail" size={15} /> contact@ravexcode.com <span>Everything else</span></a>
+            </div>
+          </div>
+        </section>
+      </article>
+    </div>
+  </div>
+</MarketingLayout>
+
+<style>
+  .legal-page {
+    padding-bottom: clamp(60px, 8vw, 100px);
+  }
+
+  .legal-hero {
+    position: relative;
+    padding: 150px 0 54px;
+    border-bottom: 1px solid var(--line);
+    overflow: hidden;
+  }
+  .legal-glow {
+    width: 520px;
+    height: 520px;
+    top: -300px;
+    right: -120px;
+    background: radial-gradient(circle, rgba(155, 140, 255, 0.22), transparent 65%);
+  }
+  .legal-hero .grid-lines {
+    opacity: 0.22;
+  }
+  .legal-hero-inner {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+  }
+  .legal-sub {
+    max-width: 66ch;
+    color: var(--text-muted);
+    font-size: clamp(15px, 1.4vw, 17px);
+    line-height: 1.7;
+  }
+  .legal-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 2px;
+  }
+  .legal-meta .badge {
+    gap: 6px;
+    padding: 5px 11px;
+    font-size: var(--fs-xs);
+  }
+  .legal-meta a:hover {
+    color: var(--text);
+    border-color: var(--line-strong);
+  }
+
+  .legal-shell {
+    display: grid;
+    grid-template-columns: 236px minmax(0, 1fr);
+    gap: clamp(32px, 5vw, 72px);
+    padding-top: clamp(40px, 5vw, 64px);
+  }
+
+  .legal-toc {
+    position: sticky;
+    top: calc(var(--nav-h) + 38px);
+    align-self: start;
+    max-height: calc(100dvh - 130px);
+    overflow-y: auto;
+    padding-right: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    scrollbar-width: thin;
+  }
+  .toc-title {
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    padding-left: 9px;
+  }
+  .legal-toc ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 1px;
+  }
+  .legal-toc a {
+    display: flex;
+    gap: 10px;
+    padding: 7px 9px;
+    border-radius: 8px;
+    font-size: var(--fs-md);
+    line-height: 1.45;
+    color: var(--text-muted);
+    transition: color 0.2s, background 0.2s;
+  }
+  .legal-toc a span {
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    color: var(--text-dim);
+    padding-top: 2px;
+    transition: color 0.2s;
+  }
+  .legal-toc a:hover {
+    color: var(--text);
+    background: var(--surface);
+  }
+  .legal-toc a:hover span {
+    color: var(--accent);
+  }
+  .toc-contact {
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+    line-height: 1.55;
+  }
+  .toc-contact a {
+    display: inline-block;
+    margin-top: 4px;
+    color: var(--accent);
+  }
+
+  .legal-prose {
+    max-width: 760px;
+    min-width: 0;
+    font-size: var(--fs-lg);
+    line-height: 1.75;
+    color: var(--text-muted);
+  }
+  .legal-prose section {
+    scroll-margin-top: 120px;
+  }
+  .legal-prose section + section {
+    margin-top: 38px;
+    padding-top: 38px;
+    border-top: 1px solid var(--line);
+  }
+  .legal-prose h2 {
+    display: flex;
+    gap: 12px;
+    font-size: clamp(21px, 2.2vw, 27px);
+    letter-spacing: -0.03em;
+    color: var(--text);
+    margin-bottom: 14px;
+  }
+  .legal-prose h2 .num {
+    font-family: var(--font-mono);
+    font-size: var(--fs-sm);
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    color: var(--accent);
+    padding-top: 10px;
+  }
+  .legal-prose h3 {
+    font-size: 16px;
+    color: var(--text);
+    letter-spacing: -0.01em;
+    margin: 24px 0 8px;
+  }
+  .legal-prose p + p {
+    margin-top: 12px;
+  }
+  .legal-prose ul {
+    margin: 12px 0 0;
+    padding-left: 20px;
+    display: grid;
+    gap: 7px;
+  }
+  .legal-prose li::marker {
+    color: var(--text-dim);
+  }
+  .legal-prose strong {
+    color: var(--text);
+    font-weight: 500;
+  }
+  .legal-prose a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: rgba(255, 122, 69, 0.35);
+    transition: text-decoration-color 0.2s;
+  }
+  .legal-prose a:hover {
+    text-decoration-color: var(--accent);
+  }
+  .legal-prose code {
+    font-family: var(--font-mono);
+    font-size: var(--fs-md);
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    padding: 1px 6px;
+    border-radius: 5px;
+    color: #ffd2bd;
+  }
+
+  .legal-note {
+    display: flex;
+    gap: 12px;
+    padding: 16px 18px;
+    margin-bottom: 42px;
+    border-radius: 14px;
+    border: 1px solid rgba(155, 140, 255, 0.22);
+    background: rgba(155, 140, 255, 0.07);
+    font-size: var(--fs-md);
+    line-height: 1.65;
+  }
+  .legal-note :global(svg) {
+    color: var(--accent-2);
+    flex: none;
+    margin-top: 2px;
+  }
+  .legal-note strong {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  .legal-contact {
+    margin-top: 20px;
+    padding: 22px;
+    border-radius: 18px;
+    border: 1px solid var(--line);
+    background: linear-gradient(150deg, var(--surface-2), var(--surface));
+  }
+  .legal-contact h3 {
+    margin: 0 0 4px;
+    font-size: 17px;
+    color: var(--text);
+  }
+  .legal-contact > p {
+    font-size: var(--fs-md);
+    color: var(--text-muted);
+  }
+  .legal-contact-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .legal-contact-grid a {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 4px 9px;
+    align-items: center;
+    padding: 12px 14px;
+    border-radius: 11px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.02);
+    font-size: var(--fs-md);
+    color: var(--text);
+    text-decoration: none;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .legal-contact-grid a:hover {
+    border-color: var(--line-strong);
+    background: var(--surface-2);
+  }
+  .legal-contact-grid a :global(svg) {
+    color: var(--accent);
+  }
+  .legal-contact-grid a span {
+    grid-column: 2;
+    font-size: var(--fs-xs);
+    color: var(--text-dim);
+  }
+
+  @media (max-width: 900px) {
+    .legal-shell {
+      grid-template-columns: 1fr;
+      gap: 28px;
+    }
+    .legal-toc {
+      position: static;
+      max-height: none;
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--surface);
+      overflow: visible;
+    }
+    .legal-toc ol {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .toc-contact {
+      display: none;
+    }
+    .legal-prose {
+      max-width: none;
+    }
+  }
+
+  @media (max-width: 620px) {
+    .legal-hero {
+      padding-top: 128px;
+    }
+    .legal-toc ol {
+      grid-template-columns: 1fr;
+    }
+    .legal-contact-grid {
+      grid-template-columns: 1fr;
+    }
+    .legal-prose section + section {
+      margin-top: 30px;
+      padding-top: 30px;
+    }
+  }
+</style>

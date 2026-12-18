@@ -1,0 +1,723 @@
+---
+import MarketingLayout from '../../layouts/MarketingLayout.astro';
+import Icon from '../../components/Icon.astro';
+
+const updated = 'December 12, 2026';
+
+const sections = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'scope', label: 'Scope and who we are' },
+  { id: 'collect', label: 'Data we collect' },
+  { id: 'use', label: 'How we use data' },
+  { id: 'ai', label: 'AI processing' },
+  { id: 'legal-bases', label: 'Legal bases' },
+  { id: 'sharing', label: 'Sharing and subprocessors' },
+  { id: 'retention', label: 'Data retention' },
+  { id: 'security', label: 'Security' },
+  { id: 'transfers', label: 'International transfers' },
+  { id: 'rights', label: 'Your rights and choices' },
+  { id: 'cookies', label: 'Cookies and tracking' },
+  { id: 'children', label: 'Children' },
+  { id: 'changes', label: 'Changes to this policy' },
+  { id: 'contact', label: 'Contact' },
+];
+
+const subprocessors = [
+  { name: 'Amazon Web Services', purpose: 'Cloud hosting, storage and backups', location: 'United States, EU' },
+  { name: 'Vercel', purpose: 'Web application hosting and edge delivery', location: 'United States' },
+  { name: 'Neon', purpose: 'Managed PostgreSQL database', location: 'United States, EU' },
+  { name: 'Stripe', purpose: 'Payments, subscriptions and tax calculation', location: 'United States, Ireland' },
+  { name: 'Resend', purpose: 'Transactional email delivery', location: 'United States' },
+  { name: 'Sentry', purpose: 'Error monitoring and crash diagnostics', location: 'United States' },
+  { name: 'Datadog', purpose: 'Infrastructure metrics and application logs', location: 'United States, EU' },
+  { name: 'GitHub', purpose: 'Repository integration, only when you enable it', location: 'United States' },
+  { name: 'Slack', purpose: 'Workspace notifications, only when you enable it', location: 'United States' },
+];
+---
+
+<MarketingLayout
+  title="Privacy Policy · Intelligence"
+  description="How Intelligence collects, uses, shares, retains and protects data across the workflow canvas, AI agents, runs and MCP server."
+  bodyClass="legal-body"
+>
+  <div class="legal-page">
+    <header class="legal-hero">
+      <div class="grid-lines"></div>
+      <div class="glow-orb legal-glow"></div>
+      <div class="container legal-hero-inner">
+        <h1 class="display-lg">Privacy Policy</h1>
+        <p class="legal-sub">
+          What Intelligence collects, why we collect it, who processes it, how long we keep it and the
+          controls you have. This policy covers the Intelligence web app, the MCP server and the developer
+          APIs.
+        </p>
+        <div class="legal-meta">
+          <span class="badge">Last updated · {updated}</span>
+          <span class="badge">Effective · {updated}</span>
+          <a class="badge" href="#security"><Icon name="shield" size={12} /> Security summary</a>
+          <a class="badge" href="mailto:contact@ravexcode.com"><Icon name="mail" size={12} /> contact@ravexcode.com</a>
+        </div>
+      </div>
+    </header>
+
+    <div class="container legal-shell">
+      <aside class="legal-toc" aria-label="On this page">
+        <p class="toc-title">On this page</p>
+        <nav>
+          <ol>
+            {sections.map((section, index) => (
+              <li>
+                <a href={`#${section.id}`}>
+                  <span>{String(index + 1).padStart(2, '0')}</span>
+                  {section.label}
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+        <div class="toc-contact">
+          <p>Privacy or data request?</p>
+          <a href="mailto:contact@ravexcode.com">contact@ravexcode.com</a>
+        </div>
+      </aside>
+
+      <article class="legal-prose">
+        <div class="legal-note">
+          <Icon name="book" size={18} />
+          <p>
+            <strong>A note before you read.</strong> This policy explains our practices in plain
+            language. It is not legal advice and does not create rights beyond those in applicable
+            law. Where a customer has signed a data-processing agreement with us, that agreement
+            governs the processing it covers.
+          </p>
+        </div>
+
+        <section id="overview">
+          <h2><span class="num">01</span>Overview</h2>
+          <p>
+            Jose Rafael Martinez Bocaegra, located in Nuevo León, Mexico (“Intelligence”, “we”, “us”), builds developer tooling for agentic workflows. We
+            collect the information needed to create your account, run your workflows, secure the
+            platform and support you. We do not sell personal information, and we do not share it for
+            cross-context behavioral advertising.
+          </p>
+          <p>
+            The short version: your code and prompts are yours. We process them to deliver the
+            service. Model providers are bound by contract not to train on them. You can export or
+            delete your data, and you can reach a human at
+            <a href="mailto:contact@ravexcode.com">contact@ravexcode.com</a>.
+          </p>
+        </section>
+
+        <section id="scope">
+          <h2><span class="num">02</span>Scope and who we are</h2>
+          <p>
+            This policy applies to personal data processed when you visit subq.dev, create an
+            account, use the workspace, call our APIs, connect an MCP client, or contact us. It does
+            not apply to third-party websites or to repositories and services we integrate with.
+          </p>
+          <p>
+            Jose Rafael Martinez Bocaegra, located in Nuevo León, Mexico, is the data controller for account and website data. For customer content processed on behalf
+            of an organization, the organization is the controller and Intelligence is the processor. Our EU
+            For privacy and data requests, contact <a href="mailto:contact@ravexcode.com">contact@ravexcode.com</a>.
+          </p>
+        </section>
+
+        <section id="collect">
+          <h2><span class="num">03</span>Data we collect</h2>
+          <h3>Information you give us</h3>
+          <ul>
+            <li><strong>Account details:</strong> name, email address, avatar, organization name, role and authentication metadata.</li>
+            <li><strong>Billing details:</strong> plan, billing address, tax identifiers and the last four digits of a payment method. Card numbers are handled by our payment processor, not stored by us.</li>
+            <li><strong>Customer content:</strong> workflow graphs, prompts, agent instructions, code, files, database schemas, board cards, comments, support messages and any other material you submit.</li>
+            <li><strong>Integration data:</strong> repository names, installation identifiers, branch names, pull-request metadata and OAuth tokens for services you connect.</li>
+          </ul>
+          <h3>Information collected automatically</h3>
+          <ul>
+            <li><strong>Usage data:</strong> pages viewed, features used, runs started, model and token counts, errors and performance timings.</li>
+            <li><strong>Device and log data:</strong> IP address, user agent, browser and operating system, approximate region derived from IP, request timestamps, and audit events such as sign-ins and permission changes.</li>
+            <li><strong>Cookie data:</strong> session identifiers, CSRF tokens, theme and workspace preferences. See <a href="#cookies">Cookies and tracking</a>.</li>
+          </ul>
+          <h3>Information from third parties</h3>
+          <p>
+            If you sign in with GitHub or connect repositories, we receive your GitHub profile and
+            installation metadata. If your organization uses SSO, your identity provider shares
+            authentication assertions. Model providers return outputs and token usage, not new
+            identity data about you.
+          </p>
+        </section>
+
+        <section id="use">
+          <h2><span class="num">04</span>How we use data</h2>
+          <ul>
+            <li>Provide the service: authenticate you, execute workflows, store runs, sync boards and deliver MCP tool calls.</li>
+            <li>Bill correctly: manage subscriptions, invoices, taxes, budgets and usage limits.</li>
+            <li>Secure the platform: detect abuse, investigate incidents, enforce rate limits and maintain audit trails.</li>
+            <li>Support you: answer tickets, debug issues and recover content when you ask.</li>
+            <li>Improve the product: understand aggregate feature usage and fix defects. We do not use customer content to train models by default.</li>
+            <li>Comply with law: respond to valid legal process, sanctions screening and tax obligations.</li>
+            <li>Communicate: send service notices, security alerts, and product updates you can opt out of.</li>
+          </ul>
+        </section>
+
+        <section id="ai">
+          <h2><span class="num">05</span>AI processing</h2>
+          <p>
+            Intelligence uses large language models and other machine-learning systems to plan, generate,
+            transform and evaluate workflow steps. When you run an agent, the prompt, relevant
+            conversation context, tool definitions and the files or snippets you attach are sent to a
+            model provider so it can produce a response.
+          </p>
+          <ul>
+            <li><strong>No training on customer content.</strong> We do not use customer content to train Intelligence models, and our model-provider agreements prohibit providers from training their models on inputs or outputs sent through the service.</li>
+            <li><strong>Short-lived inference caches.</strong> Providers may retain inputs for a limited period for abuse monitoring or legal compliance, typically 30 days or less, under their contractual terms.</li>
+            <li><strong>Run records.</strong> Inputs, outputs, tool calls, timestamps and costs are stored in your workspace history according to your plan’s retention period so you can replay and audit runs.</li>
+            <li><strong>Human review.</strong> We do not read customer content except when you ask for support, when investigating abuse or a security incident, or when required by law. Access is logged and restricted.</li>
+            <li><strong>Opt-in feedback.</strong> If you explicitly share an example with us to improve the product, we may use that example as described at the point of sharing.</li>
+          </ul>
+          <p>
+            Some organizations bring their own model provider keys. In that case, the provider’s terms
+            and data-processing terms apply in addition to ours, and the provider may see the
+            organization’s account identifiers.
+          </p>
+        </section>
+
+        <section id="legal-bases">
+          <h2><span class="num">06</span>Legal bases</h2>
+          <p>
+            Where GDPR or similar law applies, we rely on these legal bases:
+          </p>
+          <ul>
+            <li><strong>Contract:</strong> processing needed to provide Intelligence to you or your organization.</li>
+            <li><strong>Legitimate interests:</strong> securing the service, preventing abuse, improving features and communicating about the product, balanced against your rights.</li>
+            <li><strong>Consent:</strong> optional marketing emails, non-essential cookies and any research program you choose to join.</li>
+            <li><strong>Legal obligation:</strong> tax, accounting, security and legal-request records.</li>
+          </ul>
+          <p>You can withdraw consent at any time without affecting processing that happened before withdrawal.</p>
+        </section>
+
+        <section id="sharing">
+          <h2><span class="num">07</span>Sharing and subprocessors</h2>
+          <p>
+            We do not sell personal data. We share it only with:
+          </p>
+          <ul>
+            <li><strong>Service providers</strong> that process data on our behalf under contracts with confidentiality, security and deletion obligations.</li>
+            <li><strong>Model providers</strong> for inference, as described above, without permission to train on the content.</li>
+            <li><strong>Your organization</strong> and the people you invite, according to the roles and workspace settings an owner controls.</li>
+            <li><strong>Integrations you enable</strong>, such as GitHub or Slack, when you choose to connect them.</li>
+            <li><strong>Professional advisers and authorities</strong> where required by law, to protect rights or safety, or in a merger, acquisition or asset sale subject to this policy.</li>
+          </ul>
+          <p>
+            Current subprocessors for the hosted service are listed below. We give customers 30 days’
+            notice (by email or in-product) before adding a subprocessor that processes customer
+            content, and you can subscribe to updates at
+            <a href="mailto:contact@ravexcode.com">contact@ravexcode.com</a>.
+          </p>
+          <div class="legal-table-wrap">
+            <table>
+              <thead>
+                <tr><th>Subprocessor</th><th>Purpose</th><th>Location</th></tr>
+              </thead>
+              <tbody>
+                {subprocessors.map((item) => (
+                  <tr>
+                    <td><strong>{item.name}</strong></td>
+                    <td>{item.purpose}</td>
+                    <td class="loc">{item.location}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="retention">
+          <h2><span class="num">08</span>Data retention</h2>
+          <p>
+            We keep data only as long as needed for the purposes described above:
+          </p>
+          <div class="legal-table-wrap">
+            <table>
+              <thead>
+                <tr><th>Data</th><th>Retention</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Account and organization records</td><td>While active, plus 30 days after deletion</td></tr>
+                <tr><td>Run history and agent logs</td><td>7 days (Free), 90 days (Standard), unlimited (Scale) unless you delete sooner</td></tr>
+                <tr><td>Deleted customer content</td><td>Removed from live systems within 30 days; backup copies expire within 35 days</td></tr>
+                <tr><td>Billing and tax records</td><td>Up to 7 years where required by law</td></tr>
+                <tr><td>Security and audit logs</td><td>12 months, or longer for an active investigation</td></tr>
+                <tr><td>Support conversations</td><td>24 months after the ticket closes</td></tr>
+                <tr><td>Model-provider inference logs</td><td>Typically 30 days or less, under provider terms</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            Legal holds, fraud prevention and dispute resolution may extend retention. When data is no
+            longer needed it is deleted or irreversibly aggregated.
+          </p>
+        </section>
+
+        <section id="security">
+          <h2><span class="num">09</span>Security</h2>
+          <p>
+            Security is a product requirement, not a paragraph. Our controls include:
+          </p>
+          <ul>
+            <li>TLS 1.2+ for data in transit and AES-256 encryption for data at rest in managed storage.</li>
+            <li>Hashed API tokens, scoped permissions, short-lived sessions and organization-level role checks.</li>
+            <li>Tenant isolation enforced at the application and database-query layers.</li>
+            <li>Audit logging for sign-ins, token creation, permission changes and approval decisions.</li>
+            <li>Least-privilege access for staff, with mandatory multi-factor authentication and reviewed access.</li>
+            <li>Secure development practices, dependency scanning, code review and periodic third-party penetration testing.</li>
+            <li>Documented incident response with customer notification where required by law or contract.</li>
+          </ul>
+          <p>
+            No system is perfectly secure. We are pursuing SOC 2 Type II and do not claim SOC 2
+            certification today; current reports and security documentation can be requested at
+            <a href="mailto:contact@ravexcode.com">contact@ravexcode.com</a>. If you find a vulnerability,
+            please report it there with reproduction steps. We will acknowledge your report and keep
+            you updated.
+          </p>
+        </section>
+
+        <section id="transfers">
+          <h2><span class="num">10</span>International transfers</h2>
+          <p>
+            Intelligence is operated from Nuevo León, Mexico. Personal data may also be processed in other
+            countries where service providers operate. Where we transfer personal data out of
+            the EU, UK or Switzerland, we rely on the European Commission’s Standard Contractual
+            Clauses, the UK Addendum and, where applicable, supplementary technical measures such as
+            encryption and access controls.
+          </p>
+        </section>
+
+        <section id="rights">
+          <h2><span class="num">11</span>Your rights and choices</h2>
+          <p>
+            Depending on where you live, you may have the right to access, correct, delete, export,
+            restrict or object to processing of your personal data, and to withdraw consent. You can:
+          </p>
+          <ul>
+            <li>Update your profile and workspace settings directly in the product.</li>
+            <li>Export workspace data from settings, or request an export by email.</li>
+            <li>Opt out of product emails from the unsubscribe link, while still receiving security and billing notices.</li>
+            <li>Email <a href="mailto:contact@ravexcode.com">contact@ravexcode.com</a> to exercise a right or authorize an agent to act for you.</li>
+          </ul>
+          <p>
+            We respond within 30 days for most requests and within one month for GDPR requests,
+            extendable where legally allowed. We may need to verify your identity first. If your data
+            was submitted to an organization’s workspace, that organization is the controller; we
+            will forward your request or explain how to contact them. You can also complain to your
+            local supervisory authority, though we would appreciate the chance to resolve it first.
+          </p>
+          <p>
+            We do not discriminate against you for exercising a privacy right. We do not sell personal
+            data or use it for targeted advertising, so there is nothing to opt out of in that sense.
+          </p>
+        </section>
+
+        <section id="cookies">
+          <h2><span class="num">12</span>Cookies and tracking</h2>
+          <p>
+            We use strictly necessary cookies for authentication, CSRF protection and session
+            continuity. Preference cookies remember your theme and last workspace. We use
+            privacy-preserving product analytics to understand aggregate usage; we do not use
+            third-party advertising cookies or cross-site tracking pixels.
+          </p>
+          <p>
+            You can clear or block cookies in your browser, but essential cookies are required to
+            sign in. We honor Global Privacy Control signals where technically feasible.
+          </p>
+        </section>
+
+        <section id="children">
+          <h2><span class="num">13</span>Children</h2>
+          <p>
+            Intelligence is a developer product for people at least 18 years old. It is not directed to
+            children, and we do not knowingly collect personal data from anyone under 16. If we learn
+            that a child has created an account, we will delete the data. Contact
+            <a href="mailto:contact@ravexcode.com">contact@ravexcode.com</a> if you believe that has happened.
+          </p>
+        </section>
+
+        <section id="changes">
+          <h2><span class="num">14</span>Changes to this policy</h2>
+          <p>
+            We may update this policy as our product or the law changes. For material changes we
+            will email account owners or post a notice in the product at least 30 days before the
+            change takes effect, unless a shorter period is required by law. The “Last updated” date
+            at the top reflects the current version, and earlier versions are available on request.
+          </p>
+        </section>
+
+        <section id="contact">
+          <h2><span class="num">15</span>Contact</h2>
+          <p>
+            Jose Rafael Martinez Bocaegra, located in Nuevo León, Mexico, is responsible for the processing described here. Reach us for privacy
+            questions, data requests, subprocessor notices or security reports:
+          </p>
+          <div class="legal-contact">
+            <h3>Jose Rafael Martinez Bocaegra</h3>
+            <p>Nuevo León, México</p>
+            <div class="legal-contact-grid">
+              <a href="mailto:contact@ravexcode.com"><Icon name="shield" size={15} /> contact@ravexcode.com <span>Data requests & privacy</span></a>
+              <a href="mailto:contact@ravexcode.com"><Icon name="lock" size={15} /> contact@ravexcode.com <span>Security & disclosures</span></a>
+              <a href="mailto:contact@ravexcode.com"><Icon name="book" size={15} /> contact@ravexcode.com <span>DPAs & contracts</span></a>
+              <a href="mailto:contact@ravexcode.com"><Icon name="mail" size={15} /> contact@ravexcode.com <span>General questions</span></a>
+            </div>
+          </div>
+        </section>
+      </article>
+    </div>
+  </div>
+</MarketingLayout>
+
+<style>
+  .legal-page {
+    padding-bottom: clamp(60px, 8vw, 100px);
+  }
+
+  .legal-hero {
+    position: relative;
+    padding: 150px 0 54px;
+    border-bottom: 1px solid var(--line);
+    overflow: hidden;
+  }
+  .legal-glow {
+    width: 520px;
+    height: 520px;
+    top: -300px;
+    right: -120px;
+    background: radial-gradient(circle, rgba(95, 211, 154, 0.16), transparent 65%);
+  }
+  .legal-hero .grid-lines {
+    opacity: 0.22;
+  }
+  .legal-hero-inner {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+  }
+  .legal-sub {
+    max-width: 66ch;
+    color: var(--text-muted);
+    font-size: clamp(15px, 1.4vw, 17px);
+    line-height: 1.7;
+  }
+  .legal-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 2px;
+  }
+  .legal-meta .badge {
+    gap: 6px;
+    padding: 5px 11px;
+    font-size: var(--fs-xs);
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .legal-meta a:hover {
+    color: var(--text);
+    border-color: var(--line-strong);
+  }
+
+  .legal-shell {
+    display: grid;
+    grid-template-columns: 236px minmax(0, 1fr);
+    gap: clamp(32px, 5vw, 72px);
+    padding-top: clamp(40px, 5vw, 64px);
+  }
+
+  .legal-toc {
+    position: sticky;
+    top: calc(var(--nav-h) + 38px);
+    align-self: start;
+    max-height: calc(100dvh - 130px);
+    overflow-y: auto;
+    padding-right: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    scrollbar-width: thin;
+  }
+  .toc-title {
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    padding-left: 9px;
+  }
+  .legal-toc ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 1px;
+  }
+  .legal-toc a {
+    display: flex;
+    gap: 10px;
+    padding: 7px 9px;
+    border-radius: 8px;
+    font-size: var(--fs-md);
+    line-height: 1.45;
+    color: var(--text-muted);
+    transition: color 0.2s, background 0.2s;
+  }
+  .legal-toc a span {
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    color: var(--text-dim);
+    padding-top: 2px;
+    transition: color 0.2s;
+  }
+  .legal-toc a:hover {
+    color: var(--text);
+    background: var(--surface);
+  }
+  .legal-toc a:hover span {
+    color: var(--accent);
+  }
+  .toc-contact {
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+    line-height: 1.55;
+  }
+  .toc-contact a {
+    display: inline-block;
+    margin-top: 4px;
+    color: var(--accent);
+  }
+
+  .legal-prose {
+    max-width: 760px;
+    min-width: 0;
+    font-size: var(--fs-lg);
+    line-height: 1.75;
+    color: var(--text-muted);
+  }
+  .legal-prose section {
+    scroll-margin-top: 120px;
+  }
+  .legal-prose section + section {
+    margin-top: 38px;
+    padding-top: 38px;
+    border-top: 1px solid var(--line);
+  }
+  .legal-prose h2 {
+    display: flex;
+    gap: 12px;
+    font-size: clamp(21px, 2.2vw, 27px);
+    letter-spacing: -0.03em;
+    color: var(--text);
+    margin-bottom: 14px;
+  }
+  .legal-prose h2 .num {
+    font-family: var(--font-mono);
+    font-size: var(--fs-sm);
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    color: var(--accent);
+    padding-top: 10px;
+  }
+  .legal-prose h3 {
+    font-size: 16px;
+    color: var(--text);
+    letter-spacing: -0.01em;
+    margin: 24px 0 8px;
+  }
+  .legal-prose p + p {
+    margin-top: 12px;
+  }
+  .legal-prose ul {
+    margin: 12px 0 0;
+    padding-left: 20px;
+    display: grid;
+    gap: 7px;
+  }
+  .legal-prose li::marker {
+    color: var(--text-dim);
+  }
+  .legal-prose strong {
+    color: var(--text);
+    font-weight: 500;
+  }
+  .legal-prose a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: rgba(255, 122, 69, 0.35);
+    transition: text-decoration-color 0.2s;
+  }
+  .legal-prose a:hover {
+    text-decoration-color: var(--accent);
+  }
+
+  .legal-table-wrap {
+    margin-top: 16px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.015);
+  }
+  .legal-table-wrap table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--fs-md);
+    line-height: 1.5;
+  }
+  .legal-table-wrap th,
+  .legal-table-wrap td {
+    padding: 11px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  .legal-table-wrap thead th {
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    font-weight: 500;
+    background: var(--surface);
+  }
+  .legal-table-wrap tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  .legal-table-wrap td strong {
+    font-weight: 500;
+    color: var(--text);
+  }
+  .legal-table-wrap td.loc {
+    white-space: nowrap;
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+  }
+
+  .legal-note {
+    display: flex;
+    gap: 12px;
+    padding: 16px 18px;
+    margin-bottom: 42px;
+    border-radius: 14px;
+    border: 1px solid rgba(155, 140, 255, 0.22);
+    background: rgba(155, 140, 255, 0.07);
+    font-size: var(--fs-md);
+    line-height: 1.65;
+  }
+  .legal-note :global(svg) {
+    color: var(--accent-2);
+    flex: none;
+    margin-top: 2px;
+  }
+  .legal-note strong {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  .legal-contact {
+    margin-top: 20px;
+    padding: 22px;
+    border-radius: 18px;
+    border: 1px solid var(--line);
+    background: linear-gradient(150deg, var(--surface-2), var(--surface));
+  }
+  .legal-contact h3 {
+    margin: 0 0 4px;
+    font-size: 17px;
+    color: var(--text);
+  }
+  .legal-contact > p {
+    font-size: var(--fs-md);
+    color: var(--text-muted);
+  }
+  .legal-contact-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .legal-contact-grid a {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 4px 9px;
+    align-items: center;
+    padding: 12px 14px;
+    border-radius: 11px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.02);
+    font-size: var(--fs-md);
+    color: var(--text);
+    text-decoration: none;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .legal-contact-grid a:hover {
+    border-color: var(--line-strong);
+    background: var(--surface-2);
+  }
+  .legal-contact-grid a :global(svg) {
+    color: var(--accent);
+  }
+  .legal-contact-grid a span {
+    grid-column: 2;
+    font-size: var(--fs-xs);
+    color: var(--text-dim);
+  }
+
+  @media (max-width: 900px) {
+    .legal-shell {
+      grid-template-columns: 1fr;
+      gap: 28px;
+    }
+    .legal-toc {
+      position: static;
+      max-height: none;
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--surface);
+      overflow: visible;
+    }
+    .legal-toc ol {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .toc-contact {
+      display: none;
+    }
+    .legal-prose {
+      max-width: none;
+    }
+  }
+
+  @media (max-width: 620px) {
+    .legal-hero {
+      padding-top: 128px;
+    }
+    .legal-toc ol {
+      grid-template-columns: 1fr;
+    }
+    .legal-contact-grid {
+      grid-template-columns: 1fr;
+    }
+    .legal-prose section + section {
+      margin-top: 30px;
+      padding-top: 30px;
+    }
+    .legal-table-wrap {
+      overflow-x: auto;
+    }
+    .legal-table-wrap table {
+      min-width: 520px;
+    }
+  }
+</style>

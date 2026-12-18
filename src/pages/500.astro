@@ -1,0 +1,146 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Logo from '../components/Logo.astro';
+import Icon from '../components/Icon.astro';
+---
+
+<BaseLayout title="500 · Internal error · Intelligence" description="Something failed inside the runtime." noindex>
+  <div class="err-shell">
+    <div class="err-bg" aria-hidden="true">
+      <div class="err-glow"></div>
+      <div class="grid-lines"></div>
+      <div class="noise"></div>
+    </div>
+    <header class="err-top"><a href="/" aria-label="Intelligence home"><Logo /></a><span class="mono">err / 500</span></header>
+    <main class="err-main">
+      <h1 class="err-code">5<span>0</span>0</h1>
+      <h2 class="display-md">The engine hit an unexpected edge.</h2>
+      <p class="lede">A step failed outside its retry policy. The run is preserved, the logs are intact, and nothing was lost.</p>
+      <div class="diag glass">
+        <div class="diag-row"><span>code</span><code>RUN_STEP_UNHANDLED</code></div>
+        <div class="diag-row"><span>run</span><code>run_5e27a1</code></div>
+        <div class="diag-row"><span>worker</span><code>w-03 · us-east</code></div>
+        <div class="diag-row"><span>trace</span><code>7f3a9c2e</code></div>
+      </div>
+      <div class="err-actions">
+        <a href="/dashboard/runs" class="btn btn-primary btn-lg">Inspect the run <Icon name="arrow-right" size={15} /></a>
+        <a href="/" class="btn btn-ghost btn-lg">Back to home</a>
+        <button class="btn btn-ghost btn-lg" onclick="location.reload()">Retry</button>
+      </div>
+      <p class="mono hint">If this keeps happening, open a run from the dashboard or contact support with the trace above.</p>
+    </main>
+    <footer class="err-foot"><span>© {new Date().getFullYear()} Intelligence Labs</span><span class="mono">status: degraded · trace 7f3a9c2e</span></footer>
+  </div>
+</BaseLayout>
+
+<style>
+  .err-shell {
+    position: relative;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 0 28px;
+  }
+  .err-bg { position: absolute; inset: 0; pointer-events: none; }
+  .err-glow {
+    position: absolute;
+    top: 30%;
+    left: 50%;
+    width: min(70vw, 640px);
+    height: min(40vw, 380px);
+    transform: translate(-50%, -50%);
+    background: radial-gradient(ellipse, rgba(255, 107, 107, 0.14), transparent 65%);
+    filter: blur(50px);
+  }
+  .err-top {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 88px;
+    width: min(100%, 1200px);
+    margin-inline: auto;
+    color: var(--text-dim);
+    font-size: var(--fs-xs);
+    letter-spacing: 0.1em;
+  }
+  .err-main {
+    position: relative;
+    z-index: 2;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 18px;
+    padding: 30px 0 60px;
+  }
+  .err-code {
+    font-family: var(--font-display);
+    font-size: clamp(100px, 20vw, 230px);
+    line-height: 0.8;
+    letter-spacing: -0.07em;
+    font-weight: 500;
+    color: transparent;
+    background: linear-gradient(180deg, #fff 10%, rgba(255,255,255,0.18) 95%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    margin: 0;
+  }
+  .err-code span {
+    background: linear-gradient(180deg, var(--danger), rgba(255, 107, 107, 0.15));
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
+  .err-main .lede { max-width: 50ch; }
+  .diag {
+    width: min(100%, 440px);
+    border-radius: 14px;
+    padding: 8px 14px;
+    text-align: left;
+    margin-top: 6px;
+  }
+  .diag-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: var(--fs-xs);
+    color: var(--text-dim);
+  }
+  .diag-row:last-child { border-bottom: 0; }
+  .diag-row code {
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+  }
+  .err-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 8px;
+  }
+  .hint { font-size: var(--fs-xs); color: var(--text-dim); max-width: 52ch; margin-top: 10px; }
+  .err-foot {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    justify-content: space-between;
+    width: min(100%, 1200px);
+    margin-inline: auto;
+    padding: 20px 0 26px;
+    border-top: 1px solid var(--line);
+    color: var(--text-dim);
+    font-size: var(--fs-xs);
+  }
+  @media (max-width: 640px) {
+    .err-shell { padding: 0 18px; }
+    .err-top { height: 70px; }
+    .err-foot { flex-direction: column; gap: 6px; }
+  }
+</style>

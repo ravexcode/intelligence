@@ -1,0 +1,237 @@
+---
+import MarketingLayout from '../../layouts/MarketingLayout.astro';
+import Icon from '../../components/Icon.astro';
+import ProductPricingToggle from '../../components/islands/product-pricing-toggle';
+import ProductPricingFaq from '../../components/islands/product-pricing-faq';
+
+const faqs = [
+  { q: 'What counts as a run?', a: 'One execution of a published workflow version, from trigger to final output. Retries of a failed step stay inside the same run. Agent steps are billed as tokens at cost, on top of the run allowance.' },
+  { q: 'Can I bring my own model keys?', a: 'Yes. Standard and Scale support BYOK for any OpenAI-compatible provider, or you can use Intelligence credits. Keys are encrypted per workspace and never exposed to agents.' },
+  { q: 'What happens when I hit the run limit?', a: 'Running workflows finish. New runs are rejected with a clear 429 until the cycle resets or you upgrade. You can set an alert at 80% so it never surprises you.' },
+  { q: 'Do agents get direct push access?', a: 'No. The Coder works in a sandbox on its own branch and opens a pull request. A person always decides the merge, on every plan.' },
+  { q: 'Can I self-host?', a: 'The MCP server and runner can be deployed in your own cloud on Scale. The managed control plane stays optional. Talk to us for the architecture.' },
+  { q: 'Is there a free trial of Standard?', a: 'Yes, 14 days with the full feature set, no credit card. At the end you keep the Free plan unless you choose to upgrade.' },
+  { q: 'How is my data used for AI?', a: 'Your content is never used to train models. Runs, logs and repo data are retained per your workspace settings and can be deleted on request. See the privacy policy for subprocessors.' },
+  { q: 'What does support look like?', a: 'Community Discord on Free, email on Standard, and a shared channel with priority routing on Scale. All plans get status updates and the same incident postmortems.' },
+];
+
+const compare = [
+  { group: 'Workspace', rows: [
+    ['Workspaces', '2', 'Unlimited', 'Unlimited'],
+    ['Projects per workspace', '3', 'Unlimited', 'Unlimited'],
+    ['Members', '3', '25', 'Unlimited'],
+    ['Roles & permissions', 'Basic', 'Full', 'Full + SSO'],
+  ]},
+  { group: 'Execution', rows: [
+    ['Runs per month', '500', '10,000', 'Unlimited'],
+    ['Concurrent runs', '1', '10', 'Dedicated'],
+    ['Step-level traces', '7 days', '90 days', 'Unlimited'],
+    ['Priority execution', '—', '✓', '✓'],
+  ]},
+  { group: 'Agents & tools', rows: [
+    ['Agents', '2', '20', 'Unlimited'],
+    ['Playground cases', '5', '100', 'Unlimited'],
+    ['MCP servers', '1', '10', 'Unlimited'],
+    ['GitHub App', '—', '✓', '✓'],
+    ['Kanban & approvals', '—', '✓', '✓'],
+  ]},
+  { group: 'Security & billing', rows: [
+    ['Audit log', '—', '30 days', 'Unlimited'],
+    ['SSO / SAML', '—', '—', '✓'],
+    ['BYOK or credits', 'Credits', 'Either', 'Either'],
+    ['Support', 'Community', 'Email', 'Priority'],
+  ]},
+];
+---
+
+<MarketingLayout title="Pricing · Intelligence" description="Simple plans for solo builders, small teams and companies running agents in production." bodyClass="pricing-body">
+  <section class="pricing-hero">
+    <div class="grid-lines"></div>
+    <div class="glow-orb pricing-glow"></div>
+    <div class="container pricing-hero-inner">
+      <h1 class="pricing-title">Pricing</h1>
+      <p class="lede">Start free, ship when it works, scale when it runs in production. Every plan includes the canvas, versioned agents and the MCP runtime.</p>
+    </div>
+  </section>
+
+  <section class="section pricing-section">
+    <div class="container">
+      <ProductPricingToggle client:load />
+
+      <div class="pricing-note glass">
+        <Icon name="zap" size={16} />
+        <p><strong>Runs are metered, seats are not.</strong> A run is one workflow execution. Agent steps inside a run are billed as tokens at cost, with a hard budget you set per run and per workspace.</p>
+        <a href="/product/mcp">How metering works <Icon name="arrow-right" size={13} /></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section compare-section">
+    <div class="container">
+      <div class="section-head">
+        <h2 class="display-md">Everything, side by side.</h2>
+      </div>
+      <div class="compare glass">
+        <div class="compare-head">
+          <span></span>
+          <span>Free</span>
+          <span class="featured">Standard</span>
+          <span>Scale</span>
+        </div>
+        {compare.map((group) => (
+          <>
+            <p class="compare-group">{group.group}</p>
+            {group.rows.map(([label, ...vals]) => (
+              <div class="compare-row">
+                <span>{label}</span>
+                {vals.map((v, i) => (
+                  <span class={i === 1 ? 'featured' : ''}>{v === '✓' ? <Icon name="check" size={14} /> : v}</span>
+                ))}
+              </div>
+            ))}
+          </>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section faq-section">
+    <div class="container faq-wrap">
+      <div class="faq-copy">
+        <h2 class="display-md">Questions, answered.</h2>
+        <p class="lede">Can't find what you need? Read the <a href="/product/mcp" class="inline-link">docs</a> or write to <a href="mailto:contact@ravexcode.com" class="inline-link">contact@ravexcode.com</a>.</p>
+      </div>
+      <ProductPricingFaq items={faqs} client:visible />
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="enterprise glass">
+        <div class="ent-glow"></div>
+        <div class="ent-copy">
+          <span class="tag">Scale+</span>
+          <h2 class="display-md">Running agents across a company?</h2>
+          <p class="lede">SSO, audit logs, dedicated sandboxes, custom budgets and a named engineer. We'll model your usage before you commit.</p>
+        </div>
+        <div class="ent-actions">
+          <a href="mailto:contact@ravexcode.com?subject=Intelligence%20Scale" class="btn btn-primary btn-lg">Talk to sales <Icon name="arrow-right" size={15} /></a>
+          <a href="/product/about" class="btn btn-ghost btn-lg">About Intelligence</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</MarketingLayout>
+
+<style is:global>
+  .pricing-body { background: var(--bg); }
+  .pricing-hero { position: relative; padding: 170px 0 60px; overflow: hidden; text-align: center; }
+  .pricing-hero-inner { display: flex; flex-direction: column; align-items: center; gap: 18px; position: relative; }
+  .pricing-title {
+    padding-bottom: 0.14em;
+    font-size: clamp(64px, 15vw, 210px);
+    line-height: .82;
+    letter-spacing: -.06em;
+    color: transparent;
+    background: linear-gradient(180deg, #fff 8%, rgba(255,255,255,.08) 100%);
+    -webkit-background-clip: text; background-clip: text;
+    margin: 0;
+  }
+  .pricing-hero .lede { max-width: 56ch; text-align: center; }
+  .pricing-glow { width: 620px; height: 320px; top: 30%; left: 50%; transform: translate(-50%, -50%); background: radial-gradient(ellipse, rgba(255,122,69,.18), transparent 65%); filter: blur(70px); }
+
+  /* Pricing cards island */
+  .ppt-root { display: flex; flex-direction: column; gap: 26px; }
+  .ppt-toggle-row { display: flex; flex-direction: column; align-items: center; gap: 9px; }
+  .ppt-toggle {
+    display: inline-flex; padding: 3px; border-radius: 99px;
+    border: 1px solid var(--line); background: rgba(255,255,255,.03); backdrop-filter: blur(12px);
+  }
+  .ppt-toggle button {
+    height: 32px; padding: 0 16px; border-radius: 99px; font-size: var(--fs-md); color: var(--text-dim);
+    display: inline-flex; align-items: center; gap: 6px; transition: all .3s var(--ease);
+  }
+  .ppt-toggle button.on { background: var(--text); color: #0a0a0a; }
+  .ppt-save { font-family: var(--font-mono); font-size: var(--fs-2xs); background: rgba(255,122,69,.18); color: var(--accent); padding: 1px 5px; border-radius: 99px; }
+  .ppt-toggle button.on .ppt-save { background: rgba(0,0,0,.1); color: #8a3b17; }
+  .ppt-note { font-size: var(--fs-xs); color: var(--text-dim); min-height: 16px; }
+  .ppt-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-items: stretch; }
+  .ppt-card { position: relative; padding: 24px; border-radius: 22px; display: flex; flex-direction: column; gap: 13px; }
+  .ppt-card.featured { background: linear-gradient(160deg, rgba(255,255,255,.13), rgba(255,255,255,.035)); border-color: rgba(255,255,255,.22); }
+  .ppt-flag {
+    position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+    font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .08em; text-transform: uppercase;
+    padding: 3px 10px; border-radius: 99px; background: var(--accent); color: #1a0a02; white-space: nowrap;
+  }
+  .ppt-card-head h2 { font-family: var(--font-display); font-size: 20px; font-weight: 500; letter-spacing: -.03em; margin-bottom: 6px; }
+  .ppt-card-head p { font-size: var(--fs-sm); color: var(--text-muted); line-height: 1.5; min-height: 36px; }
+  .ppt-price { display: flex; align-items: baseline; gap: 5px; margin-top: 4px; }
+  .ppt-amount { font-family: var(--font-display); font-size: clamp(40px, 4.6vw, 56px); font-weight: 500; letter-spacing: -.055em; line-height: 1; }
+  .ppt-per { font-size: var(--fs-sm); color: var(--text-dim); }
+  .ppt-billed { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-dim); min-height: 14px; }
+  .ppt-cta { width: 100%; margin-top: 4px; }
+  .ppt-features { list-style: none; margin: 8px 0 0; padding: 14px 0 0; border-top: 1px solid var(--line); display: grid; gap: 9px; }
+  .ppt-features li { display: flex; gap: 8px; align-items: flex-start; font-size: var(--fs-sm); color: var(--text-muted); line-height: 1.45; }
+  .ppt-features svg { color: var(--success); flex: none; margin-top: 1px; }
+
+  .pricing-section { padding-top: 20px; }
+  .pricing-note {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    margin-top: 22px; padding: 16px 20px; border-radius: 16px;
+  }
+  .pricing-note svg { color: var(--accent); flex: none; }
+  .pricing-note p { flex: 1; min-width: 240px; font-size: var(--fs-sm); color: var(--text-muted); line-height: 1.55; }
+  .pricing-note p strong { color: var(--text); font-weight: 500; }
+  .pricing-note a { display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-sm); color: var(--text); white-space: nowrap; }
+  .pricing-note a:hover { color: var(--accent); }
+
+  .compare-section { padding-top: 40px; }
+  .compare { border-radius: 20px; overflow: hidden; }
+  .compare-head, .compare-row {
+    display: grid; grid-template-columns: 1.6fr repeat(3, 1fr); gap: 10px;
+    align-items: center; padding: 12px 20px; font-size: var(--fs-sm);
+  }
+  .compare-head {
+    font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: .08em; text-transform: uppercase;
+    color: var(--text-dim); border-bottom: 1px solid var(--line); padding-block: 16px;
+  }
+  .compare-head span:not(:first-child) { text-align: center; }
+  .compare-head .featured { color: var(--text); }
+  .compare-group {
+    font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: .1em; text-transform: uppercase;
+    color: var(--text-dim); padding: 18px 20px 6px; border-top: 1px solid var(--line); background: rgba(255,255,255,.015);
+  }
+  .compare-row { color: var(--text-muted); border-top: 1px solid rgba(255,255,255,.03); }
+  .compare-row:hover { background: rgba(255,255,255,.02); }
+  .compare-row > span:not(:first-child) { text-align: center; color: var(--text-dim); font-family: var(--font-mono); font-size: var(--fs-xs); display: flex; align-items: center; justify-content: center; align-self: stretch; }
+  .compare-row > span.featured { color: var(--text); }
+  .compare-row svg { color: var(--success); }
+
+  .faq-wrap { display: grid; grid-template-columns: .8fr 1.2fr; gap: clamp(30px, 6vw, 80px); align-items: start; }
+  .faq-copy { display: flex; flex-direction: column; gap: 16px; position: sticky; top: 100px; }
+  .inline-link { color: var(--text); border-bottom: 1px solid var(--line-strong); }
+  .inline-link:hover { color: var(--accent); border-color: var(--accent); }
+  .pfaq-list { display: grid; gap: 8px; }
+  .pfaq-item { border: 1px solid var(--line); border-radius: 14px; background: rgba(255,255,255,.02); overflow: hidden; transition: border-color .25s, background .25s; }
+  .pfaq-item:hover { border-color: var(--line-strong); }
+  .pfaq-q { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; padding: 15px 17px; text-align: left; font-size: var(--fs-base); font-weight: 500; color: var(--text); }
+  .pfaq-chev { color: var(--text-dim); transition: transform .3s var(--ease); flex: none; }
+  .pfaq-item.open .pfaq-chev { transform: rotate(180deg); }
+  .pfaq-a { padding: 0 17px 16px; font-size: var(--fs-md); line-height: 1.65; color: var(--text-muted); max-width: 68ch; }
+
+  .enterprise { position: relative; overflow: hidden; border-radius: 26px; padding: clamp(28px, 4vw, 52px); display: flex; align-items: center; justify-content: space-between; gap: 30px; flex-wrap: wrap; }
+  .ent-glow { position: absolute; width: 420px; height: 300px; right: -80px; top: -120px; background: radial-gradient(circle, rgba(155,140,255,.22), transparent 65%); filter: blur(60px); pointer-events: none; }
+  .ent-copy { display: flex; flex-direction: column; gap: 12px; max-width: 58ch; position: relative; }
+  .ent-actions { display: flex; gap: 9px; flex-wrap: wrap; position: relative; }
+
+  @media (max-width: 1000px) {
+    .ppt-grid { grid-template-columns: 1fr; }
+    .faq-wrap { grid-template-columns: 1fr; }
+    .faq-copy { position: static; }
+  }
+  @media (max-width: 720px) {
+    .compare-head, .compare-row { grid-template-columns: 1.4fr repeat(3, .8fr); padding-inline: 12px; font-size: var(--fs-xs); }
+    .compare-row > span:not(:first-child) { font-size: var(--fs-xs); }
+    .pricing-hero { padding-top: 130px; }
+  }
+</style>
