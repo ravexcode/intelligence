@@ -113,3 +113,11 @@ test('a new workflow protects edits while saving and before leaving', async ({ p
   await expect(prompt).toBeEnabled();
   expect(await warnsOnLeave()).toBe(false);
 });
+
+test('the built sign-in pages link GitHub to the configured API', async ({ request }) => {
+  for (const path of ['/auth/signin', '/auth/signup', '/es/auth/signin', '/es/auth/signup']) {
+    const html = await (await request.get(path)).text();
+    expect(html).toContain('href="https://api.example.com/api/v1/auth/oauth/github"');
+    expect(html).not.toContain('localhost:3000');
+  }
+});

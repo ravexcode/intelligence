@@ -19,6 +19,8 @@ export default defineConfig({
   webServer: {
     command: 'bun run build && bunx astro preview --ignore-lock',
     url: baseURL,
+    // Differs from the local default, so a test can tell which one was built in.
+    env: { API_URL: 'https://api.example.com/api/v1' },
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },
