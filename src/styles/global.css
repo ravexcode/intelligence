@@ -19,13 +19,19 @@
   --text-dim: #8c8882;
 
   /* Accents */
-  --accent: #ff7a45;
-  --accent-soft: rgba(255, 122, 69, 0.14);
-  --accent-2: #9b8cff;
-  --accent-2-soft: rgba(155, 140, 255, 0.14);
+  /* Both bars of the logo: crimson and light grey. Crimson text on the dark
+     background needs the lighter --accent-text to reach 4.5:1. */
+  --accent: #ec0505;
+  --accent-deep: #b80404;
+  --accent-text: #ff5a52;
+  --on-accent: #ffffff;
+  --accent-soft: rgba(236, 5, 5, 0.14);
+  --accent-line: rgba(236, 5, 5, 0.45);
+  --accent-2: #eaeaea;
+  --accent-2-soft: rgba(234, 234, 234, 0.1);
   --success: #5fd39a;
   --warning: #ffc46b;
-  --danger: #ff6b6b;
+  --danger: #ff9a7d;
 
   /* Type */
   --font-display: 'Space Grotesk Variable', 'Space Grotesk', system-ui, sans-serif;
@@ -147,7 +153,7 @@ button {
 
 ::selection {
   background: var(--accent);
-  color: #120804;
+  color: var(--on-accent);
 }
 
 :focus-visible {
@@ -266,7 +272,7 @@ button {
   color: var(--text-dim);
 }
 .text-accent {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .gradient-text {
@@ -357,10 +363,10 @@ button {
 
 .btn-accent {
   background: var(--accent);
-  color: #1a0a02;
+  color: var(--on-accent);
 }
 .btn-accent:hover {
-  filter: brightness(1.08);
+  background: var(--accent-deep);
 }
 
 .btn-ghost {
@@ -469,9 +475,9 @@ button {
 .textarea:focus,
 .select:focus {
   outline: none;
-  border-color: rgba(255, 122, 69, 0.55);
+  border-color: rgba(236, 5, 5, 0.55);
   background: rgba(255, 255, 255, 0.06);
-  box-shadow: 0 0 0 4px rgba(255, 122, 69, 0.1);
+  box-shadow: 0 0 0 4px rgba(236, 5, 5, 0.1);
 }
 
 .input-wrap {
@@ -524,8 +530,8 @@ button {
   content: '';
   width: 9px;
   height: 5px;
-  border-left: 2px solid #1a0a02;
-  border-bottom: 2px solid #1a0a02;
+  border-left: 2px solid var(--on-accent);
+  border-bottom: 2px solid var(--on-accent);
   transform: rotate(-45deg) translateY(-1px);
 }
 
@@ -576,8 +582,8 @@ button {
   white-space: nowrap;
 }
 .chip-accent {
-  color: var(--accent);
-  border-color: rgba(255, 122, 69, 0.3);
+  color: var(--accent-text);
+  border-color: rgba(236, 5, 5, 0.3);
   background: var(--accent-soft);
 }
 .chip-success {
@@ -782,7 +788,7 @@ button {
   border-radius: 99px;
 }
 .chart-delta.up { color: var(--success); background: rgba(95, 211, 154, 0.1); }
-.chart-delta.down { color: var(--danger); background: rgba(255, 107, 107, 0.1); }
+.chart-delta.down { color: var(--danger); background: rgba(255, 154, 125, 0.1); }
 .chart-sub {
   font-size: var(--fs-xs);
   color: var(--text-dim);

@@ -1,4 +1,5 @@
 ---
+import { useI18n } from '../../i18n';
 import MarketingLayout from '../../layouts/MarketingLayout.astro';
 import Icon from '../../components/Icon.astro';
 import ProductPricingToggle from '../../components/islands/product-pricing-toggle';
@@ -42,26 +43,27 @@ const compare = [
     ['Support', 'Community', 'Email', 'Priority'],
   ]},
 ];
+const { t, l, locale } = useI18n(Astro.url);
 ---
 
-<MarketingLayout title="Pricing · Intelligence" description="Simple plans for solo builders, small teams and companies running agents in production." bodyClass="pricing-body">
+<MarketingLayout title={t("Pricing · Intelligence")} description={t("Simple plans for solo builders, small teams and companies running agents in production.")} bodyClass="pricing-body">
   <section class="pricing-hero">
     <div class="grid-lines"></div>
     <div class="glow-orb pricing-glow"></div>
     <div class="container pricing-hero-inner">
-      <h1 class="pricing-title">Pricing</h1>
-      <p class="lede">Start free, ship when it works, scale when it runs in production. Every plan includes the canvas, versioned agents and the MCP runtime.</p>
+      <h1 class="pricing-title">{t("Pricing")}</h1>
+      <p class="lede">{t("Start free, ship when it works, scale when it runs in production. Every plan includes the canvas, versioned agents and the MCP runtime.")}</p>
     </div>
   </section>
 
   <section class="section pricing-section">
     <div class="container">
-      <ProductPricingToggle client:load />
+      <ProductPricingToggle lang={locale} client:load />
 
       <div class="pricing-note glass">
         <Icon name="zap" size={16} />
-        <p><strong>Runs are metered, seats are not.</strong> A run is one workflow execution. Agent steps inside a run are billed as tokens at cost, with a hard budget you set per run and per workspace.</p>
-        <a href="/product/mcp">How metering works <Icon name="arrow-right" size={13} /></a>
+        <p><strong>{t("Runs are metered, seats are not.")}</strong> {t("A run is one workflow execution. Agent steps inside a run are billed as tokens at cost, with a hard budget you set per run and per workspace.")}</p>
+        <a href={l('/product/mcp')}>{t("How metering works")} <Icon name="arrow-right" size={13} /></a>
       </div>
     </div>
   </section>
@@ -69,7 +71,7 @@ const compare = [
   <section class="section compare-section">
     <div class="container">
       <div class="section-head">
-        <h2 class="display-md">Everything, side by side.</h2>
+        <h2 class="display-md">{t("Everything, side by side.")}</h2>
       </div>
       <div class="compare glass">
         <div class="compare-head">
@@ -80,12 +82,12 @@ const compare = [
         </div>
         {compare.map((group) => (
           <>
-            <p class="compare-group">{group.group}</p>
+            <p class="compare-group">{t(group.group)}</p>
             {group.rows.map(([label, ...vals]) => (
               <div class="compare-row">
-                <span>{label}</span>
+                <span>{t(label)}</span>
                 {vals.map((v, i) => (
-                  <span class={i === 1 ? 'featured' : ''}>{v === '✓' ? <Icon name="check" size={14} /> : v}</span>
+                  <span class={i === 1 ? 'featured' : ''}>{v === '✓' ? <Icon name="check" size={14} /> : t(v)}</span>
                 ))}
               </div>
             ))}
@@ -98,10 +100,10 @@ const compare = [
   <section class="section faq-section">
     <div class="container faq-wrap">
       <div class="faq-copy">
-        <h2 class="display-md">Questions, answered.</h2>
-        <p class="lede">Can't find what you need? Read the <a href="/product/mcp" class="inline-link">docs</a> or write to <a href="mailto:contact@ravexcode.com" class="inline-link">contact@ravexcode.com</a>.</p>
+        <h2 class="display-md">{t("Questions, answered.")}</h2>
+        <p class="lede">{t("Can't find what you need? Read the")} <a href={l('/product/mcp')} class="inline-link">{t("docs")}</a> {t("or write to")} <a href="mailto:contact@ravexcode.com" class="inline-link">contact@ravexcode.com</a>.</p>
       </div>
-      <ProductPricingFaq items={faqs} client:visible />
+      <ProductPricingFaq items={faqs.map((item) => ({ q: t(item.q), a: t(item.a) }))} client:visible />
     </div>
   </section>
 
@@ -111,12 +113,12 @@ const compare = [
         <div class="ent-glow"></div>
         <div class="ent-copy">
           <span class="tag">Scale+</span>
-          <h2 class="display-md">Running agents across a company?</h2>
-          <p class="lede">SSO, audit logs, dedicated sandboxes, custom budgets and a named engineer. We'll model your usage before you commit.</p>
+          <h2 class="display-md">{t("Running agents across a company?")}</h2>
+          <p class="lede">{t("SSO, audit logs, dedicated sandboxes, custom budgets and a named engineer. We'll model your usage before you commit.")}</p>
         </div>
         <div class="ent-actions">
-          <a href="mailto:contact@ravexcode.com?subject=Intelligence%20Scale" class="btn btn-primary btn-lg">Talk to sales <Icon name="arrow-right" size={15} /></a>
-          <a href="/product/about" class="btn btn-ghost btn-lg">About Intelligence</a>
+          <a href="mailto:contact@ravexcode.com?subject=Intelligence%20Scale" class="btn btn-primary btn-lg">{t("Talk to sales")} <Icon name="arrow-right" size={15} /></a>
+          <a href={l('/product/about')} class="btn btn-ghost btn-lg">{t("About Intelligence")}</a>
         </div>
       </div>
     </div>
@@ -138,7 +140,7 @@ const compare = [
     margin: 0;
   }
   .pricing-hero .lede { max-width: 56ch; text-align: center; }
-  .pricing-glow { width: 620px; height: 320px; top: 30%; left: 50%; transform: translate(-50%, -50%); background: radial-gradient(ellipse, rgba(255,122,69,.18), transparent 65%); filter: blur(70px); }
+  .pricing-glow { width: 620px; height: 320px; top: 30%; left: 50%; transform: translate(-50%, -50%); background: radial-gradient(ellipse, rgba(236, 5, 5, .18), transparent 65%); filter: blur(70px); }
 
   /* Pricing cards island */
   .ppt-root { display: flex; flex-direction: column; gap: 26px; }
@@ -152,7 +154,7 @@ const compare = [
     display: inline-flex; align-items: center; gap: 6px; transition: all .3s var(--ease);
   }
   .ppt-toggle button.on { background: var(--text); color: #0a0a0a; }
-  .ppt-save { font-family: var(--font-mono); font-size: var(--fs-2xs); background: rgba(255,122,69,.18); color: var(--accent); padding: 1px 5px; border-radius: 99px; }
+  .ppt-save { font-family: var(--font-mono); font-size: var(--fs-2xs); background: rgba(236, 5, 5, .18); color: var(--accent-text); padding: 1px 5px; border-radius: 99px; }
   .ppt-toggle button.on .ppt-save { background: rgba(0,0,0,.1); color: #8a3b17; }
   .ppt-note { font-size: var(--fs-xs); color: var(--text-dim); min-height: 16px; }
   .ppt-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-items: stretch; }
@@ -161,7 +163,7 @@ const compare = [
   .ppt-flag {
     position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
     font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .08em; text-transform: uppercase;
-    padding: 3px 10px; border-radius: 99px; background: var(--accent); color: #1a0a02; white-space: nowrap;
+    padding: 3px 10px; border-radius: 99px; background: var(--accent); color: var(--on-accent); white-space: nowrap;
   }
   .ppt-card-head h2 { font-family: var(--font-display); font-size: 20px; font-weight: 500; letter-spacing: -.03em; margin-bottom: 6px; }
   .ppt-card-head p { font-size: var(--fs-sm); color: var(--text-muted); line-height: 1.5; min-height: 36px; }
@@ -179,11 +181,11 @@ const compare = [
     display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
     margin-top: 22px; padding: 16px 20px; border-radius: 16px;
   }
-  .pricing-note svg { color: var(--accent); flex: none; }
+  .pricing-note svg { color: var(--accent-text); flex: none; }
   .pricing-note p { flex: 1; min-width: 240px; font-size: var(--fs-sm); color: var(--text-muted); line-height: 1.55; }
   .pricing-note p strong { color: var(--text); font-weight: 500; }
   .pricing-note a { display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-sm); color: var(--text); white-space: nowrap; }
-  .pricing-note a:hover { color: var(--accent); }
+  .pricing-note a:hover { color: var(--accent-text); }
 
   .compare-section { padding-top: 40px; }
   .compare { border-radius: 20px; overflow: hidden; }
@@ -210,7 +212,7 @@ const compare = [
   .faq-wrap { display: grid; grid-template-columns: .8fr 1.2fr; gap: clamp(30px, 6vw, 80px); align-items: start; }
   .faq-copy { display: flex; flex-direction: column; gap: 16px; position: sticky; top: 100px; }
   .inline-link { color: var(--text); border-bottom: 1px solid var(--line-strong); }
-  .inline-link:hover { color: var(--accent); border-color: var(--accent); }
+  .inline-link:hover { color: var(--accent-text); border-color: var(--accent); }
   .pfaq-list { display: grid; gap: 8px; }
   .pfaq-item { border: 1px solid var(--line); border-radius: 14px; background: rgba(255,255,255,.02); overflow: hidden; transition: border-color .25s, background .25s; }
   .pfaq-item:hover { border-color: var(--line-strong); }
@@ -220,7 +222,7 @@ const compare = [
   .pfaq-a { padding: 0 17px 16px; font-size: var(--fs-md); line-height: 1.65; color: var(--text-muted); max-width: 68ch; }
 
   .enterprise { position: relative; overflow: hidden; border-radius: 26px; padding: clamp(28px, 4vw, 52px); display: flex; align-items: center; justify-content: space-between; gap: 30px; flex-wrap: wrap; }
-  .ent-glow { position: absolute; width: 420px; height: 300px; right: -80px; top: -120px; background: radial-gradient(circle, rgba(155,140,255,.22), transparent 65%); filter: blur(60px); pointer-events: none; }
+  .ent-glow { position: absolute; width: 420px; height: 300px; right: -80px; top: -120px; background: radial-gradient(circle, rgba(234, 234, 234, .22), transparent 65%); filter: blur(60px); pointer-events: none; }
   .ent-copy { display: flex; flex-direction: column; gap: 12px; max-width: 58ch; position: relative; }
   .ent-actions { display: flex; gap: 9px; flex-wrap: wrap; position: relative; }
 

@@ -7,7 +7,7 @@ Astro + Preact frontend for Intelligence: the workflow, agent and code-review pl
 ## Stack
 
 - **Astro 7** for routing, layouts and static content
-- **Preact 11** islands for interactive UI (auth forms, charts, filters, pricing toggle)
+- **Preact 11** islands for interactive UI (auth forms, workspace views, pricing toggle)
 - **Three.js** for the raymarched black hole on the landing page
 - **CSS scroll-driven animations** for the landing page reveals
 - **bun** as package manager and runner (never npm / npx)
@@ -41,21 +41,29 @@ Production deploys run on Netlify: `netlify.toml` sets `API_URL` to the deployed
 Vercel backend for the build.
 
 `src/lib/api.ts` is a typed client for the Express backend in `../backend`
-(`/auth/register`, `/auth/login`, `/auth/me`). Workspace data endpoints are not
-connected yet, so workspace views start empty and do not include seeded records.
+(authentication, workspaces, workflows, runs, approvals, usage, provider keys and
+connection strings). Runs need the backend worker and Redis; without them they
+stay queued. Agents, Kanban, Repositories and Database ERD have no backend yet
+and say so in the workspace.
+
+## Languages
+
+English is served at the root and Spanish under `/es`, from the same pages. The
+language switcher remembers the choice; without one, browsers set to Spanish go
+to `/es`.
 
 ## Structure
 
 ```text
 src/
   components/          Astro UI (Logo, Icon, nav, footer)
-  components/islands/  Preact islands (BlackHole, ActivityChart, auth/user/product widgets)
-  data/site.ts         Navigation, landing page facts, empty workspace data collections
+  components/islands/  Preact islands (BlackHole, auth, product, app/ workspace views)
+  data/site.ts         Navigation, landing page facts, workspace sections
   layouts/             Base, Marketing, App (sidebar) and Auth layouts
   lib/api.ts           Backend API client
   pages/
     index.astro        Landing (Three.js black hole, product sections, roadmap)
-    auth/              signin, signup, recovery, verify
+    auth/              signin, signup, recovery, callback, magic-link
     dashboard/         index + [section] (workflows, runs, agents, kanban, repositories, erd, approvals, usage)
     user/              settings, profile, profiles, search
     legal/             terms, privacy
@@ -69,8 +77,8 @@ src/
 
 Dark "liquid glass" system: near-black surfaces, blurred translucent panels,
 thin white borders, large Space Grotesk display type, Inter for UI and JetBrains
-Mono for metadata. The orange accent is reserved for live state and primary
-emphasis. Landing is cinematic; dashboard is restrained and functional.
+Mono for metadata. The crimson accent comes from the logo and marks the
+current place and the main action. Landing is cinematic; dashboard is restrained and functional.
 
 ## Testing
 

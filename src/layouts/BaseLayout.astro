@@ -3,6 +3,9 @@ import '@fontsource-variable/inter';
 import '@fontsource-variable/space-grotesk';
 import '@fontsource-variable/jetbrains-mono';
 import '../styles/global.css';
+import { useI18n } from '../i18n';
+import { LOCALE_KEY, localizePath } from '../i18n/core';
+import { site } from '../data/site';
 
 interface Props {
   title?: string;
@@ -12,15 +15,19 @@ interface Props {
   noindex?: boolean;
 }
 
+const { locale, t } = useI18n(Astro.url);
 const {
-  title = 'Intelligence: draw a workflow, run it with AI agents',
-  description = 'Turn an Excalidraw diagram into a validated, versioned workflow and run it with AI agents, budgets and human approvals.',
+  title = `Intelligence: ${t(site.tagline)}`,
+  description = t(site.description),
   bodyClass = '',
   ogType = 'website',
   noindex = false,
 } = Astro.props;
 
-const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://subq.dev').toString();
+const absolute = (path: string) => new URL(path, Astro.site ?? site.url).toString();
+const canonical = absolute(Astro.url.pathname);
+const englishUrl = absolute(localizePath(Astro.url.pathname, 'en'));
+const spanishUrl = absolute(localizePath(Astro.url.pathname, 'es'));
 
 // Server-side env only: the endpoint is injected into the page for src/lib/api.ts
 // instead of exposing it through Astro's PUBLIC_* client convention.
@@ -28,19 +35,38 @@ const apiUrl = import.meta.env.API_URL;
 ---
 
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang={locale} data-theme="dark">
   <head>
     <meta charset="UTF-8" />
+    {
+      locale === 'en' && (
+        // OAuth and email links land on the URL without a prefix. Send readers who
+        // chose Spanish (or whose browser is in Spanish) to /es before the page paints.
+        <script is:inline define:vars={{ key: LOCALE_KEY }}>
+          let lang = null;
+          try {
+            lang = localStorage.getItem(key);
+          } catch {}
+          if ((lang ?? navigator.language.slice(0, 2)) === 'es' && !/^\/es(\/|$)/.test(location.pathname)) {
+            location.replace('/es' + location.pathname + location.search + location.hash);
+          }
+        </script>
+      )
+    }
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang="en" href={englishUrl} />
+    <link rel="alternate" hreflang="es" href={spanishUrl} />
+    <link rel="alternate" hreflang="x-default" href={englishUrl} />
     {noindex && <meta name="robots" content="noindex" />}
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content={ogType} />
     <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content={locale === 'es' ? 'es_MX' : 'en_US'} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#050506" />
     {apiUrl && <meta name="api-url" content={apiUrl} />}

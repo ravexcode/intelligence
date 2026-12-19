@@ -1,40 +1,45 @@
 ---
+import { useI18n } from '../i18n';
 import Logo from '../components/Logo.astro';
 import Icon from '../components/Icon.astro';
+import LanguageSwitcher from './LanguageSwitcher.astro';
 import { marketingNav } from '../data/site';
 
+const { t, l } = useI18n(Astro.url);
 ---
 
 <header class="nav-shell">
-  <nav class="nav-pill glass" aria-label="Main">
-    <a href="/" class="nav-brand" aria-label="Intelligence home"><Logo /></a>
+  <nav class="nav-pill glass" aria-label={t("Main")}>
+    <a href={l('/')} class="nav-brand" aria-label={t("Intelligence home")}><Logo /></a>
 
     <ul class="nav-links">
       {marketingNav.map((item) => (
-        <li><a href={item.href} class="nav-link">{item.label}</a></li>
+        <li><a href={l(item.href)} class="nav-link">{t(item.label)}</a></li>
       ))}
     </ul>
 
     <div class="nav-actions">
-      <a href="/auth/signin" class="btn btn-quiet btn-sm">Sign in</a>
-      <a href="/auth/signup" class="btn btn-primary btn-sm">Get started <Icon name="arrow-right" size={14} /></a>
+      <LanguageSwitcher />
+      <a href={l('/auth/signin')} class="btn btn-quiet btn-sm">{t("Sign in")}</a>
+      <a href={l('/auth/signup')} class="btn btn-primary btn-sm">{t("Get started")} <Icon name="arrow-right" size={14} /></a>
     </div>
 
     <details class="nav-mobile">
-      <summary aria-label="Open menu">
+      <summary aria-label={t("Open menu")}>
         <span class="menu-open"><Icon name="menu" size={20} /></span>
         <span class="menu-close"><Icon name="x" size={20} /></span>
       </summary>
       <div class="mobile-panel glass-solid">
         <ul>
           {marketingNav.map((item) => (
-            <li><a href={item.href}>{item.label}</a></li>
+            <li><a href={l(item.href)}>{t(item.label)}</a></li>
           ))}
-          <li><a href="/dashboard">Dashboard</a></li>
+          <li><a href={l('/dashboard')}>{t("Dashboard")}</a></li>
         </ul>
         <div class="mobile-actions">
-          <a href="/auth/signin" class="btn btn-ghost">Sign in</a>
-          <a href="/auth/signup" class="btn btn-primary">Get started</a>
+          <LanguageSwitcher />
+          <a href={l('/auth/signin')} class="btn btn-ghost">{t("Sign in")}</a>
+          <a href={l('/auth/signup')} class="btn btn-primary">{t("Get started")}</a>
         </div>
       </div>
     </details>

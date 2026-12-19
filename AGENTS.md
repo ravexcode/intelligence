@@ -32,10 +32,14 @@ bun run test:e2e   # Playwright end-to-end tests
 ```text
 src/
   components/          Astro UI (Logo, Icon, nav, footer)
-  components/islands/  Preact islands (BlackHole, ActivityChart, auth/user/product widgets)
+  components/islands/  Preact islands (BlackHole, auth and product widgets)
+  components/islands/app/  Workspace views, one per section
   data/site.ts         Navigation, landing page facts, workspace data collections
   layouts/             Base, Marketing, App (sidebar) and Auth layouts
+  i18n/                English and Spanish copy, locale paths
   lib/api.ts           Typed client for the Express backend in ../backend
+  lib/scene.ts         Workflow steps to and from Excalidraw scenes
+  lib/session.ts       Session, selected workspace, sign-in redirects
   pages/               Astro routes (landing, auth, dashboard, user, legal, product)
   scripts/             Client-side scripts (Lenis smooth scroll)
   styles/              Global design tokens and shared UI primitives
@@ -55,8 +59,12 @@ src/
 - Keep islands small and focused; prefer Astro for anything static.
 - Import icons from `lucide-preact`.
 - Use `import type` for type-only imports.
-- Comments and identifiers in English; user-facing copy follows the language of
-  the surrounding page.
+- Comments and identifiers in English.
+- Every user-facing text goes through `t('English text')` and needs a Spanish entry
+  in `src/i18n/es-pages.ts` (pages) or `src/i18n/es-app.ts` (islands);
+  `test/i18n.test.ts` fails when one is missing. Wrap internal links in `l('/path')`.
+- Every page is also served under `/es` by the integration in `astro.config.mjs`.
+  Islands receive the locale as a `lang` prop.
 
 ## Testing
 
