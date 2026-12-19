@@ -109,6 +109,8 @@ export type RegisterResponse = { id: string; email: string };
 export const api = {
   // The health router lives at the server root, not under /api/v1.
   health: () => request<{ status: string }>(`${API_ORIGIN}/health`),
+  // The backend owns the GitHub OAuth flow and redirects back to the app.
+  githubAuthUrl: () => `${API_URL}/auth/github`,
   register: (email: string, password: string) =>
     request<RegisterResponse>('/auth/register', {
       method: 'POST',

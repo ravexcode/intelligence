@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
-import { API_URL, getAccessToken, resolveApiUrl, setAccessToken } from '../src/lib/api';
+import { API_URL, api, getAccessToken, resolveApiUrl, setAccessToken } from '../src/lib/api';
 
 describe('api client', () => {
   beforeEach(() => {
@@ -47,5 +47,9 @@ describe('api client', () => {
     expect(localStorage.getItem('subq_access_token')).toBeNull();
     expect(sessionStorage.getItem('subq_access_token')).toBeNull();
     expect(getAccessToken()).toBeNull();
+  });
+
+  it('points GitHub sign-in at the backend', () => {
+    expect(api.githubAuthUrl()).toBe(`${API_URL}/auth/github`);
   });
 });

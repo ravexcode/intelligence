@@ -146,7 +146,9 @@ export default function AuthSignupForm() {
         <button
           type="button"
           class="af-social-btn"
-          onClick={() => setProviderNote('GitHub sign-up isn’t connected in this preview yet.')}
+          onClick={() => {
+            window.location.href = api.githubAuthUrl();
+          }}
         >
           <GithubMark /> GitHub
         </button>
