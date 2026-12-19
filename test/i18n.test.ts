@@ -1,0 +1,51 @@
+import { describe, expect, it } from '@jest/globals';
+import { readFileSync, readdirSync } from 'node:fs';
+import { createTranslate, localeFromPath, localizePath, stripLocale } from '../src/i18n/core';
+import { appEs } from '../src/i18n/es-app';
+import { pricing } from '../src/data/site';
+import { pagesEs } from '../src/i18n/es-pages';
+
+/** Words written the same in both languages. */
+const SAME = new Set(['Legal', 'Kanban', 'Intelligence Labs', 'Scale+']);
+
+function literals(source: string): string[] {
+  return [...source.matchAll(/\bt\(\s*(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)")/g)].map((match) =>
+    (match[1] ?? match[2] ?? '').replace(/\\(['"])/g, '$1'),
+  );
+}
+
+describe('locale paths', () => {
+  it('reads, adds and removes the prefix', () => {
+    expect(localeFromPath('/es/dashboard')).toBe('es');
+    expect(localeFromPath('/essays')).toBe('en');
+    expect(stripLocale('/es')).toBe('/');
+    expect(localizePath('/dashboard?id=1', 'es')).toBe('/es/dashboard?id=1');
+    expect(localizePath('/es/dashboard', 'en')).toBe('/dashboard');
+    expect(localizePath('/', 'es')).toBe('/es');
+    expect(localizePath('https://example.com', 'es')).toBe('https://example.com');
+  });
+
+  it('fills variables and falls back to English', () => {
+    const t = createTranslate('es', { 'Hi {name}': 'Hola {name}' });
+    expect(t('Hi {name}', { name: 'Ana' })).toBe('Hola Ana');
+    expect(t('Missing')).toBe('Missing');
+  });
+});
+
+describe('Spanish copy', () => {
+  it('covers every text the pages and islands translate', () => {
+    const missing: string[] = [];
+    for (const file of readdirSync('src', { recursive: true, encoding: 'utf8' })) {
+      if (!/\.(astro|tsx?)$/.test(file) || file.startsWith('i18n')) continue;
+      // Islands only ship es-app; pages can use both dictionaries.
+      const dictionary = file.endsWith('.astro') ? { ...appEs, ...pagesEs } : appEs;
+      for (const text of literals(readFileSync(`src/${file}`, 'utf8'))) {
+        if (!(text in dictionary) && !SAME.has(text)) missing.push(`${file}: ${text}`);
+      }
+    }
+    for (const plan of pricing) {
+      for (const text of [plan.blurb, plan.cta, ...plan.features]) if (!(text in appEs)) missing.push(`pricing: ${text}`);
+    }
+    expect(missing).toEqual([]);
+  });
+});

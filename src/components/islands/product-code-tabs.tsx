@@ -1,17 +1,20 @@
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { Check, Copy } from 'lucide-preact';
 
+import { appI18n, type LangProps } from '../../i18n/app';
+
 export interface CodeTab {
   label: string;
   code: string;
 }
 
-interface Props {
+interface Props extends Partial<LangProps> {
   tabs: CodeTab[];
   filename?: string;
 }
 
-export default function ProductCodeTabs({ tabs, filename }: Props) {
+export default function ProductCodeTabs({ tabs, filename, lang = 'en' }: Props) {
+  const { t } = appI18n(lang);
   const [active, setActive] = useState(0);
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -64,7 +67,7 @@ export default function ProductCodeTabs({ tabs, filename }: Props) {
   return (
     <div class="pct">
       <div class="pct-bar">
-        <div class="pct-tabs" role="tablist" aria-label={filename ?? 'Code examples'} onKeyDown={onKeyDown}>
+        <div class="pct-tabs" role="tablist" aria-label={filename ?? t('Code examples')} onKeyDown={onKeyDown}>
           {tabs.map((tab, index) => (
             <button
               key={tab.label}
@@ -88,10 +91,10 @@ export default function ProductCodeTabs({ tabs, filename }: Props) {
             type="button"
             class="pct-copy"
             onClick={copy}
-            aria-label={copied ? 'Code copied' : 'Copy code to clipboard'}
+            aria-label={copied ? t('Code copied') : t('Copy code to clipboard')}
           >
             {copied ? <Check size={14} /> : <Copy size={14} />}
-            <span>{copied ? 'Copied' : 'Copy'}</span>
+            <span>{copied ? t('Copied') : t('Copy')}</span>
           </button>
         </div>
       </div>

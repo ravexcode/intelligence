@@ -11,3 +11,9 @@
   # API_URL is public by design (it ships in the page HTML), but it is stored as
   # a secret in the Netlify UI, which makes secrets scanning fail the build.
   SECRETS_SCAN_OMIT_KEYS = "API_URL"
+
+# Unknown Spanish URLs get the Spanish 404; the rest use /404.html.
+[[redirects]]
+  from = "/es/*"
+  to = "/es/404/index.html"
+  status = 404

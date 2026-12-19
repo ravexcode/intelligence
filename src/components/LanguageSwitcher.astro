@@ -1,0 +1,54 @@
+---
+import { localizePath } from '../i18n/core';
+import { useI18n } from '../i18n';
+import Icon from './Icon.astro';
+
+interface Props {
+  class?: string;
+}
+const { class: className = '' } = Astro.props;
+const { locale } = useI18n(Astro.url);
+const other = locale === 'es' ? 'en' : 'es';
+---
+
+<a
+  href={localizePath(Astro.url.pathname, other)}
+  class:list={['lang-switch', className]}
+  lang={other}
+  hreflang={other}
+  data-lang={other}
+>
+  <Icon name="globe" size={15} />
+  {other === 'es' ? 'Español' : 'English'}
+</a>
+
+<script>
+  import { LOCALE_KEY } from '../i18n/core';
+
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('a.lang-switch')) {
+    link.addEventListener('click', () => {
+      localStorage.setItem(LOCALE_KEY, link.dataset.lang ?? 'en');
+      // Keep the open record (?id=…) and section when changing language.
+      link.search = window.location.search;
+      link.hash = window.location.hash;
+    });
+  }
+</script>
+
+<style>
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 36px;
+    padding: 0 10px;
+    border-radius: var(--r-xs);
+    font-size: var(--fs-md);
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  .lang-switch:hover {
+    color: var(--text);
+    background: var(--surface-2);
+  }
+</style>
