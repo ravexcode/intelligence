@@ -1,7 +1,61 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
-  <rect width="32" height="32" rx="9" fill="#050506"/>
-  <rect x="1" y="1" width="30" height="30" rx="9" stroke="#ffffff" stroke-opacity="0.28"/>
-  <path d="M20.8 10.2a7 7 0 1 0 0 11.6" stroke="#f5f4f2" stroke-width="1.8" stroke-linecap="round"/>
-  <circle cx="20.9" cy="16" r="2.6" fill="#ff7a45"/>
-  <circle cx="20.9" cy="16" r="6.2" stroke="#f5f4f2" stroke-opacity="0.35"/>
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   width="50mm"
+   height="50.000004mm"
+   viewBox="0 0 50 50.000004"
+   version="1.1"
+   id="svg5"
+   inkscape:export-filename="favicon.svg"
+   inkscape:export-xdpi="254"
+   inkscape:export-ydpi="254"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview7"
+     pagecolor="#505050"
+     bordercolor="#ffffff"
+     borderopacity="1"
+     inkscape:showpageshadow="0"
+     inkscape:pageopacity="0"
+     inkscape:pagecheckerboard="1"
+     inkscape:deskcolor="#505050"
+     inkscape:document-units="mm"
+     showgrid="false"
+     inkscape:zoom="1.6302609"
+     inkscape:cx="114.70556"
+     inkscape:cy="192.9139"
+     inkscape:window-width="1920"
+     inkscape:window-height="1050"
+     inkscape:window-x="0"
+     inkscape:window-y="0"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="g1053" />
+  <defs
+     id="defs2" />
+  <g
+     inkscape:label="Layer 1"
+     inkscape:groupmode="layer"
+     id="layer1">
+    <g
+       id="g1053"
+       transform="matrix(1.0824285,0,0,0.87195884,-3.8346796,6.4560405)">
+      <g
+         id="g1809"
+         transform="translate(-42.9786,-57.82567)">
+        <path
+           id="rect288"
+           style="opacity:0.997991;fill:#ec0505;fill-opacity:1;stroke-width:0"
+           d="M 65.757171,50.421604 H 79.723844 L 60.487936,107.76376 H 46.521263 Z" />
+        <path
+           id="path1063"
+           style="opacity:0.997991;fill:#eaeaea;stroke-width:0"
+           d="M 79.862592,67.906635 H 92.713689 L 79.374246,107.76376 h -12.8511 z"
+           sodipodi:nodetypes="ccccc" />
+      </g>
+    </g>
+  </g>
 </svg>
