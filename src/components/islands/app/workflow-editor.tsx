@@ -240,7 +240,7 @@ function Editor({ i18n, workspace, workflow, reload }: Ready & { workflow: Workf
             {steps.map((step) => (
               <li key={step.id} class={problemIds.has(step.id) ? 'problem' : ''}>
                 <div class="ap-editor-head">
-                  <span class="ap-step-type">{t(NODE_LABELS[step.type])}</span>
+                  <span class={`ap-pill${step.type === 'trigger' ? ' accent' : ''}`}>{t(NODE_LABELS[step.type])}</span>
                   <button
                     type="button"
                     class="ap-icon-btn"

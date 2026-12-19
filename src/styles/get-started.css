@@ -1,0 +1,39 @@
+/* Guided project creation: one question per screen. */
+
+.gs-shell { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; min-height: 100dvh; }
+.gs-shell::before {
+  content: ''; position: absolute; z-index: -1; inset: 50% auto auto 50%; translate: -50% -50%;
+  width: min(900px, 120vw); aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(closest-side, var(--accent-soft), transparent);
+}
+.gs-top { display: flex; align-items: center; justify-content: space-between; padding: 16px clamp(16px, 4vw, 40px); }
+.ap-view.gs-main { flex: 1; display: grid; place-items: center; width: 100%; padding: 24px 20px 72px; }
+.gs { width: min(100%, 560px); }
+.gs-step { display: grid; gap: 24px; }
+.gs-step h1 { font-size: clamp(30px, 4.4vw, 44px); line-height: 1.12; text-align: center; }
+.gs-step h1:focus { outline: none; }
+.gs-lede { justify-self: center; max-width: 46ch; color: var(--text-muted); font-size: 18px; text-align: center; }
+.gs .input, .gs .select { height: 52px; font-size: 18px; }
+.gs .select { background-position: calc(100% - 18px) 23px, calc(100% - 13px) 23px; }
+.gs .textarea { font-size: 17px; resize: none; }
+.gs .input[aria-invalid='true'] { border-color: var(--danger); }
+.gs-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-block-start: 12px; }
+.gs-skip { justify-self: center; padding: 6px 10px; color: var(--text-muted); font-size: var(--fs-base); }
+.gs-skip:hover { color: var(--text); }
+
+.gs-review { padding: 22px 24px; border-radius: 18px; background: var(--card); }
+.gs-review h2 { font-size: 24px; overflow-wrap: anywhere; }
+.gs-review > p { margin-block-start: 8px; color: var(--text-muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+.gs-review dl { display: grid; gap: 10px; margin: 20px 0 0; padding-block-start: 18px; border-block-start: 1px solid var(--line); }
+.gs-review dl div { display: flex; justify-content: space-between; gap: 24px; }
+.gs-review dt { flex: none; color: var(--text-muted); }
+.gs-review dd { margin: 0; text-align: end; overflow-wrap: anywhere; }
+
+.gs-progress { display: flex; justify-content: center; gap: 10px; margin-block-start: 48px; }
+.gs-progress span { width: 8px; height: 4px; border-radius: 99px; background: var(--line-strong); transition: width .4s var(--ease), background .4s; }
+.gs-progress .past { width: 16px; background: var(--text-dim); }
+.gs-progress .now { width: 32px; background: var(--accent); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .gs-step { animation: page-rise .45s var(--ease) backwards; }
+}

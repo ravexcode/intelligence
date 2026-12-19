@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { Plus } from 'lucide-preact';
 import type { LangProps } from '../../../i18n/app';
 import { api } from '../../../lib/api';
 import { WorkflowEditor } from './workflow-editor';
@@ -7,19 +8,31 @@ import { Empty, ErrorNote, Loading, PageHead, WithWorkspace, formatDate, useActi
 function WorkflowList({ i18n, workspace }: Ready) {
   const { t, l, lang } = i18n;
   const [name, setName] = useState('');
-  const { data, error, reload } = useLoad(() => api.workflows(workspace.id), [workspace.id]);
+  const [projectId, setProjectId] = useState('');
+  const { data, error, reload } = useLoad(async () => {
+    const [workflows, projects] = await Promise.all([api.workflows(workspace.id), api.projects(workspace.id)]);
+    return { workflows: workflows.data, projects: projects.data };
+  }, [workspace.id]);
   const create = useAction(i18n);
+  const projects = data?.projects ?? [];
+  const canEdit = workspace.role !== 'VIEWER';
   return (
     <>
-      <PageHead title={t('Workflows')} sub={t('Build the steps, publish a version, then run it.')} />
-      {workspace.role !== 'VIEWER' && (
+      <PageHead title={t('Workflows')} sub={t('Build the steps, publish a version, then run it.')}>
+        {canEdit && (
+          <a href={l('/get-started')} class="btn btn-soft">
+            <Plus size={15} /> {t('New project')}
+          </a>
+        )}
+      </PageHead>
+      {canEdit && (
         <form
-          class="ap-inline-form"
+          class={`ap-inline-form${projects.length > 1 ? ' with-project' : ''}`}
           onSubmit={(event) => {
             event.preventDefault();
             if (!name.trim()) return;
             void create.run(async () => {
-              const { id } = await api.createWorkflow(workspace.id, name.trim());
+              const { id } = await api.createWorkflow(workspace.id, name.trim(), projectId || projects[0]?.id);
               window.location.assign(l(`/dashboard/workflows?id=${id}`));
             });
           }}
@@ -28,8 +41,27 @@ function WorkflowList({ i18n, workspace }: Ready) {
             <label class="label" for="wf-name">
               {t('New workflow name')}
             </label>
-            <input id="wf-name" class="input" required maxLength={120} value={name} onInput={(event) => setName(event.currentTarget.value)} />
+            <input id="wf-name" class="input" required maxLength={100} value={name} onInput={(event) => setName(event.currentTarget.value)} />
           </div>
+          {projects.length > 1 && (
+            <div class="field">
+              <label class="label" for="wf-project">
+                {t('Project')}
+              </label>
+              <select
+                id="wf-project"
+                class="select"
+                value={projectId || projects[0]?.id}
+                onChange={(event) => setProjectId(event.currentTarget.value)}
+              >
+                {projects.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           <button class="btn btn-accent" disabled={create.busy}>
             {t('Create workflow')}
           </button>
@@ -38,35 +70,36 @@ function WorkflowList({ i18n, workspace }: Ready) {
       )}
       {error !== undefined && <ErrorNote i18n={i18n} error={error} retry={() => void reload()} />}
       {!data && error === undefined && <Loading t={t} />}
-      {data?.data.length === 0 && (
+      {data?.workflows.length === 0 && (
         <Empty title={t('No workflows yet')}>
           <p>{t('Name the first one above. It opens with three steps ready to edit.')}</p>
         </Empty>
       )}
-      {data && data.data.length > 0 && (
-        <div class="ap-table-wrap">
-          <table class="ap-table">
-            <thead>
-              <tr>
-                <th scope="col">{t('Name')}</th>
-                <th scope="col">{t('Version')}</th>
-                <th scope="col">{t('Updated')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.data.map((item) => (
-                <tr key={item.id}>
-                  <th scope="row">
+      {projects.map((project) => {
+        const workflows = data?.workflows.filter((item) => item.projectId === project.id) ?? [];
+        if (workflows.length === 0) return null;
+        return (
+          <section class="ap-group" key={project.id}>
+            <h2 class="ap-kicker">{project.name}</h2>
+            <ul class="ap-cards">
+              {workflows.map((item) => (
+                <li key={item.id} class="ap-card-link">
+                  <h3>
                     <a href={l(`/dashboard/workflows?id=${item.id}`)}>{item.name}</a>
-                  </th>
-                  <td>{item.latestVersion === null ? t('Draft') : `v${item.latestVersion}`}</td>
-                  <td>{formatDate(item.updatedAt, lang)}</td>
-                </tr>
+                  </h3>
+                  {item.description && <p>{item.description}</p>}
+                  <div class="ap-pills">
+                    <span class={`ap-pill${item.latestVersion === null ? '' : ' accent'}`}>
+                      {item.latestVersion === null ? t('Draft') : t('Version {version}', { version: item.latestVersion })}
+                    </span>
+                    <span class="ap-hint">{t('Updated {date}', { date: formatDate(item.updatedAt, lang) })}</span>
+                  </div>
+                </li>
               ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+            </ul>
+          </section>
+        );
+      })}
     </>
   );
 }

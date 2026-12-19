@@ -27,7 +27,7 @@ export function safeNext(next: string | null, origin = window.location.origin): 
   } catch {
     return null;
   }
-  if (url.origin !== origin || !/^\/(dashboard|user)(\/|$)/.test(stripLocale(url.pathname))) return null;
+  if (url.origin !== origin || !/^\/(dashboard|user|get-started)(\/|$)/.test(stripLocale(url.pathname))) return null;
   return url.pathname + url.search + url.hash;
 }
 
@@ -57,23 +57,26 @@ export function loadSession(): Promise<Session> {
   return pending;
 }
 
-/** Records belong to one workspace, so switching always lands on the overview. */
-export function selectWorkspace(id: string) {
+/** Records belong to one workspace, so switching lands on the overview unless a path in it is given. */
+export function selectWorkspace(id: string, path = '/dashboard') {
   localStorage.setItem(WORKSPACE_KEY, id);
-  window.location.assign(localized('/dashboard'));
+  window.location.assign(localized(path));
 }
 
-export async function createWorkspace(name: string) {
-  let created: Workspace;
+/** Creates a workspace without opening it. */
+export async function addWorkspace(name: string): Promise<Workspace> {
   try {
-    created = await api.createWorkspace(name);
+    return await api.createWorkspace(name);
   } catch (error) {
     // Slugs are unique across every account, and the person never sees them.
     if ((error as ApiError).code !== 'WORKSPACE_SLUG_TAKEN') throw error;
     const base = name.normalize('NFD').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
-    created = await api.createWorkspace(name, `${base || 'workspace'}-${crypto.randomUUID().slice(0, 6)}`);
+    return api.createWorkspace(name, `${base || 'workspace'}-${crypto.randomUUID().slice(0, 6)}`);
   }
-  selectWorkspace(created.id);
+}
+
+export async function createWorkspace(name: string) {
+  selectWorkspace((await addWorkspace(name)).id);
 }
 
 export function signOut() {

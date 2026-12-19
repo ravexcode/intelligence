@@ -178,6 +178,12 @@ export function NewWorkspaceForm({ i18n }: { i18n: AppI18n }) {
   );
 }
 
+/** Accounts without a workspace start with the guided setup. */
+function GoToGetStarted({ i18n }: { i18n: AppI18n }) {
+  useEffect(() => window.location.replace(i18n.l('/get-started')), []);
+  return <Loading t={i18n.t} />;
+}
+
 /** Waits for the session and a workspace before rendering a view. */
 export function WithWorkspace({ lang, children }: { lang: Locale; children: (ready: Ready) => ComponentChildren }) {
   const i18n = appI18n(lang);
@@ -185,15 +191,7 @@ export function WithWorkspace({ lang, children }: { lang: Locale; children: (rea
   if (error) return <ErrorNote i18n={i18n} error={error} retry={() => void reload()} />;
   if (!session) return <Loading t={i18n.t} />;
   if (!session.workspace) {
-    return (
-      <div class="ap-onboarding">
-        <PageHead
-          title={i18n.t('Create your first workspace')}
-          sub={i18n.t('A workspace holds your workflows, runs and approvals.')}
-        />
-        <NewWorkspaceForm i18n={i18n} />
-      </div>
-    );
+    return <GoToGetStarted i18n={i18n} />;
   }
   return <>{children({ i18n, workspace: session.workspace, session })}</>;
 }

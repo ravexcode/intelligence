@@ -1,22 +1,33 @@
-import { ArrowRight, Check, Plus } from 'lucide-preact';
+import { ArrowRight, Check, Network, Plus } from 'lucide-preact';
 import type { LangProps } from '../../../i18n/app';
 import { api } from '../../../lib/api';
+import { WeekChart } from './activity';
 import { ApprovalList } from './approvals';
-import { RunTable } from './runs';
+import { ModelMeters } from './meters';
 import { ErrorNote, Loading, PageHead, WithWorkspace, formatCost, useLoad, type Ready } from './ui';
+
+const SHOWN_WORKFLOWS = 4;
 
 function Overview({ i18n, workspace }: Ready) {
   const { t, l } = i18n;
   const { data, error, reload } = useLoad(
     async () => {
-      const [workflows, runs, approvals, usage, providers] = await Promise.all([
+      const [projects, workflows, runs, approvals, usage, providers] = await Promise.all([
+        api.projects(workspace.id),
         api.workflows(workspace.id),
-        api.runs(workspace.id, { limit: 6 }),
+        api.runs(workspace.id, { limit: 1 }),
         api.approvals(workspace.id, 'PENDING'),
         api.usage(workspace.id),
         api.providers(),
       ]);
-      return { workflows: workflows.data, runs: runs.data, approvals: approvals.data, usage, providers: providers.data };
+      return {
+        projects: projects.data,
+        workflows: workflows.data,
+        hasRuns: runs.data.length > 0,
+        approvals: approvals.data,
+        models: usage.models,
+        hasProvider: providers.data.length > 0,
+      };
     },
     [workspace.id],
     15_000,
@@ -26,42 +37,44 @@ function Overview({ i18n, workspace }: Ready) {
     return error ? <ErrorNote i18n={i18n} error={error} retry={() => void reload()} /> : <Loading t={t} />;
   }
 
-  const count = (...statuses: string[]) =>
-    data.usage.runs.filter((item) => statuses.includes(item.status)).reduce((sum, item) => sum + item.count, 0);
-  const cost = data.usage.models.reduce((sum, item) => sum + Number(item.cost), 0);
-  const stats = [
-    { label: t('Workflows'), value: data.workflows.length, href: '/dashboard/workflows' },
-    { label: t('Active runs'), value: count('QUEUED', 'RUNNING'), href: '/dashboard/runs' },
-    { label: t('Waiting for you'), value: data.approvals.length, href: '/dashboard/approvals' },
-    { label: t('Model cost this month'), value: formatCost(cost), href: '/dashboard/usage' },
-  ];
-  const published = data.workflows.some((item) => item.latestVersion !== null);
+  const canEdit = workspace.role !== 'VIEWER';
+  const cost = data.models.reduce((sum, item) => sum + Number(item.cost), 0);
   const setup = [
-    { label: t('Add a model provider key'), done: data.providers.length > 0, href: '/user/settings#providers' },
+    { label: t('Add a model provider key'), done: data.hasProvider, href: '/user/settings#providers' },
     { label: t('Create a workflow'), done: data.workflows.length > 0, href: '/dashboard/workflows' },
-    { label: t('Publish it'), done: published, href: '/dashboard/workflows' },
-    { label: t('Start the first run'), done: data.runs.length > 0, href: '/dashboard/workflows' },
+    { label: t('Publish it'), done: data.workflows.some((item) => item.latestVersion !== null), href: '/dashboard/workflows' },
+    { label: t('Start the first run'), done: data.hasRuns, href: '/dashboard/workflows' },
   ];
 
   return (
     <>
-      <PageHead title={workspace.name}>
-        <a href={l('/dashboard/workflows')} class="btn btn-accent">
-          <Plus size={16} /> {t('New workflow')}
-        </a>
-      </PageHead>
+      <PageHead title={workspace.name} />
       {error !== undefined && <ErrorNote i18n={i18n} error={error} retry={() => void reload()} />}
 
-      <ul class="ap-stats">
-        {stats.map((stat) => (
-          <li key={stat.label}>
-            <a href={l(stat.href)}>
-              <strong>{stat.value}</strong>
-              <span>{stat.label}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
+      {data.approvals.length > 0 && (
+        <section class="ap-section">
+          <h2>{t('Waiting for you')}</h2>
+          <ApprovalList i18n={i18n} items={data.approvals} canDecide={canEdit} onChange={reload} />
+        </section>
+      )}
+
+      <WeekChart i18n={i18n} workspace={workspace} />
+
+      <div class="ap-split">
+        <section>
+          <h2>{t('AI agents usage')}</h2>
+          <p class="ap-hint">{t('Share of model calls this month')}</p>
+          {data.models.length === 0 && <p class="ap-none">{t('No usage yet')}</p>}
+          <ModelMeters models={data.models} limit={3} />
+        </section>
+        <section>
+          <h2>{t('Model cost this month')}</h2>
+          <p class="ap-figure">{formatCost(cost)} USD</p>
+          <a href={l('/dashboard/usage')} class="btn btn-soft btn-sm">
+            {t('See usage')}
+          </a>
+        </section>
+      </div>
 
       {setup.some((step) => !step.done) && (
         <section class="ap-section">
@@ -85,22 +98,42 @@ function Overview({ i18n, workspace }: Ready) {
         </section>
       )}
 
-      {data.approvals.length > 0 && (
-        <section class="ap-section">
-          <h2>{t('Waiting for you')}</h2>
-          <ApprovalList i18n={i18n} items={data.approvals} canDecide={workspace.role !== 'VIEWER'} onChange={reload} />
-        </section>
-      )}
-
-      {data.runs.length > 0 && (
-        <section class="ap-section">
-          <div class="ap-section-head">
-            <h2>{t('Recent runs')}</h2>
-            <a href={l('/dashboard/runs')}>{t('See all')}</a>
-          </div>
-          <RunTable i18n={i18n} runs={data.runs} />
-        </section>
-      )}
+      <section class="ap-section">
+        <div class="ap-section-head">
+          <h2>{t('Current projects')}</h2>
+          {canEdit && (
+            <a href={l('/get-started')} class="btn btn-soft btn-sm">
+              <Plus size={15} /> {t('New project')}
+            </a>
+          )}
+        </div>
+        {data.projects.length === 0 && <p class="ap-none">{t('No projects yet')}</p>}
+        <ul class="ap-cards">
+          {data.projects.map((project) => {
+            const workflows = data.workflows.filter((item) => item.projectId === project.id);
+            const hidden = workflows.length - SHOWN_WORKFLOWS;
+            return (
+              <li key={project.id}>
+                <h3>{project.name}</h3>
+                {project.description && <p>{project.description}</p>}
+                <div class="ap-pills">
+                  {workflows.slice(0, SHOWN_WORKFLOWS).map((item) => (
+                    <a key={item.id} class="ap-pill accent" href={l(`/dashboard/workflows?id=${item.id}`)}>
+                      <Network size={12} aria-hidden="true" /> <span>{item.name}</span>
+                    </a>
+                  ))}
+                  {hidden > 0 && (
+                    <a class="ap-pill" href={l('/dashboard/workflows')}>
+                      {t('{count} more', { count: hidden })}
+                    </a>
+                  )}
+                  {workflows.length === 0 && <span class="ap-pill">{t('No workflows yet')}</span>}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
     </>
   );
 }

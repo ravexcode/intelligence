@@ -56,6 +56,8 @@ src/
 
 - Match the existing dark "liquid glass" design system in `src/styles/global.css`.
   Use its tokens and primitives instead of hard-coded colors or spacing.
+- The workspace and `/get-started` use the `.app-ui` theme in `src/styles/app.css`,
+  which overrides those tokens to follow the Penpot dashboard design.
 - Keep islands small and focused; prefer Astro for anything static.
 - Import icons from `lucide-preact`.
 - Use `import type` for type-only imports.

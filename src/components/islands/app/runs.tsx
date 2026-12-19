@@ -232,7 +232,9 @@ function RunDetail({ i18n, workspace, id }: Ready & { id: string }) {
               <li key={node.id}>
                 <div class="ap-step-row">
                   <strong>{node.label ?? t(NODE_LABELS[node.type])}</strong>
-                  <span class="ap-step-type">{t(NODE_LABELS[node.type])}</span>
+                  <span>
+                    <span class="ap-pill">{t(NODE_LABELS[node.type])}</span>
+                  </span>
                   <Status value={approval ? 'WAITING_APPROVAL' : (step?.status ?? 'PENDING')} t={t} />
                   <span class="ap-step-time">{step ? formatDuration(step.startedAt, step.finishedAt) : ''}</span>
                 </div>
@@ -253,20 +255,22 @@ function RunDetail({ i18n, workspace, id }: Ready & { id: string }) {
 
       <section class="ap-section">
         <h2>{t('Data')}</h2>
-        <Data label={t('Final result')} value={run.output} open />
-        <Data label={t('Input')} value={run.input} />
-        <details class="ap-data">
-          <summary>{t('Events')}</summary>
-          <ol class="ap-events">
-            {[...run.events]
-              .sort((a, b) => a.seq - b.seq)
-              .map((event) => (
-                <li key={event.id}>
-                  <code>{event.type}</code> <time>{formatDate(event.createdAt, lang)}</time>
-                </li>
-              ))}
-          </ol>
-        </details>
+        <div class="ap-data-card">
+          <Data label={t('Final result')} value={run.output} open />
+          <Data label={t('Input')} value={run.input} />
+          <details class="ap-data">
+            <summary>{t('Events')}</summary>
+            <ol class="ap-events">
+              {[...run.events]
+                .sort((a, b) => a.seq - b.seq)
+                .map((event) => (
+                  <li key={event.id}>
+                    <code>{event.type}</code> <time>{formatDate(event.createdAt, lang)}</time>
+                  </li>
+                ))}
+            </ol>
+          </details>
+        </div>
       </section>
     </>
   );

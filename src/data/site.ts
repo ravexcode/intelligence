@@ -69,9 +69,10 @@ export const appSections: AppSection[] = [
   { id: 'approvals', title: 'Approvals', description: 'Runs that stopped to ask a person before they continue.', icon: 'circle-check', ready: true },
   { id: 'usage', title: 'Usage', description: 'Runs, tokens and model cost of the workspace.', icon: 'chart', ready: true },
   { id: 'agents', title: 'Agents', description: 'Saved agents with versions, tool permissions and test cases.', icon: 'bot', ready: false },
-  { id: 'kanban', title: 'Kanban', description: 'Boards shared by people and agents, linked to issues and pull requests.', icon: 'columns', ready: false },
+  { id: 'kanban', title: 'Kanban board', description: 'Boards shared by people and agents, linked to issues and pull requests.', icon: 'columns', ready: false },
   { id: 'repositories', title: 'Repositories', description: 'GitHub repositories, branches and pull requests.', icon: 'branch', ready: false },
   { id: 'erd', title: 'Database ERD', description: 'Visual schema changes with a SQL preview.', icon: 'database', ready: false },
+  { id: 'issues', title: 'Issues', description: 'GitHub issues of your repositories, ready to hand to an agent.', icon: 'circle-check', ready: false },
 ];
 
 export const pricing = [

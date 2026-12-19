@@ -1,0 +1,29 @@
+---
+import '@fontsource-variable/source-sans-3';
+import '../styles/app.css';
+import '../styles/get-started.css';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import LanguageSwitcher from '../components/LanguageSwitcher.astro';
+import Logo from '../components/Logo.astro';
+import GetStarted from '../components/islands/app/get-started';
+import { useI18n } from '../i18n';
+
+const { t, l, locale } = useI18n(Astro.url);
+---
+
+<BaseLayout
+  title={`${t('Get started')} · Intelligence`}
+  description={t('Create your first project and workflow.')}
+  bodyClass="app-ui"
+  noindex
+>
+  <div class="gs-shell">
+    <header class="gs-top">
+      <a href={l('/')} aria-label={t('Intelligence home')}><Logo /></a>
+      <LanguageSwitcher />
+    </header>
+    <main class="ap-view gs-main">
+      <GetStarted lang={locale} client:load />
+    </main>
+  </div>
+</BaseLayout>
