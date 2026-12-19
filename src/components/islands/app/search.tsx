@@ -15,11 +15,12 @@ function Search({ i18n, workspace }: Ready) {
       api.runs(workspace.id, { limit: 100 }),
       api.members(workspace.id),
     ]);
-    return [
+    const items = [
       ...workflows.data.map((item) => ({ kind: t('Workflows'), title: item.name, note: item.description ?? '', href: `/dashboard/workflows?id=${item.id}` })),
       ...runs.data.map((item) => ({ kind: t('Runs'), title: item.workflow.name, note: formatDate(item.createdAt, lang), href: `/dashboard/runs?id=${item.id}` })),
       ...members.data.map((item) => ({ kind: t('People'), title: item.email, note: '', href: '/user/profiles' })),
     ];
+    return { items, moreRuns: Boolean(runs.nextCursor) };
   }, [workspace.id]);
 
   useEffect(() => {
@@ -44,7 +45,7 @@ function Search({ i18n, workspace }: Ready) {
     ['Documentation', '/product/mcp'],
   ].map(([title, href]) => ({ kind: t('Pages'), title: t(title as string), note: '', href: href as string }));
   const needle = normalize(query.trim());
-  const results = [...pages, ...(data ?? [])]
+  const results = [...pages, ...(data?.items ?? [])]
     .filter((item) => normalize(`${item.title} ${item.note} ${item.kind}`).includes(needle))
     .slice(0, 50);
 
@@ -77,6 +78,11 @@ function Search({ i18n, workspace }: Ready) {
           </li>
         ))}
       </ul>
+      {data?.moreRuns && (
+        <p class="ap-meta">
+          {t('Search covers the latest 100 runs.')} <a href={l('/dashboard/runs')}>{t('See all')}</a>
+        </p>
+      )}
     </>
   );
 }

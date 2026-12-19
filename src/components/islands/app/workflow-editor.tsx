@@ -99,25 +99,27 @@ function Editor({ i18n, workspace, workflow, reload }: Ready & { workflow: Workf
       ? starterSteps({ trigger: t('Start'), agent: t('AI agent'), output: t('Output') })
       : parseScene(workflow.draftScene as Scene),
   );
-  const [dirty, setDirty] = useState(isEmpty);
+  // A new workflow can be saved as it is, but only real edits are worth a warning.
+  const [unsaved, setUnsaved] = useState(isEmpty);
+  const [edited, setEdited] = useState(false);
   const [problems, setProblems] = useState<CompileProblem[]>([]);
   const [notice, setNotice] = useState('');
   const [running, setRunning] = useState(false);
   const { busy, error, run } = useAction(i18n);
   const [adding, setAdding] = useState<NodeType>('agent');
   const file = useRef<HTMLInputElement>(null);
-  const touched = dirty && !isEmpty;
 
   useEffect(() => {
-    if (!touched) return;
+    if (!edited) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, [touched]);
+  }, [edited]);
 
   const edit = (next: Step[]) => {
     setSteps(next);
-    setDirty(true);
+    setUnsaved(true);
+    setEdited(true);
     setNotice('');
   };
   const patch = (id: string, change: Partial<Step>) =>
@@ -136,6 +138,12 @@ function Editor({ i18n, workspace, workflow, reload }: Ready & { workflow: Workf
     requestAnimationFrame(() => document.getElementById(`${id}-name`)?.focus());
   };
 
+  const markSaved = (saved: Scene) => {
+    scene.current = saved;
+    setUnsaved(false);
+    setEdited(false);
+  };
+
   /** The backend keeps the drawing even when it has problems, so those are shown next to each step. */
   async function save(): Promise<boolean> {
     const next = buildScene(steps, scene.current);
@@ -145,14 +153,12 @@ function Editor({ i18n, workspace, workflow, reload }: Ready & { workflow: Workf
     } catch (reason) {
       const { code, details } = reason as ApiError;
       if (code !== 'WORKFLOW_INVALID' || !details) throw reason;
-      scene.current = next;
-      setDirty(false);
+      markSaved(next);
       setProblems(details);
       setNotice(t('Draft saved. Fix the marked steps before publishing.'));
       return false;
     }
-    scene.current = next;
-    setDirty(false);
+    markSaved(next);
     setNotice(t('Draft saved.'));
     return true;
   }
@@ -207,7 +213,7 @@ function Editor({ i18n, workspace, workflow, reload }: Ready & { workflow: Workf
       >
         {canEdit && (
           <>
-            <button type="button" class="btn btn-ghost" disabled={busy || !dirty} onClick={() => void run(save)}>
+            <button type="button" class="btn btn-ghost" disabled={busy || !unsaved} onClick={() => void run(save)}>
               {t('Save draft')}
             </button>
             <button type="button" class={`btn ${latest ? 'btn-ghost' : 'btn-accent'}`} disabled={busy} onClick={() => void run(publish)}>
@@ -227,7 +233,8 @@ function Editor({ i18n, workspace, workflow, reload }: Ready & { workflow: Workf
       {general.length > 0 && <ErrorNote i18n={i18n} error={[...new Set(general.map(describe))].join(' ')} />}
 
       <div class="ap-editor">
-        <fieldset class="ap-editor-steps" disabled={!canEdit}>
+        {/* Locked while saving, so what is shown is always what was saved. */}
+        <fieldset class="ap-editor-steps" disabled={!canEdit || busy}>
           <legend class="sr-only">{t('Steps')}</legend>
           <ol>
             {steps.map((step) => (
@@ -281,7 +288,7 @@ function Editor({ i18n, workspace, workflow, reload }: Ready & { workflow: Workf
           <WorkflowPreview t={t} steps={steps} problems={problemIds} />
           <div class="ap-actions">
             {canEdit && (
-              <button type="button" class="btn btn-quiet btn-sm" onClick={() => file.current?.click()}>
+              <button type="button" class="btn btn-quiet btn-sm" disabled={busy} onClick={() => file.current?.click()}>
                 {t('Import .excalidraw')}
               </button>
             )}

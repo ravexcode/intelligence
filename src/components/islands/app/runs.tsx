@@ -58,15 +58,35 @@ export function RunTable({ i18n, runs }: { i18n: AppI18n; runs: RunSummary[] }) 
   );
 }
 
+const PAGE = 25;
+const MAX_PAGE = 100;
+
+/** Reads the newest `count` runs, following the cursor past the largest page. */
+async function loadRuns(workspaceId: string, status: string, count: number) {
+  const runs: RunSummary[] = [];
+  let cursor: string | undefined;
+  do {
+    const limit = Math.min(MAX_PAGE, count - runs.length);
+    const page = await api.runs(workspaceId, { limit, status, ...(cursor ? { cursor } : {}) });
+    runs.push(...page.data);
+    cursor = page.nextCursor ?? undefined;
+  } while (cursor && runs.length < count);
+  return { runs, hasMore: cursor !== undefined };
+}
+
 function RunList({ i18n, workspace }: Ready) {
   const { t, l } = i18n;
   const [status, setStatus] = useState('');
-  const [limit, setLimit] = useState(25);
+  const [count, setCount] = useState(PAGE);
   const { data, error, reload } = useLoad(
-    () => api.runs(workspace.id, { limit, status }),
-    [workspace.id, status, limit],
-    8_000,
+    () => loadRuns(workspace.id, status, count),
+    [workspace.id, status],
+    count <= MAX_PAGE ? 8_000 : 0, // A long list takes several requests, so it stops refreshing.
   );
+  // Keeps the current rows on screen while the longer list loads.
+  useEffect(() => {
+    if (count > PAGE) void reload();
+  }, [count]);
   const filters = [
     ['', t('All')],
     ['RUNNING', t('Running')],
@@ -84,21 +104,24 @@ function RunList({ i18n, workspace }: Ready) {
       </PageHead>
       <div class="ap-filters" role="group" aria-label={t('Filter by status')}>
         {filters.map(([value, label]) => (
-          <button key={value} type="button" aria-pressed={status === value} onClick={() => setStatus(value)}>
+          <button key={value} type="button" aria-pressed={status === value} onClick={() => {
+              setStatus(value);
+              setCount(PAGE);
+            }}>
             {label}
           </button>
         ))}
       </div>
       {error !== undefined && <ErrorNote i18n={i18n} error={error} retry={() => void reload()} />}
       {!data && error === undefined && <Loading t={t} />}
-      {data?.data.length === 0 && (
+      {data?.runs.length === 0 && (
         <Empty title={status ? t('No runs with this status') : t('No runs yet')}>
           {!status && <p>{t('Open a published workflow and choose Run.')}</p>}
         </Empty>
       )}
-      {data && data.data.length > 0 && <RunTable i18n={i18n} runs={data.data} />}
-      {data?.nextCursor && limit < 100 && (
-        <button type="button" class="btn btn-ghost ap-more" onClick={() => setLimit(limit + 25)}>
+      {data && data.runs.length > 0 && <RunTable i18n={i18n} runs={data.runs} />}
+      {data?.hasMore && (
+        <button type="button" class="btn btn-ghost ap-more" onClick={() => setCount(count + PAGE)}>
           {t('Show more')}
         </button>
       )}

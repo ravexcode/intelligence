@@ -218,6 +218,7 @@ export const appEs: Record<string, string> = {
   "Get set up": "Primeros pasos",
   "Done": "Listo",
   "Recent runs": "Ejecuciones recientes",
+  "Search covers the latest 100 runs.": "La búsqueda cubre las últimas 100 ejecuciones.",
   "See all": "Ver todas",
   "Pages": "Páginas",
   "Search": "Buscar",
