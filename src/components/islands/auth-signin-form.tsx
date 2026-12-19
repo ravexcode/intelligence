@@ -10,9 +10,9 @@ import {
   CircleCheck,
   CircleX,
 } from 'lucide-preact';
+import { api, errorMessage, setAccessToken } from '../../lib/api';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 function GithubMark() {
   return (
@@ -54,6 +54,7 @@ export default function AuthSigninForm() {
   const [remember, setRemember] = useState(true);
   const [errors, setErrors] = useState<Errors>({});
   const [providerNote, setProviderNote] = useState('');
+  const [formError, setFormError] = useState('');
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
 
@@ -68,10 +69,17 @@ export default function AuthSigninForm() {
     if (Object.keys(next).length > 0) return;
 
     setProviderNote('');
+    setFormError('');
     setLoading(true);
-    await wait(900);
-    setLoading(false);
-    setDone(true);
+    try {
+      const { accessToken } = await api.login(email.trim(), password);
+      setAccessToken(accessToken, remember);
+      setDone(true);
+    } catch (error) {
+      setFormError(errorMessage(error));
+    } finally {
+      setLoading(false);
+    }
   }
 
   if (done) {
@@ -130,6 +138,13 @@ export default function AuthSigninForm() {
         <div class="af-alert info">
           <Info size={14} />
           <span>{providerNote}</span>
+        </div>
+      )}
+
+      {formError && (
+        <div class="af-alert error" role="alert">
+          <CircleX size={14} />
+          <span>{formError}</span>
         </div>
       )}
 
@@ -238,7 +253,7 @@ export default function AuthSigninForm() {
         </button>
       </form>
 
-      <p class="af-note">Demo build · no credentials leave this page</p>
+      <p class="af-note">Connected to the Intelligence API</p>
     </div>
   );
 }

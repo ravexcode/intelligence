@@ -6,6 +6,8 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 
 const START_TIME = 8;
 const MIN_RATIO = 0.6;
+// The hole fades in from black once the canvas is mounted.
+const FADE_MS = 1600;
 
 const vertexShader = /* glsl */ `
   varying vec2 vUv;
@@ -19,6 +21,7 @@ const vertexShader = /* glsl */ `
 const fragmentShader = /* glsl */ `
   precision highp float;
   uniform float uTime;
+  uniform float uFade;
   uniform vec2 uResolution;
 
   const float TAU = 6.28318530718;
@@ -162,7 +165,7 @@ const fragmentShader = /* glsl */ `
       col += trans * sky;
     }
 
-    gl_FragColor = vec4(min(col, vec3(12.0)), 1.0);
+    gl_FragColor = vec4(min(col, vec3(12.0)) * uFade, 1.0);
   }
 `;
 
@@ -230,6 +233,7 @@ export default function BlackHole({ class: className = '' }: { class?: string })
 
     const uniforms = {
       uTime: { value: 0 },
+      uFade: { value: motion.matches ? 1 : 0 },
       uResolution: { value: new THREE.Vector2(1, 1) },
     };
     const material = new THREE.ShaderMaterial({ uniforms, vertexShader, fragmentShader });
@@ -246,6 +250,7 @@ export default function BlackHole({ class: className = '' }: { class?: string })
 
     let ratio = Math.min(window.devicePixelRatio, 1.25);
     let time = START_TIME;
+    let fade = motion.matches ? 1 : 0;
 
     const render = () => {
       uniforms.uTime.value = time;
@@ -274,7 +279,12 @@ export default function BlackHole({ class: className = '' }: { class?: string })
       frame = requestAnimationFrame(loop);
       const delta = last ? now - last : 16;
       last = now;
-      time += Math.min(delta, 50) / 1000;
+      const step = Math.min(delta, 50);
+      time += step / 1000;
+      if (fade < 1) {
+        fade = Math.min(1, fade + step / FADE_MS);
+        uniforms.uFade.value = fade * fade * (3 - 2 * fade);
+      }
 
       // Average a batch of frames and step the resolution down if they are slow.
       // The first batch is skipped: it overlaps with page load.
@@ -299,6 +309,12 @@ export default function BlackHole({ class: className = '' }: { class?: string })
       last = 0;
       frames = 0;
       elapsed = 0;
+      if (motion.matches && fade < 1) {
+        // Reduced motion: show the hole immediately instead of fading.
+        fade = 1;
+        uniforms.uFade.value = 1;
+        render();
+      }
       if (visible && !motion.matches) frame = requestAnimationFrame(loop);
     };
 

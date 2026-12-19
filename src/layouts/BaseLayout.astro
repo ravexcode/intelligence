@@ -21,6 +21,10 @@ const {
 } = Astro.props;
 
 const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://subq.dev').toString();
+
+// Server-side env only: the endpoint is injected into the page for src/lib/api.ts
+// instead of exposing it through Astro's PUBLIC_* client convention.
+const apiUrl = import.meta.env.API_URL;
 ---
 
 <!doctype html>
@@ -39,6 +43,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://subq.dev').
     <meta property="og:url" content={canonical} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#050506" />
+    {apiUrl && <meta name="api-url" content={apiUrl} />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <!-- Inline so the opt-in is known before the external CSS arrives; animations live in global.css. -->
     <style is:inline>

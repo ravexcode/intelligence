@@ -29,8 +29,13 @@ bun run test:e2e   # Playwright end-to-end tests
 Copy `.env.example` to `.env`:
 
 ```env
-PUBLIC_API_URL=http://localhost:3000/api/v1
+API_URL=http://localhost:3000/api/v1
 ```
+
+`API_URL` is read server-side by `BaseLayout.astro` and injected into the page as
+a meta tag, so it is not exposed through Astro's `PUBLIC_*` convention. The
+browser still needs the endpoint to call the API, so it is visible in the served
+HTML.
 
 `src/lib/api.ts` is a typed client for the Express backend in `../backend`
 (`/auth/register`, `/auth/login`, `/auth/me`). Workspace data endpoints are not

@@ -1,32 +1,74 @@
 /**
  * Thin API client for the Intelligence backend (Express + JWT).
- * Base URL comes from PUBLIC_API_URL; auth pages use the mock fallback
- * until the backend is reachable from the browser.
+ * The endpoint is injected by BaseLayout.astro from the server-side API_URL
+ * env var (see .env.example); the access token is kept in browser storage so a
+ * reload keeps the session ("remember me" uses localStorage, otherwise
+ * sessionStorage).
  */
-export const API_URL =
-  (import.meta.env?.PUBLIC_API_URL as string | undefined) ?? 'http://localhost:3000/api/v1';
+const API_URL_META = 'api-url';
+// Only used when the layout did not inject an endpoint (unit tests, bare docs).
+const LOCAL_API_URL = 'http://localhost:3000/api/v1';
+
+/** Reads the endpoint from the meta tag the layout renders. */
+export function resolveApiUrl(doc?: Document): string {
+  const root = doc ?? (typeof document === 'undefined' ? undefined : document);
+  return root?.querySelector(`meta[name="${API_URL_META}"]`)?.getAttribute('content') || LOCAL_API_URL;
+}
+
+export const API_URL = resolveApiUrl();
+
+const API_ORIGIN = API_URL.replace(/\/api\/v1\/?$/, '');
+const TOKEN_KEY = 'subq_access_token';
 
 export type ApiError = { message: string; status: number; code?: string };
 
 let accessToken: string | null = null;
 
-export function setAccessToken(token: string | null) {
+/**
+ * Stores the access token. `persist` maps to "remember me": when false the
+ * token lives in sessionStorage and dies with the browser session.
+ */
+export function setAccessToken(token: string | null, persist = true) {
   accessToken = token;
-  if (typeof localStorage !== 'undefined') {
-    if (token) localStorage.setItem('subq_access_token', token);
-    else localStorage.removeItem('subq_access_token');
+  if (typeof localStorage === 'undefined') return;
+  if (!token) {
+    localStorage.removeItem(TOKEN_KEY);
+    sessionStorage.removeItem(TOKEN_KEY);
+    return;
+  }
+  if (persist) {
+    sessionStorage.removeItem(TOKEN_KEY);
+    localStorage.setItem(TOKEN_KEY, token);
+  } else {
+    localStorage.removeItem(TOKEN_KEY);
+    sessionStorage.setItem(TOKEN_KEY, token);
   }
 }
 
 export function getAccessToken(): string | null {
   if (accessToken) return accessToken;
-  if (typeof localStorage !== 'undefined') accessToken = localStorage.getItem('subq_access_token');
+  if (typeof localStorage !== 'undefined') {
+    accessToken = localStorage.getItem(TOKEN_KEY) ?? sessionStorage.getItem(TOKEN_KEY);
+  }
   return accessToken;
+}
+
+/** The backend errors are `{ error: { code, message } }`; this unwraps them. */
+export function errorMessage(error: unknown): string {
+  if (error && typeof error === 'object' && 'status' in error) {
+    const apiError = error as ApiError;
+    if (apiError.code === 'EMAIL_TAKEN') return 'That email is already registered. Try signing in instead.';
+    if (apiError.code === 'INVALID_CREDENTIALS') return 'That email and password don’t match.';
+    if (apiError.code === 'UNAUTHORIZED') return 'Your session expired. Sign in again.';
+    return apiError.message;
+  }
+  return 'Can’t reach the Intelligence API. Check that the backend is running.';
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = getAccessToken();
-  const res = await fetch(`${API_URL}${path}`, {
+  const url = path.startsWith('http') ? path : `${API_URL}${path}`;
+  const res = await fetch(url, {
     ...init,
     headers: {
       'content-type': 'application/json',
@@ -36,15 +78,21 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   });
 
   if (!res.ok) {
-    let body: { error?: string; message?: string } = {};
+    let body: { error?: string | { code?: string; message?: string }; message?: string } = {};
     try {
       body = await res.json();
     } catch {
       /* non-JSON error */
     }
+    const nested = typeof body.error === 'object' && body.error !== null ? body.error : undefined;
     const error: ApiError = {
       status: res.status,
-      message: body.error ?? body.message ?? res.statusText,
+      message:
+        nested?.message ??
+        (typeof body.error === 'string' ? body.error : undefined) ??
+        body.message ??
+        res.statusText,
+      ...(nested?.code ? { code: nested.code } : {}),
     };
     throw error;
   }
@@ -53,15 +101,25 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return (await res.json()) as T;
 }
 
-export type User = { id: string; email: string; role: 'USER' | 'ADMIN' };
-export type AuthResponse = { accessToken: string; user?: User };
+/** Shape of `req.user` in the backend: the decoded JWT payload. */
+export type User = { sub: string; role?: string };
+export type AuthResponse = { accessToken: string };
+export type RegisterResponse = { id: string; email: string };
 
 export const api = {
-  health: () => request<{ status: string }>('/health'),
+  // The health router lives at the server root, not under /api/v1.
+  health: () => request<{ status: string }>(`${API_ORIGIN}/health`),
   register: (email: string, password: string) =>
-    request<AuthResponse>('/auth/register', { method: 'POST', body: JSON.stringify({ email, password }) }),
+    request<RegisterResponse>('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    }),
   login: (email: string, password: string) =>
-    request<AuthResponse>('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
-  me: () => request<User>('/auth/me'),
-  logout: () => request<void>('/auth/logout', { method: 'POST' }),
+    request<AuthResponse>('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    }),
+  me: () => request<{ user: User }>('/auth/me'),
+  // Stateless JWT: signing out just drops the token; the backend has no logout route.
+  logout: () => setAccessToken(null),
 };

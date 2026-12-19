@@ -45,7 +45,8 @@ src/
 - Interactive UI goes in `components/islands/` as Preact (`.tsx`) islands and is
   hydrated from an Astro page with a `client:*` directive.
 - Backend calls go through `src/lib/api.ts`; the base URL comes from
-  `PUBLIC_API_URL` (see `.env.example`).
+  `API_URL` (see `.env.example`) and is injected by `BaseLayout.astro`, not
+  exposed as a `PUBLIC_*` client variable.
 
 ## Conventions
 

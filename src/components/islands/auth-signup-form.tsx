@@ -1,20 +1,19 @@
 import { useMemo, useState } from 'preact/hooks';
 import {
-  User,
   Mail,
   Lock,
   Eye,
   EyeOff,
   ArrowRight,
   Check,
+  CircleCheck,
   CircleX,
   LoaderCircle,
-  MailCheck,
   Info,
 } from 'lucide-preact';
+import { api, errorMessage, setAccessToken } from '../../lib/api';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 function scorePassword(pw: string) {
   if (!pw) return 0;
@@ -62,16 +61,16 @@ function GoogleMark() {
   );
 }
 
-type Errors = { name?: string; email?: string; password?: string; terms?: string };
+type Errors = { email?: string; password?: string; terms?: string };
 
 export default function AuthSignupForm() {
-  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
   const [terms, setTerms] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [providerNote, setProviderNote] = useState('');
+  const [formError, setFormError] = useState('');
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
 
@@ -85,8 +84,6 @@ export default function AuthSignupForm() {
 
   async function submit() {
     const next: Errors = {};
-    if (!name.trim()) next.name = 'Tell us your name.';
-    else if (name.trim().length < 2) next.name = 'That name looks a little short.';
     if (!email.trim()) next.email = 'Enter your email address.';
     else if (!EMAIL_RE.test(email.trim())) next.email = 'That email address doesn’t look right.';
     if (!password) next.password = 'Choose a password.';
@@ -98,10 +95,19 @@ export default function AuthSignupForm() {
     if (Object.keys(next).length > 0) return;
 
     setProviderNote('');
+    setFormError('');
     setLoading(true);
-    await wait(950);
-    setLoading(false);
-    setDone(true);
+    try {
+      // The backend has no email verification yet: register, then start the session.
+      await api.register(email.trim(), password);
+      const { accessToken } = await api.login(email.trim(), password);
+      setAccessToken(accessToken);
+      setDone(true);
+    } catch (error) {
+      setFormError(errorMessage(error));
+    } finally {
+      setLoading(false);
+    }
   }
 
   if (done) {
@@ -109,18 +115,14 @@ export default function AuthSignupForm() {
       <div class="af">
         <div class="af-success">
           <span class="af-success-ico">
-            <MailCheck size={28} />
+            <CircleCheck size={28} />
           </span>
-          <h3>Check your inbox</h3>
+          <h3>Account created</h3>
           <p>
-            We sent a verification link to <strong>{email.trim()}</strong>. Confirm it to activate your
-            workspace.
+            You’re signed in as <strong>{email.trim()}</strong>. Your workspace is ready.
           </p>
-          <a href="/auth/verify" class="btn btn-accent">
-            Enter verification code <ArrowRight size={15} />
-          </a>
-          <a href="/auth/signin" class="af-forgot">
-            Back to sign in
+          <a href="/dashboard" class="btn btn-accent">
+            Open dashboard <ArrowRight size={15} />
           </a>
         </div>
       </div>
@@ -164,6 +166,13 @@ export default function AuthSignupForm() {
         </div>
       )}
 
+      {formError && (
+        <div class="af-alert error" role="alert">
+          <CircleX size={14} />
+          <span>{formError}</span>
+        </div>
+      )}
+
       <div class="af-divider">or continue with email</div>
 
       <form
@@ -174,33 +183,6 @@ export default function AuthSignupForm() {
           void submit();
         }}
       >
-        <div class="field">
-          <label class="label" for="su-name">
-            Full name
-          </label>
-          <div class="input-wrap">
-            <User size={16} />
-            <input
-              id="su-name"
-              class={`input${errors.name ? ' af-invalid' : ''}`}
-              type="text"
-              autocomplete="name"
-              placeholder="Nombre completo"
-              value={name}
-              aria-invalid={errors.name ? 'true' : undefined}
-              onInput={(e) => {
-                setName(e.currentTarget.value);
-                if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
-              }}
-            />
-          </div>
-          {errors.name && (
-            <p class="af-field-msg">
-              <CircleX size={13} /> {errors.name}
-            </p>
-          )}
-        </div>
-
         <div class="field">
           <label class="label" for="su-email">
             Work email
