@@ -1,0 +1,10 @@
+# Netlify deploy for the static Astro frontend.
+# The API endpoint is a build-time variable read by BaseLayout.astro and
+# injected into the page; it is never exposed as a PUBLIC_* client variable.
+[build]
+  command = "bun run build"
+  publish = "dist"
+
+[build.environment]
+  API_URL = "https://intelligence-backend.vercel.app/api/v1"
+  NODE_VERSION = "22"

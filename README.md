@@ -37,6 +37,9 @@ a meta tag, so it is not exposed through Astro's `PUBLIC_*` convention. The
 browser still needs the endpoint to call the API, so it is visible in the served
 HTML.
 
+Production deploys run on Netlify: `netlify.toml` sets `API_URL` to the deployed
+Vercel backend for the build.
+
 `src/lib/api.ts` is a typed client for the Express backend in `../backend`
 (`/auth/register`, `/auth/login`, `/auth/me`). Workspace data endpoints are not
 connected yet, so workspace views start empty and do not include seeded records.
