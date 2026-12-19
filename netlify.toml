@@ -8,3 +8,6 @@
 [build.environment]
   API_URL = "https://intelligence-backend.vercel.app/api/v1"
   NODE_VERSION = "22"
+  # API_URL is public by design (it ships in the page HTML), but it is stored as
+  # a secret in the Netlify UI, which makes secrets scanning fail the build.
+  SECRETS_SCAN_OMIT_KEYS = "API_URL"

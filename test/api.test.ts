@@ -50,6 +50,6 @@ describe('api client', () => {
   });
 
   it('points GitHub sign-in at the backend', () => {
-    expect(api.githubAuthUrl()).toBe(`${API_URL}/auth/github`);
+    expect(api.githubAuthUrl()).toBe(`${API_URL}/auth/oauth/github`);
   });
 });
