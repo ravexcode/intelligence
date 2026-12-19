@@ -825,6 +825,14 @@ export const pagesEs: Record<string, string> = {
   "Workspace notifications, only when you enable it":
     "Notificaciones del workspace, solo si las activas",
   "Skip to content": "Ir al contenido",
+  "Platform": "Plataforma",
+  "Team": "Equipo",
+  "Soon": "Pronto",
+  "Issues": "Issues",
+  "Kanban board": "Tablero Kanban",
+  "GitHub issues of your repositories, ready to hand to an agent.":
+    "Issues de GitHub de tus repositorios, listos para asignar a un agente.",
+  "Create your first project and workflow.": "Crea tu primer proyecto y workflow.",
   "Workspace navigation": "Navegación del workspace",
   "Draw it. Run it. Stay in control.": "Dibújalo. Ejecútalo. Mantén el control.",
   "Your workflows, runs and approvals in one workspace.":

@@ -14,7 +14,7 @@ function Members({ i18n, workspace }: Ready) {
   const { data, error, reload } = useLoad(() => api.members(workspace.id), [workspace.id]);
   return (
     <>
-      <PageHead title={t('People')} sub={t('Invitations aren’t available yet.')} />
+      <PageHead title={t('Members')} sub={t('Invitations aren’t available yet.')} />
       {error !== undefined && <ErrorNote i18n={i18n} error={error} retry={() => void reload()} />}
       {!data && error === undefined && <Loading t={t} />}
       {data && (
@@ -30,8 +30,17 @@ function Members({ i18n, workspace }: Ready) {
             <tbody>
               {data.data.map((member) => (
                 <tr key={member.id}>
-                  <th scope="row">{member.email}</th>
-                  <td>{t(ROLE_LABELS[member.role])}</td>
+                  <th scope="row">
+                    <span class="ap-person">
+                      <span class="ap-avatar" aria-hidden="true">
+                        {member.email.charAt(0).toUpperCase()}
+                      </span>
+                      {member.email}
+                    </span>
+                  </th>
+                  <td>
+                    <span class="ap-pill">{t(ROLE_LABELS[member.role])}</span>
+                  </td>
                   <td>{formatDate(member.joinedAt, lang)}</td>
                 </tr>
               ))}

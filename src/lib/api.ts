@@ -165,8 +165,10 @@ export type SceneElement = {
 };
 export type Scene = { type?: string; version?: number; elements: SceneElement[] };
 
+export type Project = { id: string; name: string; description: string | null };
 export type WorkflowSummary = {
   id: string;
+  projectId: string;
   name: string;
   description: string | null;
   updatedAt: string;
@@ -261,11 +263,14 @@ export const api = {
   workspaces: () => request<List<Workspace>>('/workspaces'),
   createWorkspace: (name: string, slug?: string) => send<Workspace>('POST', '/workspaces', { name, ...(slug ? { slug } : {}) }),
   members: (workspaceId: string) => request<List<Member>>(`/workspaces/${workspaceId}/members`),
+  projects: (workspaceId: string) => request<List<Project>>(`/workspaces/${workspaceId}/projects`),
+  createProject: (workspaceId: string, body: { name: string; description?: string }) =>
+    send<Project>('POST', `/workspaces/${workspaceId}/projects`, body),
   usage: (workspaceId: string) => request<Usage>(`/workspaces/${workspaceId}/usage`),
 
   workflows: (workspaceId: string) => request<List<WorkflowSummary>>(`/workspaces/${workspaceId}/workflows`),
-  createWorkflow: (workspaceId: string, name: string) =>
-    send<{ id: string }>('POST', `/workspaces/${workspaceId}/workflows`, { name }),
+  createWorkflow: (workspaceId: string, name: string, projectId?: string) =>
+    send<{ id: string }>('POST', `/workspaces/${workspaceId}/workflows`, { name, ...(projectId ? { projectId } : {}) }),
   workflow: (id: string) => request<WorkflowDetail>(`/workflows/${id}`),
   saveDraft: (id: string, scene: Scene) => send<{ id: string }>('PUT', `/workflows/${id}/draft`, { scene }),
   publish: (id: string) => send<{ id: string; version: number; publishedAt: string }>('POST', `/workflows/${id}/publish`),

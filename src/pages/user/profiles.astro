@@ -6,6 +6,6 @@ import { useI18n } from '../../i18n';
 const { t, locale } = useI18n(Astro.url);
 ---
 
-<AppLayout title={t('People')} active="people">
+<AppLayout title={t('Members')} active="people">
   <MembersView lang={locale} client:load />
 </AppLayout>

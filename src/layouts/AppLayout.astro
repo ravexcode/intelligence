@@ -1,5 +1,20 @@
 ---
+import '@fontsource-variable/source-sans-3';
 import '../styles/app.css';
+import {
+  ChartColumn,
+  CircleCheck,
+  CircleDot,
+  Database,
+  FastForward,
+  FolderGit2,
+  Gauge,
+  MousePointer2,
+  Network,
+  Settings,
+  SquareKanban,
+  UsersRound,
+} from 'lucide-preact';
 import BaseLayout from './BaseLayout.astro';
 import Icon from '../components/Icon.astro';
 import LanguageSwitcher from '../components/LanguageSwitcher.astro';
@@ -15,26 +30,43 @@ interface Props {
 const { title, active } = Astro.props;
 const { t, l, locale } = useI18n(Astro.url);
 
-const sections = (ready: boolean) =>
-  appSections
-    .filter((item) => item.ready === ready)
-    .map((item) => ({ ...item, href: `/dashboard/${item.id}` }));
+const section = (id: string, icon: typeof Gauge) => {
+  const { title, ready } = appSections.find((item) => item.id === id)!;
+  return { id, title, href: `/dashboard/${id}`, icon, ready };
+};
 
 const groups = [
   {
-    label: 'Workspace',
+    label: 'Platform',
     items: [
-      { id: 'dashboard', title: 'Dashboard', href: '/dashboard', icon: 'grid' },
-      ...sections(true),
-      { id: 'people', title: 'People', href: '/user/profiles', icon: 'users' },
-      { id: 'settings', title: 'Settings', href: '/user/settings', icon: 'settings' },
+      { id: 'dashboard', title: 'Dashboard', href: '/dashboard', icon: Gauge, ready: true },
+      section('workflows', Network),
+      section('runs', FastForward),
+      section('approvals', CircleCheck),
     ],
   },
-  { label: 'Coming soon', items: sections(false) },
+  {
+    label: 'Code',
+    items: [
+      section('agents', MousePointer2),
+      section('repositories', FolderGit2),
+      section('erd', Database),
+      section('issues', CircleDot),
+    ],
+  },
+  {
+    label: 'Team',
+    items: [
+      section('kanban', SquareKanban),
+      section('usage', ChartColumn),
+      { id: 'people', title: 'Members', href: '/user/profiles', icon: UsersRound, ready: true },
+      { id: 'settings', title: 'Settings', href: '/user/settings', icon: Settings, ready: true },
+    ],
+  },
 ];
 ---
 
-<BaseLayout title={`${title} · Intelligence`} noindex>
+<BaseLayout title={`${title} · Intelligence`} bodyClass="app-ui" noindex>
   <a class="skip-link" href="#content">{t('Skip to content')}</a>
   <div class="app-shell">
     <header class="app-bar">
@@ -45,28 +77,33 @@ const groups = [
     </header>
 
     <aside class="sidebar" id="app-sidebar" popover="auto" aria-label={t('Workspace navigation')}>
-      <a href={l('/dashboard')} class="sidebar-logo" aria-label={t('Dashboard')}><Logo /></a>
-      <WorkspaceSwitcher lang={locale} client:load />
-
-      <a href={l('/user/search')} class:list={['nav-item', { active: active === 'search' }]} aria-current={active === 'search' ? 'page' : undefined}>
-        <Icon name="search" size={17} />
-        <span>{t('Search')}</span>
-        <kbd>Ctrl K</kbd>
-      </a>
+      <div class="sidebar-top">
+        <WorkspaceSwitcher lang={locale} client:load />
+        <a
+          href={l('/user/search')}
+          class:list={['sidebar-search', { active: active === 'search' }]}
+          aria-label={t('Search')}
+          aria-current={active === 'search' ? 'page' : undefined}
+          title={`${t('Search')} (Ctrl K)`}
+        >
+          <Icon name="search" size={16} />
+        </a>
+      </div>
 
       <nav aria-label={t('Workspace')}>
         {
-          groups.map((group, index) => (
-            <div class:list={['nav-group', { later: index > 0 }]}>
-              {index > 0 && <p>{t(group.label)}</p>}
+          groups.map((group) => (
+            <div class="nav-group">
+              <p>{t(group.label)}</p>
               {group.items.map((item) => (
                 <a
                   href={l(item.href)}
                   class:list={['nav-item', { active: active === item.id }]}
                   aria-current={active === item.id ? 'page' : undefined}
                 >
-                  <Icon name={item.icon} size={17} />
+                  <item.icon size={18} strokeWidth={1.4} aria-hidden="true" />
                   <span>{t(item.title)}</span>
+                  {!item.ready && <small>{t('Soon')}</small>}
                 </a>
               ))}
             </div>
@@ -74,11 +111,10 @@ const groups = [
         }
       </nav>
 
-      <div class="sidebar-foot">
-        <a href={l('/product/mcp')} class="nav-item"><Icon name="book" size={17} /><span>{t('Documentation')}</span></a>
+      <UserMenu lang={locale} client:load>
+        <a href={l('/product/mcp')}><Icon name="book" size={15} /> {t('Documentation')}</a>
         <LanguageSwitcher />
-        <UserMenu lang={locale} client:load />
-      </div>
+      </UserMenu>
     </aside>
 
     <main class="ap-view" id="content">
@@ -116,7 +152,7 @@ const groups = [
   }
   .app-shell {
     display: grid;
-    grid-template-columns: 256px minmax(0, 1fr);
+    grid-template-columns: 250px minmax(0, 1fr);
     min-block-size: 100dvh;
   }
   .app-bar {
@@ -127,87 +163,86 @@ const groups = [
     inset: 0 auto auto 0;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 14px;
     inline-size: auto;
     block-size: 100dvh;
     max-block-size: none;
     margin: 0;
-    padding: 22px 14px 14px;
+    padding: 10px 15px;
     border: 0;
     border-inline-end: 1px solid var(--line);
     background: var(--bg-elev);
     color: var(--text);
     overflow: visible;
   }
-  .sidebar-logo {
-    padding: 0 10px 12px;
+  .sidebar-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px;
+  }
+  .sidebar-search {
+    display: grid;
+    place-items: center;
+    inline-size: 34px;
+    block-size: 34px;
+    border-radius: var(--r-xs);
+    color: var(--text-muted);
+  }
+  .sidebar-search:hover,
+  .sidebar-search.active {
+    background: var(--card);
+    color: var(--text);
   }
   .sidebar nav {
     flex: 1;
+    display: grid;
+    align-content: start;
+    gap: 20px;
     min-block-size: 0;
-    margin-inline: -10px;
-    padding-inline: 10px;
     overflow-y: auto;
   }
-  .nav-group.later {
-    margin-block-start: 18px;
+  .nav-group {
+    display: grid;
+    gap: 5px;
   }
   .nav-group p {
-    padding: 0 10px 6px;
-    font-size: var(--fs-sm);
-    color: var(--text-dim);
+    font-size: var(--fs-xs);
+    line-height: 15px;
+    color: var(--text-muted);
   }
   .nav-item {
-    position: relative;
     display: flex;
     align-items: center;
-    gap: 11px;
-    min-block-size: 36px;
-    padding: 0 10px;
-    border-radius: var(--r-xs);
+    gap: 7px;
+    min-block-size: 26px;
+    padding: 0 5px;
+    border-radius: 6px;
     font-size: var(--fs-md);
     color: var(--text-muted);
   }
   .nav-item:hover {
-    background: var(--surface);
     color: var(--text);
-  }
-  .later .nav-item:not(.active) {
-    color: var(--text-dim);
   }
   .nav-item.active {
-    background: var(--accent-soft);
+    background: var(--card);
     color: var(--text);
-    font-weight: 500;
   }
-  /* The slanted bar of the logo marks the current page. */
-  .nav-item.active::before {
-    content: '';
-    position: absolute;
-    inset-inline-start: -5px;
-    inline-size: 5px;
-    block-size: 20px;
-    background: var(--accent);
-    transform: skewX(-22deg);
+  .nav-item:focus-visible {
+    outline-offset: -2px;
   }
   .nav-item span {
     flex: 1;
   }
-  kbd {
-    font: var(--fs-2xs) var(--font-mono);
+  .nav-item small {
+    font-size: var(--fs-2xs);
     color: var(--text-dim);
   }
-  .sidebar-foot {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    padding-block-start: 10px;
-    border-block-start: 1px solid var(--line);
-  }
   .ap-view {
-    inline-size: min(100%, 1240px);
+    inline-size: min(100%, 1118px);
     min-inline-size: 0;
     margin-inline: auto;
-    padding: 40px clamp(20px, 4vw, 56px) 72px;
+    padding: 50px clamp(20px, 4vw, 40px) 72px;
   }
 
   @media (max-width: 900px) {
@@ -231,6 +266,9 @@ const groups = [
     }
     .sidebar::backdrop {
       background: rgba(0, 0, 0, 0.65);
+    }
+    .nav-item {
+      min-block-size: 40px;
     }
     .ap-view {
       padding-block: 24px 56px;

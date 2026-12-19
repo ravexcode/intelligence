@@ -18,7 +18,7 @@ function Search({ i18n, workspace }: Ready) {
     const items = [
       ...workflows.data.map((item) => ({ kind: t('Workflows'), title: item.name, note: item.description ?? '', href: `/dashboard/workflows?id=${item.id}` })),
       ...runs.data.map((item) => ({ kind: t('Runs'), title: item.workflow.name, note: formatDate(item.createdAt, lang), href: `/dashboard/runs?id=${item.id}` })),
-      ...members.data.map((item) => ({ kind: t('People'), title: item.email, note: '', href: '/user/profiles' })),
+      ...members.data.map((item) => ({ kind: t('Members'), title: item.email, note: '', href: '/user/profiles' })),
     ];
     return { items, moreRuns: Boolean(runs.nextCursor) };
   }, [workspace.id]);
@@ -40,7 +40,7 @@ function Search({ i18n, workspace }: Ready) {
     ['Runs', '/dashboard/runs'],
     ['Approvals', '/dashboard/approvals'],
     ['Usage', '/dashboard/usage'],
-    ['People', '/user/profiles'],
+    ['Members', '/user/profiles'],
     ['Settings', '/user/settings'],
     ['Documentation', '/product/mcp'],
   ].map(([title, href]) => ({ kind: t('Pages'), title: t(title as string), note: '', href: href as string }));
@@ -67,17 +67,23 @@ function Search({ i18n, workspace }: Ready) {
       {error !== undefined && <ErrorNote i18n={i18n} error={error} retry={() => void reload()} />}
       {!data && error === undefined && <Loading t={t} />}
       {data && results.length === 0 && <Empty title={t('No results for “{query}”', { query })} />}
-      <ul class="ap-results">
-        {results.map((item) => (
-          <li key={item.href + item.title}>
-            <a href={l(item.href)}>
-              <strong>{item.title}</strong>
-              <span>{item.note}</span>
-              <small>{item.kind}</small>
-            </a>
-          </li>
-        ))}
-      </ul>
+      {[...new Set(results.map((item) => item.kind))].map((kind) => (
+        <section class="ap-group" key={kind}>
+          <h2 class="ap-kicker">{kind}</h2>
+          <ul class="ap-results">
+            {results
+              .filter((item) => item.kind === kind)
+              .map((item) => (
+                <li key={item.href + item.title}>
+                  <a href={l(item.href)}>
+                    <strong>{item.title}</strong>
+                    <span>{item.note}</span>
+                  </a>
+                </li>
+              ))}
+          </ul>
+        </section>
+      ))}
       {data?.moreRuns && (
         <p class="ap-meta">
           {t('Search covers the latest 100 runs.')} <a href={l('/dashboard/runs')}>{t('See all')}</a>

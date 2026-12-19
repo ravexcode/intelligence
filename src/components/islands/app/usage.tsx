@@ -1,5 +1,6 @@
 import type { LangProps } from '../../../i18n/app';
 import { api } from '../../../lib/api';
+import { ModelMeters } from './meters';
 import { Empty, ErrorNote, Loading, PageHead, Status, WithWorkspace, formatCost, useLoad, type Ready } from './ui';
 
 function Usage({ i18n, workspace }: Ready) {
@@ -9,6 +10,15 @@ function Usage({ i18n, workspace }: Ready) {
     return error ? <ErrorNote i18n={i18n} error={error} retry={() => void reload()} /> : <Loading t={t} />;
   }
   const number = new Intl.NumberFormat(lang);
+  const { models } = data;
+  const sum = (value: (item: (typeof models)[number]) => number) =>
+    models.reduce((total, item) => total + value(item), 0);
+  const compact = new Intl.NumberFormat(lang, { notation: 'compact', maximumFractionDigits: 1 });
+  const figures = [
+    { label: t('Cost'), value: formatCost(sum((item) => Number(item.cost))) },
+    { label: t('Runs'), value: number.format(data.runs.reduce((total, item) => total + item.count, 0)) },
+    { label: t('Tokens'), value: compact.format(sum((item) => item.promptTokens + item.completionTokens)) },
+  ];
   return (
     <>
       <PageHead title={t('Usage')} sub={t('Since {date}', { date: new Intl.DateTimeFormat(lang, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(data.since)) })} />
@@ -17,24 +27,33 @@ function Usage({ i18n, workspace }: Ready) {
           <p>{t('Runs, tokens and model cost appear here after the first run.')}</p>
         </Empty>
       )}
+      {data.runs.length + data.models.length > 0 && (
+        <dl class="ap-figures">
+          {figures.map((item) => (
+            <div key={item.label}>
+              <dt>{item.label}</dt>
+              <dd class="ap-figure">{item.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
       {data.runs.length > 0 && (
         <section class="ap-section">
           <h2>{t('Runs')}</h2>
-          <dl class="ap-facts">
+          <ul class="ap-pills">
             {data.runs.map((item) => (
-              <div key={item.status}>
-                <dt>
-                  <Status value={item.status} t={t} />
-                </dt>
-                <dd>{number.format(item.count)}</dd>
-              </div>
+              <li key={item.status} class="ap-pill big">
+                <Status value={item.status} t={t} /> <strong>{number.format(item.count)}</strong>
+              </li>
             ))}
-          </dl>
+          </ul>
         </section>
       )}
       {data.models.length > 0 && (
         <section class="ap-section">
           <h2>{t('Models')}</h2>
+          <p class="ap-hint">{t('Share of model calls this month')}</p>
+          <ModelMeters models={data.models} />
           <div class="ap-table-wrap">
             <table class="ap-table">
               <thead>

@@ -121,3 +121,118 @@ test('the built sign-in pages link GitHub to the configured API', async ({ reque
     expect(html).not.toContain('localhost:3000');
   }
 });
+
+test('an account without a workspace is guided to its first project', async ({ page }) => {
+  await mockApi(page);
+  await page.addInitScript(() => localStorage.setItem('subq_access_token', 'token'));
+  const sent: Record<string, unknown>[] = [];
+  let failWorkflow = true;
+  const created = (name: string, body: Record<string, unknown>) => {
+    sent.push({ name, ...body });
+    return { status: 201, json: { id: name, role: 'OWNER', slug: name, ...body } };
+  };
+  await page.route(`${API}/workspaces`, (route) =>
+    route.request().method() === 'POST'
+      ? route.fulfill(created('w2', route.request().postDataJSON()))
+      : route.fulfill({ json: { data: [] } }),
+  );
+  await page.route(`${API}/workspaces/w2/projects`, (route) =>
+    route.fulfill(created('p1', route.request().postDataJSON())),
+  );
+  await page.route(`${API}/workspaces/w2/workflows`, (route) => {
+    if (!failWorkflow) return route.fulfill(created('f1', route.request().postDataJSON()));
+    failWorkflow = false;
+    return route.fulfill({ status: 500, json: { error: { code: 'INTERNAL' } } });
+  });
+
+  await page.goto('/dashboard');
+  await expect(page).toHaveURL(/\/get-started/);
+  await page.getByRole('button', { name: 'Start a new project' }).click();
+
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByText('Enter a project name.')).toBeVisible();
+  await expect(page.getByLabel('Project name')).toBeFocused();
+  await page.getByLabel('Project name').fill('Apollo');
+  await page.keyboard.press('Enter');
+  await page.getByLabel('Description').fill('Triage issues');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByLabel('Workspace name').fill('Acme');
+  await page.getByLabel('First workflow (optional)').fill('Triage');
+  await page.getByRole('button', { name: 'Review your project' }).click();
+  await expect(page.getByRole('heading', { name: 'Apollo' })).toBeVisible();
+
+  // The workflow request fails once; the retry must not repeat what was created.
+  await page.getByRole('button', { name: 'Launch' }).click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await page.getByRole('button', { name: 'Launch' }).click();
+  await expect(page).toHaveURL(/\/dashboard\/workflows\/?\?id=f1/);
+  expect(sent).toEqual([
+    { name: 'Acme' },
+    { name: 'Apollo', description: 'Triage issues' },
+    { name: 'Triage', projectId: 'p1' },
+  ]);
+});
+
+test('the dashboard shows the week, model usage and projects', async ({ page }) => {
+  await mockApi(page);
+  await page.addInitScript(() => localStorage.setItem('subq_access_token', 'token'));
+  const run = (id: string) => ({ id, status: 'SUCCEEDED', cost: '0', createdAt: new Date().toISOString() });
+  await page.route(`${API}/workspaces/w1/runs?*`, (route) =>
+    route.fulfill({ json: { data: [run('r1'), run('r2')], nextCursor: null } }),
+  );
+  await page.route(`${API}/workspaces/w1/usage`, (route) =>
+    route.fulfill({
+      json: {
+        since: '2026-12-01T00:00:00Z',
+        runs: [],
+        models: [
+          { provider: 'a', model: 'model-a', calls: 3, promptTokens: 1, completionTokens: 1, cost: '1.5' },
+          { provider: 'b', model: 'model-b', calls: 1, promptTokens: 1, completionTokens: 1, cost: '0.5' },
+        ],
+      },
+    }),
+  );
+  await page.route(`${API}/workspaces/w1/projects`, (route) =>
+    route.fulfill({ json: { data: [{ id: 'p1', name: 'Eclipze', description: null }] } }),
+  );
+  await page.route(`${API}/workspaces/w1/workflows`, (route) =>
+    route.fulfill({ json: { data: [{ id: 'f1', projectId: 'p1', name: 'Triage', latestVersion: 1, updatedAt: '2026-12-01T00:00:00Z' }] } }),
+  );
+
+  await page.goto('/dashboard');
+  await expect(page.getByText('+2 vs. last week')).toBeVisible();
+  await expect(page.getByText('2 runs this week')).toBeVisible();
+  await expect(page.getByText('model-a 75%')).toBeVisible();
+  await expect(page.getByText('$2.00 USD')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Eclipze' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Triage' })).toHaveAttribute('href', '/dashboard/workflows?id=f1');
+});
+
+test('workflows are grouped by project and created in the chosen one', async ({ page }) => {
+  await mockApi(page);
+  await page.addInitScript(() => localStorage.setItem('subq_access_token', 'token'));
+  await page.route(`${API}/workspaces/w1/projects`, (route) =>
+    route.fulfill({ json: { data: [{ id: 'p1', name: 'Eclipze' }, { id: 'p2', name: 'Apollo' }] } }),
+  );
+  let sent: unknown;
+  await page.route(`${API}/workspaces/w1/workflows`, (route) => {
+    if (route.request().method() === 'POST') {
+      sent = route.request().postDataJSON();
+      return route.fulfill({ status: 201, json: { id: 'f2' } });
+    }
+    return route.fulfill({
+      json: { data: [{ id: 'f1', projectId: 'p2', name: 'Triage', description: null, latestVersion: 2, updatedAt: '2026-12-01T00:00:00Z' }] },
+    });
+  });
+
+  await page.goto('/dashboard/workflows');
+  await expect(page.getByRole('heading', { name: 'Apollo' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Eclipze' })).toBeHidden();
+  await expect(page.getByRole('link', { name: 'Triage' })).toHaveAttribute('href', '/dashboard/workflows?id=f1');
+
+  await page.getByLabel('New workflow name').fill('Report');
+  await page.getByLabel('Project', { exact: true }).selectOption('Apollo');
+  await page.getByRole('button', { name: 'Create workflow' }).click();
+  await expect(page).toHaveURL(/\?id=f2/);
+  expect(sent).toEqual({ name: 'Report', projectId: 'p2' });
+});
