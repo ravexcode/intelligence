@@ -8,13 +8,18 @@
 import type { Translate } from '../i18n/core';
 
 const API_URL_META = 'api-url';
-// Only used when the layout did not inject an endpoint (unit tests, bare docs).
+// Only used when no endpoint is configured (unit tests, local development).
 const LOCAL_API_URL = 'http://localhost:3000/api/v1';
 
-/** Reads the endpoint from the meta tag the layout renders. */
+/**
+ * Reads the endpoint from the meta tag the layout renders. Islands are also
+ * rendered at build time, where there is no document: links in that HTML must
+ * use the same API_URL, because hydration does not correct attributes.
+ */
 export function resolveApiUrl(doc?: Document): string {
   const root = doc ?? (typeof document === 'undefined' ? undefined : document);
-  return root?.querySelector(`meta[name="${API_URL_META}"]`)?.getAttribute('content') || LOCAL_API_URL;
+  if (!root) return import.meta.env?.API_URL || LOCAL_API_URL;
+  return root.querySelector(`meta[name="${API_URL_META}"]`)?.getAttribute('content') || LOCAL_API_URL;
 }
 
 export const API_URL = resolveApiUrl();
