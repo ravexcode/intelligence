@@ -1,178 +1,110 @@
 ---
+import '../styles/auth.css';
+import { useI18n } from '../i18n';
 import BaseLayout from './BaseLayout.astro';
+import LanguageSwitcher from '../components/LanguageSwitcher.astro';
 import Logo from '../components/Logo.astro';
-import Icon from '../components/Icon.astro';
 
 interface Props {
   title: string;
+  /** Short statement for the crimson panel. The form carries its own heading. */
+  statement: string;
   description?: string;
 }
-const { title, description } = Astro.props;
+const { title, statement, description } = Astro.props;
+const { t, l } = useI18n(Astro.url);
 ---
 
-<BaseLayout title={`${title} · Intelligence`} description={description}>
+<BaseLayout title={`${title} · Intelligence`} description={description} noindex>
   <div class="auth-shell">
-    <div class="auth-bg" aria-hidden="true">
-      <div class="orb orb-1"></div>
-      <div class="orb orb-2"></div>
-      <div class="grid-lines"></div>
-      <div class="noise"></div>
+    <aside class="auth-side">
+      <svg class="auth-bars" viewBox="0 0 50 50" aria-hidden="true">
+        <path d="M20.825 0h15.112L15.117 50H0Z"></path>
+        <path d="M36.088 15.249H50L35.563 50H21.65Z"></path>
+      </svg>
+      <p class="auth-statement">{statement}</p>
+      {description && <p class="auth-text">{description}</p>}
+    </aside>
+
+    <div class="auth-panel">
+      <header class="auth-top">
+        <a href={l('/')} aria-label={t('Intelligence home')}><Logo /></a>
+        <LanguageSwitcher />
+      </header>
+
+      <main class="auth-main"><slot /></main>
+
+      <footer class="auth-foot">
+        <a href={l('/legal/terms')}>{t('Terms')}</a>
+        <a href={l('/legal/privacy')}>{t('Privacy')}</a>
+        <a href={l('/product/mcp')}>{t('Docs')}</a>
+      </footer>
     </div>
-
-    <header class="auth-top">
-      <a href="/" aria-label="Intelligence home"><Logo /></a>
-      <a href="/" class="btn btn-quiet btn-sm">Back to home <Icon name="arrow-up-right" size={14} /></a>
-    </header>
-
-    <main class="auth-main">
-      <section class="auth-side">
-        <h1 class="display-lg">{title}</h1>
-        {description && <p class="lede">{description}</p>}
-      </section>
-
-      <section class="auth-card glass">
-        <slot />
-      </section>
-    </main>
-
-    <footer class="auth-foot">
-      <span>© {new Date().getFullYear()} Intelligence Labs</span>
-      <span class="row" style="gap:18px">
-        <a href="/legal/terms">Terms</a>
-        <a href="/legal/privacy">Privacy</a>
-        <a href="/product/mcp">Docs</a>
-      </span>
-    </footer>
   </div>
 </BaseLayout>
 
 <style>
   .auth-shell {
-    position: relative;
-    min-height: 100dvh;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    padding: 0 28px;
-  }
-  .auth-bg {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-  }
-  .orb {
-    position: absolute;
-    border-radius: 50%;
-    filter: blur(110px);
-    opacity: 0.5;
-  }
-  .orb-1 {
-    width: 620px;
-    height: 620px;
-    top: -220px;
-    right: -160px;
-    background: radial-gradient(circle, rgba(155, 140, 255, 0.22), transparent 65%);
-  }
-  .orb-2 {
-    width: 560px;
-    height: 560px;
-    bottom: -240px;
-    left: -140px;
-    background: radial-gradient(circle, rgba(255, 122, 69, 0.14), transparent 65%);
-  }
-  .auth-top {
-    position: relative;
-    z-index: 2;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    height: 84px;
-    width: min(100%, 1200px);
-    margin-inline: auto;
-  }
-  .auth-main {
-    position: relative;
-    z-index: 2;
-    flex: 1;
     display: grid;
-    grid-template-columns: 1.05fr 0.95fr;
-    align-items: center;
-    gap: clamp(40px, 7vw, 110px);
-    width: min(100%, 1120px);
-    margin-inline: auto;
-    padding: 20px 0 60px;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr);
+    min-height: 100dvh;
   }
   .auth-side {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 22px;
+    justify-content: flex-end;
+    gap: 16px;
+    padding: clamp(32px, 4vw, 60px);
+    background: var(--accent);
+    color: var(--on-accent);
   }
-  .auth-side .display-lg {
-    max-width: 12ch;
+  .auth-bars {
+    position: absolute;
+    z-index: -1;
+    inset-block-start: -8%;
+    inset-inline-end: -34%;
+    block-size: 112%;
+    inline-size: auto;
+    max-inline-size: none;
+    fill: var(--accent-deep);
   }
-  .auth-quote {
-    margin-top: 20px;
-    padding: 22px;
-    border-radius: 18px;
-    max-width: 440px;
+  .auth-statement {
+    max-inline-size: 13ch;
+    font: 500 clamp(34px, 4vw, 58px) / 1.04 var(--font-display);
+    letter-spacing: -0.04em;
+    text-wrap: balance;
   }
-  .quote-mark {
-    font-family: var(--font-display);
-    font-size: 44px;
-    line-height: 0.6;
-    color: var(--accent);
-    margin-bottom: 8px;
+  .auth-text {
+    max-inline-size: 42ch;
+    font-size: var(--fs-lg);
   }
-  .auth-quote p {
-    font-size: var(--fs-base);
-    color: var(--text-muted);
-    line-height: 1.65;
+  .auth-panel {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    padding-inline: clamp(20px, 4vw, 56px);
   }
-  .quote-author {
+  .auth-top {
     display: flex;
     align-items: center;
-    gap: 10px;
-    margin-top: 16px;
+    justify-content: space-between;
+    block-size: 84px;
   }
-  .quote-author .avatar {
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
+  .auth-main {
+    flex: 1;
     display: grid;
-    place-items: center;
-    font-size: var(--fs-xs);
-    font-weight: 600;
-    color: #0b0b0b;
-    background: linear-gradient(135deg, #fff, #999);
-  }
-  .quote-author span:last-child {
-    display: grid;
-    line-height: 1.3;
-  }
-  .quote-author strong {
-    font-size: var(--fs-sm);
-    font-weight: 500;
-  }
-  .quote-author small {
-    font-size: var(--fs-xs);
-    color: var(--text-dim);
-  }
-  .auth-card {
-    padding: clamp(24px, 3vw, 38px);
-    border-radius: 24px;
-    background: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
+    align-items: center;
+    inline-size: min(100%, 400px);
+    margin-inline: auto;
+    padding-block: 16px 40px;
   }
   .auth-foot {
-    position: relative;
-    z-index: 2;
     display: flex;
-    justify-content: space-between;
-    gap: 16px;
-    width: min(100%, 1200px);
-    margin-inline: auto;
-    padding: 20px 0 28px;
-    border-top: 1px solid var(--line);
+    gap: 20px;
+    padding-block: 20px 26px;
     color: var(--text-dim);
     font-size: var(--fs-sm);
   }
@@ -180,22 +112,18 @@ const { title, description } = Astro.props;
     color: var(--text);
   }
   @media (max-width: 900px) {
-    .auth-main {
-      grid-template-columns: 1fr;
-      max-width: 480px;
-      padding-top: 10px;
+    .auth-shell {
+      grid-template-columns: minmax(0, 1fr);
+      border-block-start: 6px solid var(--accent);
     }
     .auth-side {
       display: none;
     }
-    .auth-card {
-      order: -1;
-    }
-    .auth-shell {
-      padding: 0 18px;
-    }
     .auth-top {
-      height: 68px;
+      block-size: 68px;
+    }
+    .auth-main {
+      align-items: start;
     }
   }
 </style>

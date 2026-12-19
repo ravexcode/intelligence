@@ -31,8 +31,8 @@ export const footerNav = [
     links: [
       { label: 'Dashboard', href: '/dashboard' },
       { label: 'Workflows', href: '/dashboard/workflows' },
-      { label: 'Agents', href: '/dashboard/agents' },
-      { label: 'Kanban', href: '/dashboard/kanban' },
+      { label: 'Runs', href: '/dashboard/runs' },
+      { label: 'Approvals', href: '/dashboard/approvals' },
     ],
   },
   {
@@ -40,7 +40,7 @@ export const footerNav = [
     links: [
       { label: 'Sign in', href: '/auth/signin' },
       { label: 'Sign up', href: '/auth/signup' },
-      { label: 'Profiles', href: '/user/profiles' },
+      { label: 'People', href: '/user/profiles' },
       { label: 'Settings', href: '/user/settings' },
     ],
   },
@@ -54,81 +54,25 @@ export const footerNav = [
   },
 ];
 
-export type Feature = {
+export type AppSection = {
   id: string;
   title: string;
   description: string;
   icon: string;
-  href: string;
-  meta?: string;
-  span?: 'wide' | 'tall' | 'normal';
+  /** False while the backend has nothing to show for it. */
+  ready: boolean;
 };
 
-export const appSections: Feature[] = [
-  {
-    id: 'workflows',
-    title: 'Workflows',
-    description: 'Draw in Excalidraw, publish a validated graph and run it.',
-    icon: 'workflow',
-    href: '/dashboard/workflows',
-  },
-  {
-    id: 'runs',
-    title: 'Runs',
-    description: 'Live step status, tokens, cost and retries for every execution.',
-    icon: 'play',
-    href: '/dashboard/runs',
-  },
-  {
-    id: 'agents',
-    title: 'Agents',
-    description: 'Version, test and compare agents in the playground.',
-    icon: 'bot',
-    href: '/dashboard/agents',
-  },
-  {
-    id: 'kanban',
-    title: 'Kanban',
-    description: 'Shared boards for people and agents, linked to issues and PRs.',
-    icon: 'columns',
-    href: '/dashboard/kanban',
-  },
-  {
-    id: 'repositories',
-    title: 'Repositories',
-    description: 'GitHub App connections, branches, commits and pull requests.',
-    icon: 'branch',
-    href: '/dashboard/repositories',
-  },
-  {
-    id: 'erd',
-    title: 'Database ERD',
-    description: 'Visual schema editor with migrations and Prisma import.',
-    icon: 'database',
-    href: '/dashboard/erd',
-  },
-  {
-    id: 'approvals',
-    title: 'Approvals',
-    description: 'Human-in-the-loop checkpoints waiting on your team.',
-    icon: 'circle-check',
-    href: '/dashboard/approvals',
-  },
-  {
-    id: 'usage',
-    title: 'Usage & billing',
-    description: 'Spend by project, agent and model with budget alerts.',
-    icon: 'chart',
-    href: '/dashboard/usage',
-  },
+export const appSections: AppSection[] = [
+  { id: 'workflows', title: 'Workflows', description: 'Build the steps, publish a version, then run it.', icon: 'workflow', ready: true },
+  { id: 'runs', title: 'Runs', description: 'Every execution, with its steps, cost and result.', icon: 'play', ready: true },
+  { id: 'approvals', title: 'Approvals', description: 'Runs that stopped to ask a person before they continue.', icon: 'circle-check', ready: true },
+  { id: 'usage', title: 'Usage', description: 'Runs, tokens and model cost of the workspace.', icon: 'chart', ready: true },
+  { id: 'agents', title: 'Agents', description: 'Saved agents with versions, tool permissions and test cases.', icon: 'bot', ready: false },
+  { id: 'kanban', title: 'Kanban', description: 'Boards shared by people and agents, linked to issues and pull requests.', icon: 'columns', ready: false },
+  { id: 'repositories', title: 'Repositories', description: 'GitHub repositories, branches and pull requests.', icon: 'branch', ready: false },
+  { id: 'erd', title: 'Database ERD', description: 'Visual schema changes with a SQL preview.', icon: 'database', ready: false },
 ];
-
-// Workspace entities are supplied by the backend. Keep these collections empty
-// until the corresponding API endpoints are connected; never seed demo records.
-export const monthlyActivity: { month: string; commits: number; issues: number; cost: number }[] = [];
-export const recentRuns: { id: string; workflow: string; status: string; duration: string; cost: string; steps: string }[] = [];
-export const agents: { name: string; model: string; role: string; status: string; runs: number }[] = [];
-export const profiles: { name: string; handle: string; role: string; team: string; email: string; status: string; location: string }[] = [];
 
 export const pricing = [
   {
@@ -186,19 +130,20 @@ export const runLimits = [
 // FEATURES.md and backend/ROADMAP.md
 export const releaseStages = [
   {
-    title: 'Built in the backend',
+    title: 'Working today',
     tone: 'done',
     items: [
       { title: 'Workflow compiler', text: 'Excalidraw scenes to validated graphs, with immutable versions.' },
       { title: 'Durable runs', text: 'Retries, timeouts, cancellation, live events and resume after a restart.' },
       { title: 'Approvals and budgets', text: 'Human decisions and a spending limit for each run.' },
+      { title: 'Workspace', text: 'Edit steps, start runs, follow them and decide approvals in the browser.' },
       { title: 'Provider keys', text: 'Your own credentials, encrypted and scoped to your user.' },
     ],
   },
   {
     title: 'In progress',
     tone: 'wait',
-    items: [{ title: 'Workspace interface', text: 'The canvas, run view and approval inbox, connected to the API.' }],
+    items: [{ title: 'Canvas', text: 'Draw directly in the workspace. Today you edit steps or import an .excalidraw file.' }],
   },
   {
     title: 'Planned',

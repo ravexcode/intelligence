@@ -1,0 +1,199 @@
+import type { ComponentChildren } from 'preact';
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import { LoaderCircle, TriangleAlert } from 'lucide-preact';
+import { appI18n, type AppI18n } from '../../../i18n/app';
+import type { Locale } from '../../../i18n/core';
+import { errorMessage, type Workspace } from '../../../lib/api';
+import { createWorkspace, loadSession, type Session } from '../../../lib/session';
+
+export type Ready = { i18n: AppI18n; workspace: Workspace; session: Session };
+
+/** Loads data and optionally refreshes it while the tab is visible. */
+export function useLoad<T>(load: () => Promise<T>, deps: unknown[], pollMs = 0) {
+  const [data, setData] = useState<T>();
+  const [error, setError] = useState<unknown>();
+  const latest = useRef(load);
+  latest.current = load;
+  const request = useRef(0);
+
+  const reload = useCallback(async () => {
+    const id = ++request.current;
+    try {
+      const result = await latest.current();
+      if (id !== request.current) return; // A newer request won.
+      setData(() => result);
+      setError(undefined);
+    } catch (reason) {
+      if (id === request.current) setError(reason);
+    }
+  }, []);
+
+  useEffect(() => {
+    setData(undefined);
+    void reload();
+    return () => void request.current++;
+  }, deps);
+
+  useEffect(() => {
+    if (!pollMs) return;
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') void reload();
+    }, pollMs);
+    return () => clearInterval(timer);
+  }, [pollMs, reload]);
+
+  return { data, error, reload };
+}
+
+/** Runs one action at a time and keeps its error text. */
+export function useAction({ t }: AppI18n) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const run = async (action: () => Promise<unknown>) => {
+    setBusy(true);
+    setError('');
+    try {
+      await action();
+      return true;
+    } catch (reason) {
+      setError(errorMessage(reason, t));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+  return { busy, error, run };
+}
+
+export function Loading({ t }: Pick<AppI18n, 't'>) {
+  return (
+    <p class="ap-loading" role="status">
+      <LoaderCircle size={18} class="ap-spin" /> {t('Loading…')}
+    </p>
+  );
+}
+
+export function ErrorNote({ i18n, error, retry }: { i18n: AppI18n; error: unknown; retry?: () => void }) {
+  const text = typeof error === 'string' ? error : errorMessage(error, i18n.t);
+  return (
+    <div class="ap-error" role="alert">
+      <TriangleAlert size={16} />
+      <span>{text}</span>
+      {retry && (
+        <button type="button" class="btn btn-ghost btn-sm" onClick={retry}>
+          {i18n.t('Try again')}
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function PageHead({ title, sub, children }: { title: string; sub?: string; children?: ComponentChildren }) {
+  return (
+    <header class="ap-head">
+      <div>
+        <h1>{title}</h1>
+        {sub && <p>{sub}</p>}
+      </div>
+      {children && <div class="ap-actions">{children}</div>}
+    </header>
+  );
+}
+
+export function Empty({ title, children }: { title: string; children?: ComponentChildren }) {
+  return (
+    <div class="ap-empty">
+      <h2>{title}</h2>
+      {children}
+    </div>
+  );
+}
+
+const STATUS: Record<string, { tone: string; label: string }> = {
+  QUEUED: { tone: 'idle', label: 'Queued' },
+  PENDING: { tone: 'idle', label: 'Pending' },
+  SKIPPED: { tone: 'idle', label: 'Skipped' },
+  CANCELLED: { tone: 'idle', label: 'Cancelled' },
+  RUNNING: { tone: 'live', label: 'Running' },
+  WAITING_APPROVAL: { tone: 'wait', label: 'Waiting for approval' },
+  SUCCEEDED: { tone: 'done', label: 'Succeeded' },
+  APPROVED: { tone: 'done', label: 'Approved' },
+  FAILED: { tone: 'fail', label: 'Failed' },
+  REJECTED: { tone: 'fail', label: 'Rejected' },
+};
+
+export function Status({ value, t }: { value: string } & Pick<AppI18n, 't'>) {
+  const status = STATUS[value];
+  return <span class={`ap-status ${status?.tone ?? 'idle'}`}>{status ? t(status.label) : value}</span>;
+}
+
+export function formatDate(value: string | null, lang: Locale): string {
+  if (!value) return '–';
+  return new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
+}
+
+export function formatCost(value: string | number | null): string {
+  const amount = Number(value ?? 0);
+  return `$${amount.toFixed(amount > 0 && amount < 0.1 ? 4 : 2)}`;
+}
+
+export function formatDuration(start: string | null, end: string | null): string {
+  if (!start) return '–';
+  const seconds = Math.max(0, Math.round(((end ? Date.parse(end) : Date.now()) - Date.parse(start)) / 1000));
+  if (seconds < 60) return `${seconds} s`;
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
+  return `${Math.floor(seconds / 3600)} h ${Math.floor((seconds % 3600) / 60)} min`;
+}
+
+export function NewWorkspaceForm({ i18n }: { i18n: AppI18n }) {
+  const { t } = i18n;
+  const [name, setName] = useState('');
+  const { busy, error, run } = useAction(i18n);
+  return (
+    <form
+      class="ap-inline-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (name.trim()) void run(() => createWorkspace(name.trim()));
+      }}
+    >
+      <div class="field">
+        <label class="label" for="ws-name">
+          {t('Workspace name')}
+        </label>
+        <input
+          id="ws-name"
+          class="input"
+          required
+          maxLength={80}
+          value={name}
+          onInput={(event) => setName(event.currentTarget.value)}
+        />
+      </div>
+      <button class="btn btn-accent" disabled={busy}>
+        {t('Create workspace')}
+      </button>
+      {error && <ErrorNote i18n={i18n} error={error} />}
+    </form>
+  );
+}
+
+/** Waits for the session and a workspace before rendering a view. */
+export function WithWorkspace({ lang, children }: { lang: Locale; children: (ready: Ready) => ComponentChildren }) {
+  const i18n = appI18n(lang);
+  const { data: session, error, reload } = useLoad(loadSession, []);
+  if (error) return <ErrorNote i18n={i18n} error={error} retry={() => void reload()} />;
+  if (!session) return <Loading t={i18n.t} />;
+  if (!session.workspace) {
+    return (
+      <div class="ap-onboarding">
+        <PageHead
+          title={i18n.t('Create your first workspace')}
+          sub={i18n.t('A workspace holds your workflows, runs and approvals.')}
+        />
+        <NewWorkspaceForm i18n={i18n} />
+      </div>
+    );
+  }
+  return <>{children({ i18n, workspace: session.workspace, session })}</>;
+}

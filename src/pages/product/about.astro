@@ -1,4 +1,5 @@
 ---
+import { useI18n } from '../../i18n';
 import MarketingLayout from '../../layouts/MarketingLayout.astro';
 import Icon from '../../components/Icon.astro';
 
@@ -21,17 +22,18 @@ const roles = [
   { title: 'Product designer, developer tools', place: 'Remote · Americas', type: 'Full-time' },
   { title: 'Developer advocate, MCP', place: 'Remote', type: 'Contract' },
 ];
+const { t, l } = useI18n(Astro.url);
 ---
 
-<MarketingLayout title="About · Intelligence" description="Intelligence is a small team building a workflow and agent platform where humans keep the judgment." bodyClass="about-body">
+<MarketingLayout title={t("About · Intelligence")} description={t("Intelligence is a small team building a workflow and agent platform where humans keep the judgment.")} bodyClass="about-body">
   <!-- HERO -->
   <section class="about-hero">
     <div class="about-bg" aria-hidden="true"><div class="about-orb"></div><div class="grid-lines"></div><div class="noise"></div></div>
     <div class="container about-hero-inner">
-      <h1 class="display-xl">Software that <span class="gradient-text">thinks</span>, people who <span class="about-outline">decide.</span></h1>
-      <p class="lede">We build the workspace between a diagram and a merged pull request: agents do the tedious part, people keep the judgment.</p>
+      <h1 class="display-xl">{t("Software that")} <span class="gradient-text">{t("thinks")}</span>{t(", people who")} <span class="about-outline">{t("decide.")}</span></h1>
+      <p class="lede">{t("We build the workspace between a diagram and a merged pull request: agents do the tedious part, people keep the judgment.")}</p>
       <div class="about-hero-meta">
-        <a href="#roles" class="btn btn-ghost btn-sm">Open roles <Icon name="arrow-right" size={14} /></a>
+        <a href="#roles" class="btn btn-ghost btn-sm">{t("Open roles")} <Icon name="arrow-right" size={14} /></a>
       </div>
     </div>
   </section>
@@ -40,12 +42,11 @@ const roles = [
   <section class="section">
     <div class="container manifesto">
       <h2 class="manifesto-text">
-        Most AI tools stop at a chat box. The work doesn't. It continues into a diagram, a run, a branch,
-        a test, a review, a merge. We build for <em>that</em> part.
+        {t("Most AI tools stop at a chat box. The work doesn't. It continues into a diagram, a run, a branch, a test, a review, a merge. We build for")} <em>{t("that")}</em> {t("part.")}
       </h2>
       <div class="manifesto-foot">
-        <p>Intelligence is the substrate: a canvas that compiles, a runtime that remembers, agents with explicit permissions, and a code path that ends in a pull request a person approves.</p>
-        <p>We are deliberately small and deliberately boring about the fundamentals: durable state, audit logs, budgets, least privilege. The magic should be in the interface, not in the guarantees.</p>
+        <p>{t("Intelligence is the substrate: a canvas that compiles, a runtime that remembers, agents with explicit permissions, and a code path that ends in a pull request a person approves.")}</p>
+        <p>{t("We are deliberately small and deliberately boring about the fundamentals: durable state, audit logs, budgets, least privilege. The magic should be in the interface, not in the guarantees.")}</p>
       </div>
     </div>
   </section>
@@ -54,15 +55,15 @@ const roles = [
   <section class="section values-section">
     <div class="container">
       <div class="section-head">
-        <h2 class="display-md">How we build.</h2>
+        <h2 class="display-md">{t("How we build.")}</h2>
       </div>
       <div class="values-grid">
         {values.map((v, i) => (
           <article class="value-card glass glass-hover">
             <span class="value-num mono">0{i + 1}</span>
             <span class="value-ico"><Icon name={v.icon} size={19} /></span>
-            <h3>{v.title}</h3>
-            <p>{v.body}</p>
+            <h3>{t(v.title)}</h3>
+            <p>{t(v.body)}</p>
           </article>
         ))}
       </div>
@@ -73,14 +74,14 @@ const roles = [
   <section class="section">
     <div class="container">
       <div class="section-head">
-        <h2 class="display-md">Small steps, in public.</h2>
+        <h2 class="display-md">{t("Small steps, in public.")}</h2>
       </div>
       <div class="timeline">
-        {timeline.map((t) => (
+        {timeline.map((entry) => (
           <div class="tl-item">
-            <span class="tl-year mono">{t.year}</span>
+            <span class="tl-year mono">{t(entry.year)}</span>
             <span class="tl-dot"></span>
-            <div class="tl-body"><h3>{t.title}</h3><p>{t.body}</p></div>
+            <div class="tl-body"><h3>{t(entry.title)}</h3><p>{t(entry.body)}</p></div>
           </div>
         ))}
       </div>
@@ -91,18 +92,18 @@ const roles = [
   <section class="section" id="roles">
     <div class="container roles-wrap">
       <div class="roles-copy">
-        <h2 class="display-md">Come build the boring parts with us.</h2>
-        <p class="lede">We hire for taste, rigor and kindness. Remote-first, async by default, one offsite a year.</p>
-        <a href="mailto:contact@ravexcode.com?subject=Working%20at%20Intelligence" class="btn btn-ghost">Say hello <Icon name="arrow-up-right" size={14} /></a>
+        <h2 class="display-md">{t("Come build the boring parts with us.")}</h2>
+        <p class="lede">{t("We hire for taste, rigor and kindness. Remote-first, async by default, one offsite a year.")}</p>
+        <a href="mailto:contact@ravexcode.com?subject=Working%20at%20Intelligence" class="btn btn-ghost">{t("Say hello")} <Icon name="arrow-up-right" size={14} /></a>
       </div>
       <div class="roles-list">
         {roles.map((r) => (
           <a href="mailto:contact@ravexcode.com?subject=Role" class="role-item glass glass-hover">
-            <span class="role-meta"><strong>{r.title}</strong><small>{r.place} · {r.type}</small></span>
+            <span class="role-meta"><strong>{t(r.title)}</strong><small>{t(r.place)} · {t(r.type)}</small></span>
             <Icon name="arrow-up-right" size={15} />
           </a>
         ))}
-        <p class="roles-note mono">Don't see your role? Write anyway.</p>
+        <p class="roles-note mono">{t("Don't see your role? Write anyway.")}</p>
       </div>
     </div>
   </section>
@@ -112,11 +113,11 @@ const roles = [
     <div class="container">
       <div class="about-cta glass">
         <div class="about-cta-glow"></div>
-        <h2 class="display-md">The best way to understand it is to run it.</h2>
-        <p class="lede">Free workspace, no credit card, and a real example workflow waiting inside.</p>
+        <h2 class="display-md">{t("The best way to understand it is to run it.")}</h2>
+        <p class="lede">{t("Free workspace, no credit card, and a real example workflow waiting inside.")}</p>
         <div class="row" style="gap:9px;flex-wrap:wrap;justify-content:center">
-          <a href="/auth/signup" class="btn btn-primary btn-lg">Create account <Icon name="arrow-right" size={15} /></a>
-          <a href="/product/pricing" class="btn btn-ghost btn-lg">See pricing</a>
+          <a href={l('/auth/signup')} class="btn btn-primary btn-lg">{t("Create account")} <Icon name="arrow-right" size={15} /></a>
+          <a href={l('/product/pricing')} class="btn btn-ghost btn-lg">{t("See pricing")}</a>
         </div>
       </div>
     </div>
@@ -128,7 +129,7 @@ const roles = [
   .about-hero { position: relative; padding: 180px 0 90px; overflow: hidden; text-align: center; }
   .about-hero-inner { position: relative; display: flex; flex-direction: column; align-items: center; gap: 24px; }
   .about-bg { position: absolute; inset: 0; pointer-events: none; }
-  .about-orb { position: absolute; width: 720px; height: 480px; top: -160px; left: 50%; transform: translateX(-50%); background: radial-gradient(ellipse, rgba(255,122,69,.16), rgba(155,140,255,.08) 45%, transparent 70%); filter: blur(70px); }
+  .about-orb { position: absolute; width: 720px; height: 480px; top: -160px; left: 50%; transform: translateX(-50%); background: radial-gradient(ellipse, rgba(236, 5, 5, .16), rgba(234, 234, 234, .08) 45%, transparent 70%); filter: blur(70px); }
   .about-hero .display-xl { max-width: 15ch; }
   .about-outline { color: transparent; -webkit-text-stroke: 1px rgba(255,255,255,.35); }
   .about-hero .lede { text-align: center; max-width: 56ch; }
@@ -136,7 +137,7 @@ const roles = [
 
   .manifesto { display: flex; flex-direction: column; gap: 30px; align-items: flex-start; }
   .manifesto-text { font-size: clamp(26px, 3.6vw, 46px); line-height: 1.14; letter-spacing: -.04em; max-width: 24ch; }
-  .manifesto-text em { font-style: normal; color: var(--accent); }
+  .manifesto-text em { font-style: normal; color: var(--accent-text); }
   .manifesto-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; max-width: 900px; }
   .manifesto-foot p { font-size: var(--fs-base); line-height: 1.7; color: var(--text-muted); }
 
@@ -144,7 +145,7 @@ const roles = [
   .values-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
   .value-card { padding: 26px; border-radius: 20px; display: flex; flex-direction: column; gap: 12px; position: relative; min-height: 220px; }
   .value-num { position: absolute; top: 22px; right: 24px; font-size: var(--fs-xs); color: var(--text-dim); }
-  .value-ico { width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--line); color: var(--accent); }
+  .value-ico { width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--line); color: var(--accent-text); }
   .value-card h3 { font-size: 19px; letter-spacing: -.025em; margin-top: 4px; }
   .value-card p { font-size: var(--fs-md); line-height: 1.65; color: var(--text-muted); max-width: 48ch; }
 
@@ -152,7 +153,7 @@ const roles = [
   .tl-item { display: grid; grid-template-columns: 90px 20px 1fr; gap: 18px; padding: 24px 0; border-bottom: 1px solid var(--line); align-items: start; }
   .tl-year { font-size: var(--fs-xs); color: var(--text-dim); padding-top: 4px; }
   .tl-dot { width: 9px; height: 9px; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--bg); margin-top: 5px; position: relative; }
-  .tl-item:first-child .tl-dot { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 16px rgba(255,122,69,.5); }
+  .tl-item:first-child .tl-dot { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 16px rgba(236, 5, 5, .5); }
   .tl-dot::after { content: ''; position: absolute; left: 50%; top: 14px; width: 1px; height: calc(100% + 30px); background: var(--line); transform: translateX(-50%); }
   .tl-item:last-child .tl-dot::after { display: none; }
   .tl-body { display: flex; flex-direction: column; gap: 7px; max-width: 62ch; }
@@ -166,8 +167,8 @@ const roles = [
     font-family: var(--font-display); font-size: 17px; font-weight: 500; color: #0b0b0b;
     margin-bottom: 8px;
   }
-  .team-avatar.warm { background: linear-gradient(140deg, #ffd2bd, var(--accent)); }
-  .team-avatar.violet { background: linear-gradient(140deg, #d7d0ff, var(--accent-2)); }
+  .team-avatar.warm { background: linear-gradient(140deg, #ff5a52, var(--accent)); }
+  .team-avatar.violet { background: linear-gradient(140deg, #ffffff, var(--accent-2)); }
   .team-avatar.mono { background: linear-gradient(140deg, #fff, #8a8a8a); }
   .team-card h3 { font-size: 16px; letter-spacing: -.02em; }
   .team-role { font-size: var(--fs-xs); color: var(--text-muted); }
@@ -184,7 +185,7 @@ const roles = [
   .roles-note { font-size: var(--fs-xs); color: var(--text-dim); text-align: center; padding-top: 10px; }
 
   .about-cta { position: relative; overflow: hidden; border-radius: 28px; padding: clamp(40px, 6vw, 76px) 30px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 18px; }
-  .about-cta-glow { position: absolute; width: 500px; height: 300px; top: -160px; left: 50%; transform: translateX(-50%); background: radial-gradient(ellipse, rgba(255,122,69,.25), transparent 65%); filter: blur(60px); pointer-events: none; }
+  .about-cta-glow { position: absolute; width: 500px; height: 300px; top: -160px; left: 50%; transform: translateX(-50%); background: radial-gradient(ellipse, rgba(236, 5, 5, .25), transparent 65%); filter: blur(60px); pointer-events: none; }
   .about-cta .display-md { position: relative; max-width: 20ch; }
 
   @media (max-width: 1000px) {

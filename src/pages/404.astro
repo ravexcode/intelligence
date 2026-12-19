@@ -1,10 +1,12 @@
 ---
+import { useI18n } from '../i18n';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Logo from '../components/Logo.astro';
 import Icon from '../components/Icon.astro';
+const { t, l } = useI18n(Astro.url);
 ---
 
-<BaseLayout title="404 · Page not found · Intelligence" description="This page drifted outside the event horizon." noindex>
+<BaseLayout title={t("404 · Page not found · Intelligence")} description={t("This page drifted outside the event horizon.")} noindex>
   <div class="err-shell">
     <div class="err-bg" aria-hidden="true">
       <div class="err-hole"></div>
@@ -12,20 +14,20 @@ import Icon from '../components/Icon.astro';
       <div class="grid-lines"></div>
       <div class="noise"></div>
     </div>
-    <header class="err-top"><a href="/" aria-label="Intelligence home"><Logo /></a><span class="mono">err / 404</span></header>
+    <header class="err-top"><a href={l('/')} aria-label={t("Intelligence home")}><Logo /></a><span class="mono">err / 404</span></header>
     <main class="err-main">
       <h1 class="err-code">4<span>0</span>4</h1>
-      <h2 class="display-md">This page crossed the event horizon.</h2>
-      <p class="lede">The route doesn't exist, moved, or was never published. Nothing escaped except this message.</p>
+      <h2 class="display-md">{t("This page crossed the event horizon.")}</h2>
+      <p class="lede">{t("The route doesn't exist, moved, or was never published. Nothing escaped except this message.")}</p>
       <div class="err-actions">
-        <a href="/" class="btn btn-primary btn-lg">Back to home <Icon name="arrow-right" size={15} /></a>
-        <a href="/dashboard" class="btn btn-ghost btn-lg">Open dashboard</a>
+        <a href={l('/')} class="btn btn-primary btn-lg">{t("Back to home")} <Icon name="arrow-right" size={15} /></a>
+        <a href={l('/dashboard')} class="btn btn-ghost btn-lg">{t("Open dashboard")}</a>
       </div>
       <div class="err-links">
-        <a href="/product/mcp">MCP docs</a>
-        <a href="/product/pricing">Pricing</a>
-        <a href="/user/search">Search</a>
-        <a href="/legal/terms">Terms</a>
+        <a href={l('/product/mcp')}>{t("MCP docs")}</a>
+        <a href={l('/product/pricing')}>{t("Pricing")}</a>
+        <a href={l('/user/search')}>{t("Search")}</a>
+        <a href={l('/legal/terms')}>{t("Terms")}</a>
       </div>
     </main>
     <footer class="err-foot"><span>© {new Date().getFullYear()} Intelligence Labs</span><span class="mono">event_id: 7f3a9c2e</span></footer>
@@ -51,7 +53,7 @@ import Icon from '../components/Icon.astro';
     transform: translate(-50%, -50%);
     border-radius: 50%;
     background: #000;
-    box-shadow: 0 0 0 1px rgba(255,255,255,0.12), 0 0 120px 30px rgba(255, 122, 69, 0.12), 0 0 240px 90px rgba(155, 140, 255, 0.06);
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.12), 0 0 120px 30px rgba(236, 5, 5, 0.12), 0 0 240px 90px rgba(234, 234, 234, 0.06);
   }
   .err-ring {
     position: absolute;
@@ -61,8 +63,8 @@ import Icon from '../components/Icon.astro';
     height: min(20vw, 170px);
     transform: translate(-50%, -50%) rotate(-14deg);
     border-radius: 50%;
-    border: 1px solid rgba(255, 122, 69, 0.35);
-    box-shadow: 0 0 50px rgba(255, 122, 69, 0.16), inset 0 0 50px rgba(255, 122, 69, 0.08);
+    border: 1px solid rgba(236, 5, 5, 0.35);
+    box-shadow: 0 0 50px rgba(236, 5, 5, 0.16), inset 0 0 50px rgba(236, 5, 5, 0.08);
     filter: blur(0.4px);
   }
   .err-top {
@@ -104,7 +106,7 @@ import Icon from '../components/Icon.astro';
   }
   .err-code span {
     color: transparent;
-    background: linear-gradient(180deg, var(--accent), rgba(255, 122, 69, 0.15));
+    background: linear-gradient(180deg, var(--accent), rgba(236, 5, 5, 0.15));
     -webkit-background-clip: text;
     background-clip: text;
   }

@@ -1,33 +1,35 @@
 ---
+import { useI18n } from '../i18n';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Logo from '../components/Logo.astro';
 import Icon from '../components/Icon.astro';
+const { t, l } = useI18n(Astro.url);
 ---
 
-<BaseLayout title="500 · Internal error · Intelligence" description="Something failed inside the runtime." noindex>
+<BaseLayout title={t("500 · Internal error · Intelligence")} description={t("Something failed inside the runtime.")} noindex>
   <div class="err-shell">
     <div class="err-bg" aria-hidden="true">
       <div class="err-glow"></div>
       <div class="grid-lines"></div>
       <div class="noise"></div>
     </div>
-    <header class="err-top"><a href="/" aria-label="Intelligence home"><Logo /></a><span class="mono">err / 500</span></header>
+    <header class="err-top"><a href={l('/')} aria-label={t("Intelligence home")}><Logo /></a><span class="mono">err / 500</span></header>
     <main class="err-main">
       <h1 class="err-code">5<span>0</span>0</h1>
-      <h2 class="display-md">The engine hit an unexpected edge.</h2>
-      <p class="lede">A step failed outside its retry policy. The run is preserved, the logs are intact, and nothing was lost.</p>
+      <h2 class="display-md">{t("The engine hit an unexpected edge.")}</h2>
+      <p class="lede">{t("A step failed outside its retry policy. The run is preserved, the logs are intact, and nothing was lost.")}</p>
       <div class="diag glass">
-        <div class="diag-row"><span>code</span><code>RUN_STEP_UNHANDLED</code></div>
-        <div class="diag-row"><span>run</span><code>run_5e27a1</code></div>
+        <div class="diag-row"><span>{t("code")}</span><code>RUN_STEP_UNHANDLED</code></div>
+        <div class="diag-row"><span>{t("run")}</span><code>run_5e27a1</code></div>
         <div class="diag-row"><span>worker</span><code>w-03 · us-east</code></div>
-        <div class="diag-row"><span>trace</span><code>7f3a9c2e</code></div>
+        <div class="diag-row"><span>{t("trace")}</span><code>7f3a9c2e</code></div>
       </div>
       <div class="err-actions">
-        <a href="/dashboard/runs" class="btn btn-primary btn-lg">Inspect the run <Icon name="arrow-right" size={15} /></a>
-        <a href="/" class="btn btn-ghost btn-lg">Back to home</a>
-        <button class="btn btn-ghost btn-lg" onclick="location.reload()">Retry</button>
+        <a href={l('/dashboard/runs')} class="btn btn-primary btn-lg">{t("Inspect the run")} <Icon name="arrow-right" size={15} /></a>
+        <a href={l('/')} class="btn btn-ghost btn-lg">{t("Back to home")}</a>
+        <button class="btn btn-ghost btn-lg" onclick="location.reload()">{t("Retry")}</button>
       </div>
-      <p class="mono hint">If this keeps happening, open a run from the dashboard or contact support with the trace above.</p>
+      <p class="mono hint">{t("If this keeps happening, open a run from the dashboard or contact support with the trace above.")}</p>
     </main>
     <footer class="err-foot"><span>© {new Date().getFullYear()} Intelligence Labs</span><span class="mono">status: degraded · trace 7f3a9c2e</span></footer>
   </div>

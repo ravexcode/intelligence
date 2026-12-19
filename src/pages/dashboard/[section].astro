@@ -1,36 +1,43 @@
 ---
 import AppLayout from '../../layouts/AppLayout.astro';
-import Icon from '../../components/Icon.astro';
-import { appSections } from '../../data/site';
+import ApprovalsView from '../../components/islands/app/approvals';
+import RunsView from '../../components/islands/app/runs';
+import UsageView from '../../components/islands/app/usage';
+import WorkflowsView from '../../components/islands/app/workflows';
+import { appSections, type AppSection } from '../../data/site';
+import { useI18n } from '../../i18n';
 
 export function getStaticPaths() {
-  return appSections.map((section) => ({ params: { section: section.id } }));
+  return appSections.map((section) => ({ params: { section: section.id }, props: { section } }));
 }
 
-const { section = '' } = Astro.params;
-const current = appSections.find((item) => item.id === section);
+interface Props {
+  section: AppSection;
+}
+const { section } = Astro.props;
+const { t, l, locale } = useI18n(Astro.url);
 ---
 
-{current ? (
-  <AppLayout title={`${current.title} · Intelligence`} description={current.description} active={current.id}>
-    <header class="page-head">
-      <div><p class="mono page-date">Workspace</p><h1>{current.title}</h1><p class="page-sub">{current.description}</p></div>
-    </header>
-    <section class="empty panel glass" aria-live="polite">
-      <span class="empty-icon"><Icon name={current.icon} size={22} /></span>
-      <h2>Aún no hay {current.title.toLowerCase()}</h2>
-      <p>Esta sección se mostrará aquí cuando haya información disponible en el workspace.</p>
-    </section>
-  </AppLayout>
-) : <AppLayout title="Workspace · Intelligence" description="Workspace section unavailable."><p>Sección no disponible.</p></AppLayout>}
-
-<style>
-  .page-head { padding:14px 4px 26px; }
-  .page-date { font-size:var(--fs-xs); letter-spacing:.1em; text-transform:uppercase; color:var(--text-dim); margin-bottom:10px; }
-  .page-head h1 { font-size:clamp(26px,3vw,36px); letter-spacing:-.035em; }
-  .page-sub { color:var(--text-muted); font-size:var(--fs-base); margin-top:8px; }
-  .empty { min-height:260px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:32px; }
-  .empty-icon { width:48px; height:48px; display:grid; place-items:center; color:var(--accent); border-radius:14px; background:rgba(255,122,69,.1); margin-bottom:16px; }
-  .empty h2 { font-size:20px; }
-  .empty p { max-width:420px; margin-top:8px; color:var(--text-muted); }
-</style>
+<AppLayout title={t(section.title)} active={section.id}>
+  {section.id === 'workflows' && <WorkflowsView lang={locale} client:load />}
+  {section.id === 'runs' && <RunsView lang={locale} client:load />}
+  {section.id === 'approvals' && <ApprovalsView lang={locale} client:load />}
+  {section.id === 'usage' && <UsageView lang={locale} client:load />}
+  {
+    !section.ready && (
+      <>
+        <header class="ap-head">
+          <div>
+            <h1>{t(section.title)}</h1>
+            <p>{t(section.description)}</p>
+          </div>
+        </header>
+        <div class="ap-empty">
+          <h2>{t('In development')}</h2>
+          <p>{t('You can’t use this section yet. Workflows, runs and approvals already work.')}</p>
+          <p><a href={l('/#roadmap')} class="btn btn-ghost">{t('See the roadmap')}</a></p>
+        </div>
+      </>
+    )
+  }
+</AppLayout>
