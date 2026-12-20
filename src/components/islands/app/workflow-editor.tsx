@@ -1,11 +1,23 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ArrowLeft, Play, Plus, Trash2 } from 'lucide-preact';
 import { api, type ApiError, type CompileProblem, type NodeType, type Scene, type WorkflowDetail } from '../../../lib/api';
-import { buildScene, newId, parseScene, starterSteps, type Step } from '../../../lib/scene';
+import {
+  NODE_HEIGHT,
+  NODE_WIDTH,
+  buildScene,
+  connectSteps,
+  newId,
+  parseScene,
+  starterSteps,
+  stepBoxes,
+  type Boxes,
+  type Point,
+  type Step,
+} from '../../../lib/scene';
 import { NODE_LABELS } from './node-types';
 import { StepConnections, StepFields } from './step-fields';
 import { ErrorNote, Loading, PageHead, useAction, useLoad, type Ready } from './ui';
-import { WorkflowPreview } from './workflow-preview';
+import { WorkflowCanvas, edgeKey } from './workflow-canvas';
 
 const PROBLEMS: Record<string, string> = {
   MISSING_TRIGGER: 'Add a Start step.',
@@ -26,6 +38,10 @@ const NEW_CONFIG: Record<NodeType, Record<string, unknown>> = {
   human_approval: { message: '' },
   output: { name: 'result' },
 };
+
+/** What undo and redo move between. */
+type Drawing = { steps: Step[]; boxes: Boxes };
+const HISTORY = 100;
 
 function RunDialog({ i18n, workflow, onClose }: Pick<Ready, 'i18n'> & { workflow: WorkflowDetail; onClose: () => void }) {
   const { t, l } = i18n;
@@ -94,11 +110,17 @@ function Editor({ i18n, workspace, workflow, reload }: Ready & { workflow: Workf
   const canEdit = workspace.role !== 'VIEWER';
   const isEmpty = !workflow.draftScene?.elements.length;
   const scene = useRef<Scene | null>(workflow.draftScene);
-  const [steps, setSteps] = useState<Step[]>(() =>
-    isEmpty
+  const [drawing, setDrawing] = useState<Drawing>(() => {
+    const steps = isEmpty
       ? starterSteps({ trigger: t('Start'), agent: t('AI agent'), output: t('Output') })
-      : parseScene(workflow.draftScene as Scene),
-  );
+      : parseScene(workflow.draftScene as Scene);
+    return { steps, boxes: stepBoxes(steps, workflow.draftScene) };
+  });
+  const { steps, boxes } = drawing;
+  const history = useRef({ past: [] as Drawing[], future: [] as Drawing[], key: '' });
+  /** Id of a step, or `edgeKey` of an arrow. */
+  const [selected, setSelected] = useState('');
+  const panel = useRef<HTMLFieldSetElement>(null);
   // A new workflow can be saved as it is, but only real edits are worth a warning.
   const [unsaved, setUnsaved] = useState(isEmpty);
   const [edited, setEdited] = useState(false);
@@ -108,6 +130,8 @@ function Editor({ i18n, workspace, workflow, reload }: Ready & { workflow: Workf
   const { busy, error, run } = useAction(i18n);
   const [adding, setAdding] = useState<NodeType>('agent');
   const file = useRef<HTMLInputElement>(null);
+  // Remounts the canvas, so it fits the imported drawing.
+  const [imports, setImports] = useState(0);
 
   useEffect(() => {
     if (!edited) return;
@@ -116,27 +140,78 @@ function Editor({ i18n, workspace, workflow, reload }: Ready & { workflow: Workf
     return () => window.removeEventListener('beforeunload', warn);
   }, [edited]);
 
-  const edit = (next: Step[]) => {
-    setSteps(next);
+  const show = (next: Drawing) => {
+    setDrawing(next);
     setUnsaved(true);
     setEdited(true);
     setNotice('');
   };
-  const patch = (id: string, change: Partial<Step>) =>
-    edit(steps.map((step) => (step.id === id ? { ...step, ...change } : step)));
-  const remove = (id: string) =>
-    edit(
-      steps
-        .filter((step) => step.id !== id)
-        .map((step) => ({ ...step, next: step.next.filter((item) => item.to !== id) })),
-    );
-  const add = () => {
-    const id = newId();
-    const step: Step = { id, type: adding, name: t(NODE_LABELS[adding]), config: { ...NEW_CONFIG[adding] }, next: [] };
-    const end = adding === 'output' ? -1 : steps.findIndex((item) => item.type === 'output');
-    edit(end < 0 ? [...steps, step] : [...steps.slice(0, end), step, ...steps.slice(end)]);
-    requestAnimationFrame(() => document.getElementById(`${id}-name`)?.focus());
+  /** Consecutive changes with the same key, such as typing in one field, undo together. */
+  const edit = (change: Partial<Drawing>, key = '') => {
+    const { past } = history.current;
+    const grouped = key !== '' && key === history.current.key;
+    history.current = { past: grouped ? past : [...past.slice(1 - HISTORY), drawing], future: [], key };
+    show({ ...drawing, ...change });
   };
+  const undo = () => {
+    const { past, future } = history.current;
+    const previous = past.at(-1);
+    if (!previous) return;
+    history.current = { past: past.slice(0, -1), future: [drawing, ...future], key: '' };
+    show(previous);
+  };
+  const redo = () => {
+    const { past, future } = history.current;
+    const [next, ...rest] = future;
+    if (!next) return;
+    history.current = { past: [...past, drawing], future: rest, key: '' };
+    show(next);
+  };
+  const patch = (id: string, change: Partial<Step>) =>
+    edit(
+      { steps: steps.map((step) => (step.id === id ? { ...step, ...change } : step)) },
+      change.next ? '' : `${id}-${change.config ? 'config' : 'name'}`,
+    );
+  /** Removes a step with its arrows, or one arrow. */
+  const remove = (key: string) => {
+    // Undo may have already removed what was selected.
+    if (!steps.some((step) => step.id === key || step.next.some((item) => edgeKey(step.id, item) === key))) return;
+    edit({
+      steps: steps
+        .filter((step) => step.id !== key)
+        .map((step) => ({ ...step, next: step.next.filter((item) => item.to !== key && edgeKey(step.id, item) !== key) })),
+    });
+    setSelected('');
+  };
+  const add = (type: NodeType, center?: Point) => {
+    const id = newId();
+    const step: Step = { id, type, name: t(NODE_LABELS[type]), config: { ...NEW_CONFIG[type] }, next: [] };
+    const end = type === 'output' ? -1 : steps.findIndex((item) => item.type === 'output');
+    const drawn = steps.map((item) => boxes.get(item.id)!);
+    const bottom = drawn.reduce((low, box) => (box.y + box.height > low.y + low.height ? box : low), drawn[0] ?? { x: 0, y: -120, width: 0, height: 64 });
+    const point = center
+      ? { x: Math.round(center.x - NODE_WIDTH / 2), y: Math.round(center.y - NODE_HEIGHT / 2) }
+      : { x: bottom.x, y: bottom.y + bottom.height + 56 };
+    edit({
+      steps: end < 0 ? [...steps, step] : [...steps.slice(0, end), step, ...steps.slice(end)],
+      boxes: new Map(boxes).set(id, { ...point, width: NODE_WIDTH, height: NODE_HEIGHT }),
+    });
+    setSelected(id);
+    return id;
+  };
+  const connect = (from: string, to: string, branch?: string) => {
+    const next = connectSteps(steps, from, to, branch);
+    if (next !== steps) edit({ steps: next });
+  };
+
+  const focusName = (id: string) => requestAnimationFrame(() => document.getElementById(`${id}-name`)?.focus());
+  // Scrolls only the step list, so choosing a step never moves the canvas away.
+  useEffect(() => {
+    const card = document.getElementById(`${selected}-card`);
+    const list = panel.current;
+    if (!card || !list || list.contains(document.activeElement)) return;
+    list.scrollTop += card.getBoundingClientRect().top - list.getBoundingClientRect().top;
+  }, [selected]);
 
   const markSaved = (saved: Scene) => {
     scene.current = saved;
@@ -146,7 +221,7 @@ function Editor({ i18n, workspace, workflow, reload }: Ready & { workflow: Workf
 
   /** The backend keeps the drawing even when it has problems, so those are shown next to each step. */
   async function save(): Promise<boolean> {
-    const next = buildScene(steps, scene.current);
+    const next = buildScene(steps, scene.current, boxes);
     try {
       await api.saveDraft(workflow.id, next);
       setProblems([]);
@@ -185,11 +260,15 @@ function Editor({ i18n, workspace, workflow, reload }: Ready & { workflow: Workf
     }
     scene.current = parsed;
     setProblems([]);
-    edit(imported);
+    // Earlier steps belong to another file, so there is nothing to undo to.
+    history.current = { past: [], future: [], key: '' };
+    setSelected('');
+    show({ steps: imported, boxes: stepBoxes(imported, parsed) });
+    setImports((count) => count + 1);
   };
 
   const exportFile = () => {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(buildScene(steps, scene.current), null, 2)], { type: 'application/json' }));
+    const url = URL.createObjectURL(new Blob([JSON.stringify(buildScene(steps, scene.current, boxes), null, 2)], { type: 'application/json' }));
     const link = document.createElement('a');
     link.href = url;
     link.download = `${workflow.name.replace(/[^\p{L}\p{N}]+/gu, '-')}.excalidraw`;
@@ -233,12 +312,60 @@ function Editor({ i18n, workspace, workflow, reload }: Ready & { workflow: Workf
       {general.length > 0 && <ErrorNote i18n={i18n} error={[...new Set(general.map(describe))].join(' ')} />}
 
       <div class="ap-editor">
+        <div class="ap-editor-side">
+          <WorkflowCanvas
+            key={imports}
+            t={t}
+            steps={steps}
+            boxes={boxes}
+            problems={problemIds}
+            selected={selected}
+            editable={canEdit && !busy}
+            canUndo={history.current.past.length > 0}
+            canRedo={history.current.future.length > 0}
+            onSelect={setSelected}
+            onMove={(id, point, key) => edit({ boxes: new Map(boxes).set(id, { ...boxes.get(id)!, ...point }) }, key)}
+            onAdd={add}
+            onConnect={connect}
+            onRemove={remove}
+            onOpen={focusName}
+            onTidy={() => edit({ boxes: stepBoxes(steps) })}
+            onUndo={undo}
+            onRedo={redo}
+          />
+          <div class="ap-actions">
+            {canEdit && (
+              <button type="button" class="btn btn-quiet btn-sm" disabled={busy} onClick={() => file.current?.click()}>
+                {t('Import .excalidraw')}
+              </button>
+            )}
+            <button type="button" class="btn btn-quiet btn-sm" onClick={exportFile}>
+              {t('Export .excalidraw')}
+            </button>
+            <input
+              ref={file}
+              type="file"
+              hidden
+              accept=".excalidraw,.json"
+              onChange={(event) => {
+                const chosen = event.currentTarget.files?.[0];
+                event.currentTarget.value = '';
+                if (chosen) void importFile(chosen);
+              }}
+            />
+          </div>
+        </div>
         {/* Locked while saving, so what is shown is always what was saved. */}
-        <fieldset class="ap-editor-steps" disabled={!canEdit || busy}>
+        <fieldset ref={panel} class="ap-editor-steps" disabled={!canEdit || busy} data-lenis-prevent>
           <legend class="sr-only">{t('Steps')}</legend>
           <ol>
             {steps.map((step) => (
-              <li key={step.id} class={problemIds.has(step.id) ? 'problem' : ''}>
+              <li
+                key={step.id}
+                id={`${step.id}-card`}
+                class={`${problemIds.has(step.id) ? 'problem' : ''}${selected === step.id ? ' selected' : ''}`}
+                onFocusIn={() => setSelected(step.id)}
+              >
                 <div class="ap-editor-head">
                   <span class={`ap-pill${step.type === 'trigger' ? ' accent' : ''}`}>{t(NODE_LABELS[step.type])}</span>
                   <button
@@ -277,37 +404,13 @@ function Editor({ i18n, workspace, workflow, reload }: Ready & { workflow: Workf
                   <option key={type} value={type}>{t(NODE_LABELS[type])}</option>
                 ))}
               </select>
-              <button type="button" class="btn btn-ghost" onClick={add}>
+              <button type="button" class="btn btn-ghost" onClick={() => focusName(add(adding))}>
                 <Plus size={15} /> {t('Add step')}
               </button>
             </div>
           )}
         </fieldset>
 
-        <aside class="ap-editor-side">
-          <WorkflowPreview t={t} steps={steps} problems={problemIds} />
-          <div class="ap-actions">
-            {canEdit && (
-              <button type="button" class="btn btn-quiet btn-sm" disabled={busy} onClick={() => file.current?.click()}>
-                {t('Import .excalidraw')}
-              </button>
-            )}
-            <button type="button" class="btn btn-quiet btn-sm" onClick={exportFile}>
-              {t('Export .excalidraw')}
-            </button>
-            <input
-              ref={file}
-              type="file"
-              hidden
-              accept=".excalidraw,.json"
-              onChange={(event) => {
-                const chosen = event.currentTarget.files?.[0];
-                event.currentTarget.value = '';
-                if (chosen) void importFile(chosen);
-              }}
-            />
-          </div>
-        </aside>
       </div>
       {running && <RunDialog i18n={i18n} workflow={workflow} onClose={() => setRunning(false)} />}
     </>

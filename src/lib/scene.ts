@@ -14,6 +14,8 @@ export type Step = {
   next: Connection[];
 };
 export type Point = { x: number; y: number };
+export type Box = Point & { width: number; height: number };
+export type Boxes = Map<string, Box>;
 
 export const NODE_WIDTH = 200;
 export const NODE_HEIGHT = 64;
@@ -99,29 +101,81 @@ export function layoutSteps(steps: Step[]): Map<string, Point> {
   return points;
 }
 
-/** Rebuilds the scene, keeping positions, styles and free drawings of the previous one. */
-export function buildScene(steps: Step[], previous?: Scene | null): Scene {
+/** Where each step is drawn: its place in the scene, or an automatic one when it has none. */
+export function stepBoxes(steps: Step[], scene?: Scene | null): Boxes {
+  const drawn = new Map(scene?.elements.filter((element) => !element.isDeleted).map((element) => [element.id, element]));
+  const points = layoutSteps(steps);
+  const pick = (value: unknown, fallback: number) => (typeof value === 'number' ? value : fallback);
+  return new Map(
+    steps.map((step) => {
+      const element = drawn.get(step.id);
+      const point = points.get(step.id) as Point;
+      return [
+        step.id,
+        {
+          x: pick(element?.x, point.x),
+          y: pick(element?.y, point.y),
+          width: pick(element?.width, NODE_WIDTH),
+          height: pick(element?.height, NODE_HEIGHT),
+        },
+      ];
+    }),
+  );
+}
+
+/** Horizontal place of a connection on the edge of its step; Yes and No leave from different points. */
+export const exitX = (box: Box, branch?: string) =>
+  box.x + box.width * (branch === 'true' ? 0.3 : branch === 'false' ? 0.7 : 0.5);
+
+/** End points of an arrow. It leaves sideways when the target is beside the step, not below it. */
+export function arrowEnds(a: Box, b: Box, branch?: string): { start: Point; end: Point; sideways: boolean } {
+  const below = b.y >= a.y + a.height;
+  const right = b.x >= a.x + a.width;
+  if (!below && (right || b.x + b.width <= a.x)) {
+    return {
+      start: { x: right ? a.x + a.width : a.x, y: a.y + a.height / 2 },
+      end: { x: right ? b.x : b.x + b.width, y: b.y + b.height / 2 },
+      sideways: true,
+    };
+  }
+  return {
+    start: { x: exitX(a, branch), y: below ? a.y + a.height : a.y },
+    end: { x: b.x + b.width / 2, y: below ? b.y : b.y + b.height },
+    sideways: false,
+  };
+}
+
+/** Adds a connection, or returns the same list when the two steps cannot be connected. */
+export function connectSteps(steps: Step[], from: string, to: string, branch?: string): Step[] {
+  const source = steps.find((step) => step.id === from);
+  const target = steps.find((step) => step.id === to);
+  if (!source || !target || from === to || source.type === 'output' || target.type === 'trigger') return steps;
+  let next: Connection[];
+  if (source.type === 'condition') {
+    const path = branch ?? ['true', 'false'].find((value) => !source.next.some((item) => item.branch === value));
+    if (!path || source.next.some((item) => item.branch === path && item.to === to)) return steps;
+    next = [...source.next.filter((item) => item.branch !== path), { to, branch: path }];
+  } else {
+    if (source.next.some((item) => item.to === to)) return steps;
+    next = [...source.next, { to }];
+  }
+  return steps.map((step) => (step === source ? { ...step, next } : step));
+}
+
+/** Rebuilds the scene, keeping styles and free drawings of the previous one, and positions unless `boxes` has them. */
+export function buildScene(steps: Step[], previous?: Scene | null, boxes: Boxes = stepBoxes(steps, previous)): Scene {
   const old = previous?.elements.filter((element) => !element.isDeleted) ?? [];
   const oldById = new Map(old.map((element) => [element.id, element]));
   const replaced = new Set(old.filter(isStep).map((element) => element.id));
-  const points = layoutSteps(steps);
   const ids = new Set(steps.map((step) => step.id));
 
   const base = { angle: 0, strokeColor: '#1e1e1e', backgroundColor: 'transparent', fillStyle: 'solid', strokeWidth: 2, strokeStyle: 'solid', roughness: 0, opacity: 100, groupIds: [], isDeleted: false };
-  const boxes = new Map<string, { x: number; y: number; width: number; height: number }>();
   const shapes: SceneElement[] = [];
   const texts: SceneElement[] = [];
 
   for (const step of steps) {
     const before = oldById.get(step.id);
-    const point = points.get(step.id) as Point;
-    const box = {
-      x: typeof before?.x === 'number' ? before.x : point.x,
-      y: typeof before?.y === 'number' ? before.y : point.y,
-      width: typeof before?.width === 'number' ? before.width : NODE_WIDTH,
-      height: typeof before?.height === 'number' ? before.height : NODE_HEIGHT,
-    };
-    boxes.set(step.id, box);
+    const box = boxes.get(step.id) as Box;
     const textId = `${step.id}-name`;
     shapes.push({
       ...base,
@@ -158,8 +212,7 @@ export function buildScene(steps: Step[], previous?: Scene | null): Scene {
       .map(({ to, branch }): SceneElement => {
         const a = boxes.get(step.id)!;
         const b = boxes.get(to)!;
-        const start = { x: a.x + a.width / 2, y: a.y + a.height };
-        const end = { x: b.x + b.width / 2, y: b.y };
+        const { start, end } = arrowEnds(a, b, branch);
         return {
           ...base,
           id: `${step.id}-${branch ?? 'next'}-${to}`,

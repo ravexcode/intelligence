@@ -202,10 +202,11 @@ a.ap-pill.accent:hover { background: var(--accent-deep); }
 .ap-events code { font-family: var(--font-mono); color: var(--text-muted); }
 
 /* Editor */
-.ap-editor { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); align-items: start; gap: 40px; }
-.ap-editor-steps { min-width: 0; margin: 0; padding: 0; border: 0; }
+.ap-editor { --canvas-h: clamp(440px, 74dvh, 860px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 380px); align-items: start; gap: 24px; }
+.ap-editor-steps { min-width: 0; max-height: var(--canvas-h); margin: 0; padding: 0 4px 4px 0; border: 0; overflow-y: auto; }
 .ap-editor-steps ol { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
 .ap-editor-steps li { display: grid; gap: 14px; padding: 18px 20px 20px; border: 1px solid transparent; border-radius: var(--r-card); background: var(--card); }
+.ap-editor-steps li.selected { border-color: var(--text-dim); }
 .ap-editor-steps li.problem { border-color: var(--danger); }
 .ap-editor-head { display: flex; align-items: center; justify-content: space-between; }
 .ap-icon-btn { display: grid; place-items: center; width: 34px; height: 34px; margin: -6px; border-radius: var(--r-xs); color: var(--text-dim); }
@@ -214,17 +215,47 @@ a.ap-pill.accent:hover { background: var(--accent-deep); }
 .ap-next .field { flex: 1 1 200px; }
 .ap-add { display: flex; gap: 8px; margin-block-start: 14px; }
 .ap-add .select { width: 220px; height: 44px; }
-.ap-editor-side { position: sticky; top: 20px; display: grid; gap: 12px; }
-.ap-preview { width: 100%; padding: 20px; border-radius: var(--r-card); background: var(--card); max-height: 70dvh; margin-inline: auto; }
-.ap-preview rect { fill: var(--line); stroke: var(--line-strong); }
-.ap-preview .trigger rect { fill: var(--accent); stroke: none; }
-.ap-preview .trigger .type { fill: var(--on-accent); }
-.ap-preview .problem rect { stroke: var(--danger); stroke-width: 2; }
-.ap-preview text { text-anchor: middle; fill: var(--text); font-size: 14px; font-weight: 500; }
-.ap-preview .type { fill: var(--text-dim); font-size: 12px; font-weight: 400; }
-.ap-preview .branch { text-anchor: start; fill: var(--text-muted); font-size: 12px; }
-.ap-preview .edge { fill: none; stroke: var(--text-dim); stroke-width: 1.5; }
-.ap-preview marker path { fill: var(--text-dim); }
+.ap-editor-side { display: grid; gap: 12px; min-width: 0; }
+.ap-canvas { position: relative; height: var(--canvas-h); overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--card); }
+.ap-canvas > svg { display: block; width: 100%; height: 100%; touch-action: none; -webkit-user-select: none; user-select: none; cursor: grab; outline-offset: -3px; }
+.ap-canvas > svg.panning { cursor: grabbing; }
+.ap-canvas > svg.placing, .ap-canvas > svg.placing .node { cursor: crosshair; }
+.ap-canvas .dot { fill: var(--line-strong); }
+.ap-canvas .node { cursor: pointer; outline: none; }
+.ap-canvas .node .shape { fill: var(--line); stroke: var(--line-strong); stroke-width: 1.5; }
+.ap-canvas .node:hover .shape { stroke: var(--text-dim); }
+.ap-canvas .node.trigger .shape { fill: var(--accent); stroke: var(--accent); }
+.ap-canvas .node.trigger .type { fill: var(--on-accent); }
+.ap-canvas .node.problem .shape { stroke: var(--danger); stroke-width: 2; }
+.ap-canvas .node .ring { fill: none; stroke: none; stroke-width: 1.5; }
+.ap-canvas .node:is(.selected, .target) .ring { stroke: var(--text); }
+.ap-canvas .node:focus-visible .ring { stroke: var(--text); stroke-width: 3; }
+.ap-canvas text { text-anchor: middle; fill: var(--text); font-size: 14px; font-weight: 500; pointer-events: none; }
+.ap-canvas .type { fill: var(--text-dim); font-size: 12px; font-weight: 400; }
+.ap-canvas .branch { fill: var(--text-muted); font-size: 12px; stroke: var(--card); stroke-width: 5; paint-order: stroke; }
+.ap-canvas .edge path { fill: none; }
+.ap-canvas .edge .line { stroke: var(--text-dim); stroke-width: 1.5; }
+.ap-canvas .edge .hit { stroke: transparent; stroke-width: 16; cursor: pointer; }
+.ap-canvas .edge:is(:hover, .selected) .line { stroke: var(--text); }
+.ap-canvas .edge.selected .line { stroke-width: 2.5; }
+.ap-canvas .edge.draft { pointer-events: none; }
+.ap-canvas .edge.draft .line { stroke: var(--text); stroke-dasharray: 5 5; }
+.ap-canvas marker path { fill: var(--text-dim); }
+.ap-canvas .handle { opacity: 0; cursor: crosshair; }
+.ap-canvas .handle .dot-hit { fill: transparent; }
+.ap-canvas .handle .knob { fill: var(--card); stroke: var(--text); stroke-width: 1.5; }
+.ap-canvas .handle:hover .knob { fill: var(--text); }
+.ap-canvas .node:is(:hover, .selected, :focus-visible) .handle { opacity: 1; }
+.ap-tools { position: absolute; z-index: 1; display: flex; gap: 2px; padding: 4px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--bg-elev); }
+.ap-tools.top { inset-block-start: 12px; inset-inline-start: 50%; max-width: calc(100% - 24px); overflow-x: auto; scrollbar-width: none; transform: translateX(-50%); }
+.ap-tools.bottom { inset-block-end: 12px; inset-inline-start: 12px; }
+.ap-tools button { position: relative; display: grid; flex: none; place-items: center; min-width: 36px; min-height: 36px; padding: 0 6px; border-radius: 6px; color: var(--text-muted); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.ap-tools button:hover { background: var(--surface-2); color: var(--text); }
+.ap-tools button:focus-visible { outline-offset: -2px; }
+.ap-tools button[aria-pressed='true'] { background: var(--accent); color: var(--on-accent); }
+.ap-tools button[aria-disabled='true'] { opacity: .4; cursor: not-allowed; }
+.ap-tools [role='separator'] { flex: none; margin: 6px 4px; border-inline-start: 1px solid var(--line-strong); }
+@media (pointer: coarse) { .ap-tools button { min-width: 44px; min-height: 44px; } }
 
 .ap-dialog { width: min(100% - 32px, 480px); padding: 26px; border: 1px solid var(--line-strong); border-radius: var(--r-card); background: var(--card); color: var(--text); }
 .ap-dialog::backdrop { background: rgba(0, 0, 0, .7); }
@@ -256,8 +287,8 @@ a.ap-pill.accent:hover { background: var(--accent-deep); }
 
 @media (max-width: 1100px) {
   .ap-editor { grid-template-columns: minmax(0, 1fr); }
-  .ap-editor-side { position: static; order: -1; }
-  .ap-preview { max-height: 44dvh; }
+  .ap-editor { --canvas-h: clamp(360px, 60dvh, 640px); }
+  .ap-editor-steps { max-height: none; padding: 0; overflow: visible; }
 }
 @media (max-width: 720px) {
   .ap-split { grid-template-columns: minmax(0, 1fr); }

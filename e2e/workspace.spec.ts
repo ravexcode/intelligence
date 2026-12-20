@@ -236,3 +236,98 @@ test('workflows are grouped by project and created in the chosen one', async ({ 
   await expect(page).toHaveURL(/\?id=f2/);
   expect(sent).toEqual({ name: 'Report', projectId: 'p2' });
 });
+
+test('steps are placed, moved, connected and removed on the canvas', async ({ page }, testInfo) => {
+  await mockApi(page);
+  await page.addInitScript(() => localStorage.setItem('subq_access_token', 'token'));
+  await page.route(`${API}/workflows/f1`, (route) =>
+    route.fulfill({ json: { id: 'f1', name: 'Triage', description: null, draftScene: null, versions: [] } }),
+  );
+  type Element = { id: string; type: string; x: number; y: number; customData?: { nodeType?: string; branch?: string }; startBinding?: { elementId: string }; endBinding?: { elementId: string } };
+  let elements: Element[] = [];
+  await page.route(`${API}/workflows/f1/draft`, (route) => {
+    elements = route.request().postDataJSON().scene.elements;
+    return route.fulfill({ json: { id: 'f1' } });
+  });
+  const save = async () => {
+    await page.getByRole('button', { name: 'Save draft' }).click();
+    await expect(page.getByText('Draft saved.')).toBeVisible();
+  };
+  const shape = (type: string) => elements.find((item) => item.customData?.nodeType === type)!;
+
+  await page.goto('/dashboard/workflows?id=f1');
+  const canvas = page.getByRole('group', { name: 'Workflow canvas' });
+  const agent = canvas.getByRole('button', { name: 'AI agent', exact: true });
+  const output = canvas.getByRole('button', { name: 'Output', exact: true });
+  await expect(canvas.locator('.node')).toHaveCount(3);
+  await save();
+  const before = shape('agent');
+
+  // Move with the pointer, then with the keyboard.
+  const center = (await agent.locator('.shape').boundingBox())!;
+  await page.mouse.move(center.x + center.width / 2, center.y + center.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(center.x + center.width / 2 - 150, center.y + center.height / 2, { steps: 5 });
+  await page.mouse.up();
+  await page.keyboard.press('ArrowDown');
+  await save();
+  expect(shape('agent').x).toBeLessThan(before.x - 100);
+  expect(shape('agent').y).toBeGreaterThanOrEqual(before.y + 8);
+
+  // Place a condition and connect its No path by dragging.
+  await page.getByRole('button', { name: 'Add Condition' }).click();
+  const area = (await canvas.boundingBox())!;
+  await page.mouse.click(area.x + area.width - 130, area.y + area.height / 2);
+  const condition = canvas.getByRole('button', { name: 'Condition', exact: true });
+  await expect(condition).toHaveAttribute('aria-pressed', 'true');
+  const no = (await condition.locator('[data-handle="false"] .knob').boundingBox())!;
+  const end = (await output.locator('.shape').boundingBox())!;
+  await page.mouse.move(no.x + no.width / 2, no.y + no.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(end.x + end.width / 2, end.y + end.height / 2, { steps: 5 });
+  await page.mouse.up();
+  await expect(canvas.locator('.edge')).toHaveCount(3);
+
+  // The connect tool also works with two clicks; the free path is Yes.
+  await page.getByRole('button', { name: 'Connect steps' }).click();
+  await condition.click();
+  await agent.click();
+  await expect(canvas.locator('.edge')).toHaveCount(4);
+  await page.screenshot({ path: testInfo.outputPath('canvas.png') });
+  await save();
+  const paths = elements.filter((item) => item.startBinding?.elementId === shape('condition').id);
+  expect(paths.map((item) => [item.customData?.branch, item.endBinding?.elementId]).sort()).toEqual([
+    ['false', shape('output').id],
+    ['true', shape('agent').id],
+  ]);
+
+  // Removing a step removes its arrows; undo brings everything back.
+  await condition.click();
+  await page.keyboard.press('Delete');
+  await expect(canvas.locator('.node')).toHaveCount(3);
+  await expect(canvas.locator('.edge')).toHaveCount(2);
+  await page.keyboard.press('Control+z');
+  await expect(canvas.locator('.edge')).toHaveCount(4);
+
+  // Double click opens the fields of the step.
+  await agent.dblclick();
+  await expect(page.locator('li.selected').getByLabel('Step name')).toBeFocused();
+});
+
+test('a viewer can look around the canvas but not change it', async ({ page }) => {
+  await mockApi(page);
+  await page.addInitScript(() => localStorage.setItem('subq_access_token', 'token'));
+  await page.route(`${API}/workspaces`, (route) =>
+    route.fulfill({ json: { data: [{ id: 'w1', name: 'Acme', slug: 'acme', role: 'VIEWER' }], nextCursor: null } }),
+  );
+  await page.route(`${API}/workflows/f1`, (route) =>
+    route.fulfill({ json: { id: 'f1', name: 'Triage', description: null, draftScene: null, versions: [] } }),
+  );
+  await page.goto('/dashboard/workflows?id=f1');
+  const canvas = page.getByRole('group', { name: 'Workflow canvas' });
+  await canvas.getByRole('button', { name: 'AI agent', exact: true }).click();
+  await page.keyboard.press('Delete');
+  await expect(canvas.locator('.node')).toHaveCount(3);
+  await expect(page.getByRole('toolbar', { name: 'Canvas tools' })).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Zoom in' })).toBeVisible();
+});
