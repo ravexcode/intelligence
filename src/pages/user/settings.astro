@@ -1,11 +1,11 @@
 ---
 import AppLayout from '../../layouts/AppLayout.astro';
-import SettingsView from '../../components/islands/app/settings';
+import UserSettingsView from '../../components/islands/app/user-settings';
 import { useI18n } from '../../i18n';
 
 const { t, locale } = useI18n(Astro.url);
 ---
 
-<AppLayout title={t('Settings')} active="settings">
-  <SettingsView lang={locale} client:load />
+<AppLayout title={t('Your settings')} active="account">
+  <UserSettingsView lang={locale} client:load />
 </AppLayout>

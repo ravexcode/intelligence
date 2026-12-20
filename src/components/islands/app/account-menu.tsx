@@ -1,12 +1,19 @@
 import type { ComponentChildren } from 'preact';
+import { useEffect } from 'preact/hooks';
 import { ChevronDown, LogOut, Plus, Settings } from 'lucide-preact';
 import { appI18n, type LangProps } from '../../../i18n/app';
-import { loadSession, selectWorkspace, signOut } from '../../../lib/session';
+import { loadSession, onSessionChange, selectWorkspace, signOut } from '../../../lib/session';
 import { useLoad } from './ui';
+
+function useSession() {
+  const { data, reload } = useLoad(loadSession, []);
+  useEffect(() => onSessionChange(() => void reload()), []);
+  return data;
+}
 
 export function WorkspaceSwitcher({ lang }: LangProps) {
   const { t, l } = appI18n(lang);
-  const { data } = useLoad(loadSession, []);
+  const data = useSession();
   const current = data?.workspace;
   return (
     <details class="ap-menu">
@@ -25,7 +32,7 @@ export function WorkspaceSwitcher({ lang }: LangProps) {
             {item.name}
           </button>
         ))}
-        <a href={l('/user/settings#workspace')}>
+        <a href={l('/dashboard/settings#workspace')}>
           <Plus size={15} /> {t('New workspace')}
         </a>
       </div>
@@ -36,23 +43,24 @@ export function WorkspaceSwitcher({ lang }: LangProps) {
 /** `children` are the static links the layout adds to the menu. */
 export function UserMenu({ lang, children }: LangProps & { children?: ComponentChildren }) {
   const { t, l } = appI18n(lang);
-  const { data } = useLoad(loadSession, []);
+  const data = useSession();
   const email = data?.user.email ?? t('Account');
+  const name = data?.user.name || email.split('@')[0]!;
   return (
     <details class="ap-menu up ap-profile">
       <summary>
         <span class="ap-avatar" aria-hidden="true">
-          {email.charAt(0).toUpperCase()}
+          {name.charAt(0).toUpperCase()}
         </span>
         <span class="ap-menu-name">
-          {email.split('@')[0]}
+          {name}
           {data?.user.email && <small>{email}</small>}
         </span>
         <ChevronDown size={14} />
       </summary>
       <div class="ap-menu-pop">
         <a href={l('/user/settings')}>
-          <Settings size={15} /> {t('Settings')}
+          <Settings size={15} /> {t('Your settings')}
         </a>
         {children}
         <button type="button" onClick={signOut}>

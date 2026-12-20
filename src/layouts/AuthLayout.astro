@@ -2,7 +2,6 @@
 import '../styles/auth.css';
 import { useI18n } from '../i18n';
 import BaseLayout from './BaseLayout.astro';
-import LanguageSwitcher from '../components/LanguageSwitcher.astro';
 import Logo from '../components/Logo.astro';
 
 interface Props {
@@ -29,7 +28,6 @@ const { t, l } = useI18n(Astro.url);
     <div class="auth-panel">
       <header class="auth-top">
         <a href={l('/')} aria-label={t('Intelligence home')}><Logo /></a>
-        <LanguageSwitcher />
       </header>
 
       <main class="auth-main"><slot /></main>

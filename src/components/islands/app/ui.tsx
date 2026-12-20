@@ -100,6 +100,29 @@ export function PageHead({ title, sub, children }: { title: string; sub?: string
   );
 }
 
+/** A titled block of a settings page, with its explanation beside the form. */
+export function Section({ id, title, text, children }: { id: string; title: string; text?: string; children: ComponentChildren }) {
+  return (
+    <section class="ap-setting" id={id}>
+      <div>
+        <h2>{title}</h2>
+        {text && <p>{text}</p>}
+      </div>
+      <div>{children}</div>
+    </section>
+  );
+}
+
+/** Submit button of a settings form, with its result next to it. */
+export function SaveRow({ t, label, busy, editable, saved }: { label: string; busy: boolean; editable: boolean; saved: string } & Pick<AppI18n, 't'>) {
+  return (
+    <div class="ap-save">
+      <button class="btn btn-accent" disabled={busy || !editable}>{label}</button>
+      <span role="status">{editable ? saved : t('You can’t change this yet. The API needs an update.')}</span>
+    </div>
+  );
+}
+
 export function Empty({ title, children }: { title: string; children?: ComponentChildren }) {
   return (
     <div class="ap-empty">

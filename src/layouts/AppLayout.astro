@@ -17,7 +17,6 @@ import {
 } from 'lucide-preact';
 import BaseLayout from './BaseLayout.astro';
 import Icon from '../components/Icon.astro';
-import LanguageSwitcher from '../components/LanguageSwitcher.astro';
 import Logo from '../components/Logo.astro';
 import { UserMenu, WorkspaceSwitcher } from '../components/islands/app/account-menu';
 import { appSections } from '../data/site';
@@ -60,7 +59,7 @@ const groups = [
       section('kanban', SquareKanban),
       section('usage', ChartColumn),
       { id: 'people', title: 'Members', href: '/user/profiles', icon: UsersRound, ready: true },
-      { id: 'settings', title: 'Settings', href: '/user/settings', icon: Settings, ready: true },
+      { id: 'settings', title: 'Settings', href: '/dashboard/settings', icon: Settings, ready: true },
     ],
   },
 ];
@@ -113,7 +112,6 @@ const groups = [
 
       <UserMenu lang={locale} client:load>
         <a href={l('/product/mcp')}><Icon name="book" size={15} /> {t('Documentation')}</a>
-        <LanguageSwitcher />
       </UserMenu>
     </aside>
 

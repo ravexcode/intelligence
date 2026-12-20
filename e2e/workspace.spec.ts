@@ -331,3 +331,94 @@ test('a viewer can look around the canvas but not change it', async ({ page }) =
   await expect(page.getByRole('toolbar', { name: 'Canvas tools' })).toBeHidden();
   await expect(page.getByRole('button', { name: 'Zoom in' })).toBeVisible();
 });
+
+for (const role of ['ADMIN', 'MEMBER']) {
+  test(`team settings for the ${role} role`, async ({ page }) => {
+    await mockApi(page);
+    await page.addInitScript(() => localStorage.setItem('subq_access_token', 'token'));
+    let team = { id: 'w1', name: 'Acme', slug: 'acme', role, description: null as string | null };
+    await page.route(`${API}/workspaces`, (route) => route.fulfill({ json: { data: [team] } }));
+    await page.route(`${API}/workspaces/w1`, (route) => {
+      expect(route.request().method()).toBe('PATCH');
+      team = { ...team, ...route.request().postDataJSON() };
+      return route.fulfill({ json: team });
+    });
+    await page.goto('/dashboard');
+    await page.getByRole('link', { name: 'Settings', exact: true }).click();
+
+    const main = page.getByRole('main');
+    await expect(main.getByRole('heading', { level: 1 })).toHaveText('Team settings');
+    await expect(main.getByRole('button', { name: 'Sign out' })).toHaveCount(0);
+    const name = main.getByLabel('Name', { exact: true });
+    if (role === 'MEMBER') {
+      await expect(name).toBeDisabled();
+      await expect(main.getByText('Only team admins can change this.')).toBeVisible();
+      return;
+    }
+    await name.fill('Support');
+    await main.getByLabel('Description (optional)').fill('Answers customers');
+    await main.getByRole('button', { name: 'Save changes' }).click();
+    await expect(main.getByText('Team saved.')).toBeVisible();
+    await expect(page.getByRole('complementary').locator('summary').first()).toHaveText('Support');
+    expect(team.description).toBe('Answers customers');
+  });
+}
+
+test('a user edits their name, password, language and connectors', async ({ page }) => {
+  await mockApi(page);
+  await page.addInitScript(() => localStorage.setItem('subq_access_token', 'token'));
+  let user = { sub: 'u1', email: 'ana@example.com', emailVerified: true, name: null as string | null };
+  await page.route(`${API}/auth/me`, (route) => {
+    if (route.request().method() === 'PATCH') user = { ...user, ...route.request().postDataJSON() };
+    return route.fulfill({ json: { user } });
+  });
+  await page.route(`${API}/auth/change-password`, (route) =>
+    route.request().postDataJSON().currentPassword === 'old-password'
+      ? route.fulfill({ json: { accessToken: 'new-token' } })
+      : route.fulfill({ status: 400, json: { error: { code: 'INVALID_PASSWORD' } } }),
+  );
+  let connection: unknown;
+  await page.route(`${API}/connection-strings`, (route) => {
+    if (route.request().method() !== 'POST') return route.fulfill({ json: { data: [] } });
+    connection = route.request().postDataJSON();
+    return route.fulfill({ status: 201, json: { id: 'c1', name: 'Turso', hint: 'libsql://…' } });
+  });
+
+  await page.goto('/user/settings');
+  await page.locator('#me-name').fill('Ana Ruiz');
+  await page.getByRole('button', { name: 'Save name' }).click();
+  await expect(page.getByText('Name saved.')).toBeVisible();
+  await expect(page.locator('.ap-profile')).toContainText('Ana Ruiz');
+
+  await page.getByLabel('Current password').fill('wrong');
+  await page.getByLabel('New password').fill('new-password');
+  await page.getByRole('button', { name: 'Change password' }).click();
+  await expect(page.getByText('Your current password isn’t right.')).toBeVisible();
+  await page.getByLabel('Current password').fill('old-password');
+  await page.getByRole('button', { name: 'Change password' }).click();
+  await expect(page.getByText('Password changed.')).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('subq_access_token'))).toBe('new-token');
+
+  for (const name of ['Supabase', 'InsForge', 'Neon', 'Prisma Postgres', 'Turso']) {
+    await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
+  }
+  await page.getByRole('button', { name: 'Turso' }).click();
+  await page.getByLabel('Connection string').fill('libsql://db.turso.io?authToken=x');
+  await page.getByRole('button', { name: 'Save connection' }).click();
+  await expect.poll(() => connection).toEqual({ name: 'Turso', connectionString: 'libsql://db.turso.io?authToken=x' });
+
+  await expect(page.locator('#sign-out').getByRole('button', { name: 'Sign out' })).toBeVisible();
+  await page.getByRole('link', { name: 'Español' }).click();
+  await expect(page).toHaveURL(/\/es\/user\/settings/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tu configuración');
+});
+
+test('settings stay read-only while the API cannot save them', async ({ page }) => {
+  await mockApi(page);
+  await page.addInitScript(() => localStorage.setItem('subq_access_token', 'token'));
+  await page.goto('/user/settings');
+  await expect(page.getByRole('button', { name: 'Save name' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Change password' })).toBeDisabled();
+  await page.goto('/dashboard/settings');
+  await expect(page.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+});

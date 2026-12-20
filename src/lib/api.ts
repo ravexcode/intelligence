@@ -63,6 +63,7 @@ export function getAccessToken(): string | null {
 
 const ERROR_TEXT: Record<string, string> = {
   EMAIL_TAKEN: 'That email is already registered. Try signing in instead.',
+  INVALID_PASSWORD: 'Your current password isn’t right.',
   INVALID_CREDENTIALS: 'That email and password don’t match.',
   UNAUTHORIZED: 'Your session expired. Sign in again.',
   FORBIDDEN: 'Your role doesn’t allow this action.',
@@ -144,11 +145,13 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 const send = <T>(method: string, path: string, body?: unknown) =>
   request<T>(path, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
 
-export type User = { sub: string; role?: string; email?: string; emailVerified?: boolean };
+/** `name` is undefined, not null, on backends that cannot edit the account yet. */
+export type User = { sub: string; role?: string; email?: string; name?: string | null; emailVerified?: boolean };
 export type AuthResponse = { accessToken: string };
 export type RegisterResponse = { id: string; email: string };
 export type WorkspaceRole = 'OWNER' | 'ADMIN' | 'MEMBER' | 'VIEWER';
-export type Workspace = { id: string; name: string; slug: string; role: WorkspaceRole };
+/** `description` is undefined, not null, on backends that cannot edit the workspace yet. */
+export type Workspace = { id: string; name: string; slug: string; description?: string | null; role: WorkspaceRole };
 export type Member = { id: string; email: string; role: WorkspaceRole; joinedAt: string };
 
 export type NodeType = 'trigger' | 'agent' | 'condition' | 'http' | 'human_approval' | 'output';
@@ -251,6 +254,12 @@ export const api = {
   register: (email: string, password: string) => send<RegisterResponse>('POST', '/auth/register', { email, password }),
   login: (email: string, password: string) => send<AuthResponse>('POST', '/auth/login', { email, password }),
   me: () => request<{ user: User }>('/auth/me'),
+  updateMe: (name: string) => send<{ user: User }>('PATCH', '/auth/me', { name: name || null }),
+  /** The change closes every session, so this one continues with the token that comes back. */
+  changePassword: async (currentPassword: string, newPassword: string) => {
+    const { accessToken } = await send<AuthResponse>('POST', '/auth/change-password', { currentPassword, newPassword });
+    setAccessToken(accessToken, localStorage.getItem(TOKEN_KEY) !== null);
+  },
   verifyEmail: (token: string) => send<{ ok: boolean }>('POST', '/auth/verify-email', { token }),
   magicLink: (token: string) => send<AuthResponse>('POST', '/auth/magic-link/verify', { token }),
   resendVerification: () => send<{ ok: boolean }>('POST', '/auth/resend-verification'),
@@ -262,6 +271,8 @@ export const api = {
 
   workspaces: () => request<List<Workspace>>('/workspaces'),
   createWorkspace: (name: string, slug?: string) => send<Workspace>('POST', '/workspaces', { name, ...(slug ? { slug } : {}) }),
+  updateWorkspace: (id: string, body: { name: string; description: string | null }) =>
+    send<Workspace>('PATCH', `/workspaces/${id}`, body),
   members: (workspaceId: string) => request<List<Member>>(`/workspaces/${workspaceId}/members`),
   projects: (workspaceId: string) => request<List<Project>>(`/workspaces/${workspaceId}/projects`),
   createProject: (workspaceId: string, body: { name: string; description?: string }) =>

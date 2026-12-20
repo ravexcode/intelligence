@@ -41,7 +41,8 @@ function Search({ i18n, workspace }: Ready) {
     ['Approvals', '/dashboard/approvals'],
     ['Usage', '/dashboard/usage'],
     ['Members', '/user/profiles'],
-    ['Settings', '/user/settings'],
+    ['Team settings', '/dashboard/settings'],
+    ['Your settings', '/user/settings'],
     ['Documentation', '/product/mcp'],
   ].map(([title, href]) => ({ kind: t('Pages'), title: t(title as string), note: '', href: href as string }));
   const needle = normalize(query.trim());

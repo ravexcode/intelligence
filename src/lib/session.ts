@@ -57,6 +57,19 @@ export function loadSession(): Promise<Session> {
   return pending;
 }
 
+const CHANGED = 'session-change';
+
+/** Call after editing the account or a workspace, so the menus show the new names. */
+export function refreshSession() {
+  pending = undefined;
+  window.dispatchEvent(new Event(CHANGED));
+}
+
+export function onSessionChange(listener: () => void) {
+  window.addEventListener(CHANGED, listener);
+  return () => window.removeEventListener(CHANGED, listener);
+}
+
 /** Records belong to one workspace, so switching lands on the overview unless a path in it is given. */
 export function selectWorkspace(id: string, path = '/dashboard') {
   localStorage.setItem(WORKSPACE_KEY, id);
