@@ -117,6 +117,18 @@ export const ERROR_TEXT: Record<string, string> = {
   GITHUB_NOT_CONNECTED: 'GitHub isn’t connected to this workspace.',
 };
 
+/** Field names a VALIDATION_ERROR points at (`config.model` becomes `model`). */
+export function invalidFields(error: unknown): string[] {
+  const { code, message } = (error ?? {}) as ApiError;
+  if (code !== 'VALIDATION_ERROR' || !message) return [];
+  try {
+    const details = JSON.parse(message) as { path?: string }[];
+    return details.map((item) => item.path?.split('.').pop() ?? '').filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
 /** Text for a failed request. Backend messages are in Spanish, so known codes are mapped here. */
 export function errorMessage(error: unknown, t: Translate = (text) => text): string {
   if (error && typeof error === 'object' && 'status' in error) {
@@ -342,6 +354,105 @@ export type ProviderInfo = {
 export type SavedSecret = { id: string; name: string; provider?: string | null; hint: string | null };
 type List<T> = { data: T[]; nextCursor?: string | null };
 
+// Agents: backend/src/routes/agents.ts
+export type AgentConfig = {
+  instructions: string;
+  model: string;
+  fallbackModel?: string | null;
+  tools: string[];
+  maxSteps: number;
+  timeoutMs: number;
+  maxCost?: number | null;
+  temperature?: number | null;
+  note?: string;
+};
+export type AgentVersion = Required<Omit<AgentConfig, 'note'>> & {
+  id: string;
+  version: number;
+  note: string | null;
+  createdAt: string;
+};
+export type Agent = {
+  id: string;
+  projectId: string | null;
+  name: string;
+  description: string | null;
+  updatedAt: string;
+  latestVersion: AgentVersion | null;
+};
+export type AgentDetail = Agent & { versionCount: number; testCaseCount: number };
+export type AgentTool = { id: string; label: string; description: string; writes: boolean };
+export type AgentTestResult = {
+  id: string;
+  version: number;
+  status: 'SUCCEEDED' | 'FAILED';
+  input: string;
+  output: string | null;
+  error: string | null;
+  model: string | null;
+  cost: number;
+  durationMs: number;
+  promptTokens: number;
+  completionTokens: number;
+};
+export type AgentTestResponse = { version: number; data: AgentTestResult[] };
+
+// Kanban: backend/src/routes/kanban.ts
+export type CardPriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
+export type BoardSummary = { id: string; name: string; description: string | null; updatedAt: string; cardCount: number };
+export type BoardColumn = { id: string; name: string; position: number };
+export type Card = {
+  id: string;
+  columnId: string;
+  title: string;
+  description: string | null;
+  position: number;
+  priority: CardPriority;
+  labels: string[];
+  version: number;
+  updatedAt: string;
+  commentCount?: number;
+};
+export type Board = { id: string; name: string; description: string | null; columns: BoardColumn[]; cards: Card[] };
+export type CardInput = { title?: string; description?: string | null; priority?: CardPriority };
+
+// GitHub: backend/src/routes/github.ts
+export type GitHubStatus = {
+  configured: boolean;
+  installation: { id: string; accountLogin: string; accountType: string; suspendedAt: string | null } | null;
+  repositoryCount: number;
+};
+export type Repository = {
+  id: string;
+  fullName: string;
+  private: boolean;
+  defaultBranch: string | null;
+  htmlUrl: string;
+  issueCount: number;
+};
+export type Issue = {
+  id: string;
+  repositoryId: string;
+  repository: string | null;
+  number: number;
+  title: string;
+  state: string;
+  isPullRequest: boolean;
+  merged: boolean | null;
+  authorLogin: string | null;
+  labels: string[];
+  htmlUrl: string;
+  githubUpdatedAt: string | null;
+};
+export type IssueQuery = { repositoryId?: string; state?: 'open' | 'closed' | 'all'; type?: 'issue' | 'pull_request' | 'all' };
+
+const query = (values: Record<string, string | number | undefined>) => {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(values)) if (value !== undefined && value !== '') params.set(key, String(value));
+  const text = params.toString();
+  return text ? `?${text}` : '';
+};
+
 /** Keeps the access token of a new session in memory. */
 function keep(response: AuthResponse): AuthResponse {
   setAccessToken(response.accessToken);
@@ -437,4 +548,35 @@ export const api = {
   addConnection: (name: string, connectionString: string) =>
     send<SavedSecret>('POST', '/connection-strings', { name, connectionString }),
   deleteConnection: (id: string) => send<void>('DELETE', `/connection-strings/${id}`),
+
+  agents: (workspaceId: string) => request<List<Agent>>(`/workspaces/${workspaceId}/agents`),
+  createAgent: (workspaceId: string, body: { name: string; description?: string; projectId?: string; config: AgentConfig }) =>
+    send<Agent>('POST', `/workspaces/${workspaceId}/agents`, body),
+  agent: (id: string) => request<AgentDetail>(`/agents/${id}`),
+  agentTools: () => request<List<AgentTool>>('/agents/tools'),
+  agentVersions: (id: string) => request<List<AgentVersion>>(`/agents/${id}/versions`),
+  /** Versions are immutable: a configuration change is always a new one. */
+  saveAgentVersion: (id: string, config: AgentConfig) => send<AgentVersion>('POST', `/agents/${id}/versions`, config),
+  testAgent: (id: string, version: number, input: string) =>
+    send<AgentTestResponse>('POST', `/agents/${id}/playground`, { version, input }),
+
+  boards: (workspaceId: string) => request<List<BoardSummary>>(`/workspaces/${workspaceId}/boards`),
+  /** Without `columns` the server creates its default ones. */
+  createBoard: (workspaceId: string, name: string) => send<Board>('POST', `/workspaces/${workspaceId}/boards`, { name }),
+  board: (id: string) => request<Board>(`/boards/${id}`),
+  createCard: (boardId: string, body: CardInput & { title: string; columnId: string }) =>
+    send<Card>('POST', `/boards/${boardId}/cards`, body),
+  /** `version` is the one the person saw; the server answers 409 CARD_CONFLICT if it changed. */
+  updateCard: (boardId: string, cardId: string, version: number, body: CardInput) =>
+    send<Card>('PATCH', `/boards/${boardId}/cards/${cardId}`, { ...body, version }),
+  moveCard: (boardId: string, cardId: string, body: { columnId: string; position: number; version: number }) =>
+    send<Card>('POST', `/boards/${boardId}/cards/${cardId}/move`, body),
+
+  github: (workspaceId: string) => request<GitHubStatus>(`/workspaces/${workspaceId}/github`),
+  installGitHub: (workspaceId: string) => send<{ url: string }>('POST', `/workspaces/${workspaceId}/github/install`),
+  syncGitHub: (workspaceId: string) =>
+    send<{ repositories: number; issues: number }>('POST', `/workspaces/${workspaceId}/github/sync`),
+  repositories: (workspaceId: string) => request<List<Repository>>(`/workspaces/${workspaceId}/repositories`),
+  issues: (workspaceId: string, filters: IssueQuery = {}) =>
+    request<List<Issue>>(`/workspaces/${workspaceId}/issues${query(filters)}`),
 };

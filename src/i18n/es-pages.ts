@@ -829,7 +829,7 @@ export const pagesEs: Record<string, string> = {
   "Platform": "Plataforma",
   "Team": "Equipo",
   "Soon": "Pronto",
-  "Issues": "Issues",
+  "Issues": "Incidencias",
   "Kanban board": "Tablero Kanban",
   "GitHub issues of your repositories, ready to hand to an agent.":
     "Issues de GitHub de tus repositorios, listos para asignar a un agente.",
@@ -844,6 +844,9 @@ export const pagesEs: Record<string, string> = {
   "You can’t use this section yet. Workflows, runs and approvals already work.":
     "Esta sección aún no se puede usar. Los workflows, las ejecuciones y las aprobaciones ya funcionan.",
   "See the roadmap": "Ver la hoja de ruta",
+  "You can’t use this section yet. It opens when its API is ready.":
+    "Esta sección aún no se puede usar. Se abrirá cuando su API esté lista.",
+  "GitHub repositories this workspace can read.": "Repositorios de GitHub que este workspace puede leer.",
   "From a drawing to a running workflow.": "De un dibujo a un workflow en marcha.",
   "Every run has a budget you set and approvals you decide.":
     "Cada ejecución tiene un presupuesto que fijas y aprobaciones que decides.",

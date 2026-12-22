@@ -1,6 +1,9 @@
 ---
 import AppLayout from '../../layouts/AppLayout.astro';
+import AgentsView from '../../components/islands/app/agents';
 import ApprovalsView from '../../components/islands/app/approvals';
+import { IssuesView, RepositoriesView } from '../../components/islands/app/github';
+import KanbanView from '../../components/islands/app/kanban';
 import RunsView from '../../components/islands/app/runs';
 import UsageView from '../../components/islands/app/usage';
 import WorkflowsView from '../../components/islands/app/workflows';
@@ -23,6 +26,10 @@ const { t, l, locale } = useI18n(Astro.url);
   {section.id === 'runs' && <RunsView lang={locale} client:load />}
   {section.id === 'approvals' && <ApprovalsView lang={locale} client:load />}
   {section.id === 'usage' && <UsageView lang={locale} client:load />}
+  {section.id === 'agents' && <AgentsView lang={locale} client:load />}
+  {section.id === 'kanban' && <KanbanView lang={locale} client:load />}
+  {section.id === 'repositories' && <RepositoriesView lang={locale} client:load />}
+  {section.id === 'issues' && <IssuesView lang={locale} client:load />}
   {
     !section.ready && (
       <>
@@ -34,7 +41,7 @@ const { t, l, locale } = useI18n(Astro.url);
         </header>
         <div class="ap-empty">
           <h2>{t('In development')}</h2>
-          <p>{t('You can’t use this section yet. Workflows, runs and approvals already work.')}</p>
+          <p>{t('You can’t use this section yet. It opens when its API is ready.')}</p>
           <p><a href={l('/#roadmap')} class="btn btn-ghost">{t('See the roadmap')}</a></p>
         </div>
       </>

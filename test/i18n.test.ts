@@ -5,9 +5,20 @@ import { appEs } from '../src/i18n/es-app';
 import { pricing } from '../src/data/site';
 import { pagesEs } from '../src/i18n/es-pages';
 import { ERROR_TEXT } from '../src/lib/api';
+import { TOOL_TEXT } from '../src/components/islands/app/agents';
+import { SETUP_ERRORS } from '../src/components/islands/app/github';
+import { PRIORITIES } from '../src/components/islands/app/kanban';
+import { appSections } from '../src/data/site';
 
 /** Texts the islands translate through a variable, so the literal scan below misses them. */
-const extraTexts: string[] = ['Create workflow', 'Publish version', 'Start run'];
+const extraTexts: string[] = [
+  'Create workflow',
+  'Publish version',
+  'Start run',
+  ...Object.values(TOOL_TEXT).flatMap((tool) => [tool.label, tool.description]),
+  ...Object.values(SETUP_ERRORS),
+  ...PRIORITIES.map((item) => item.label),
+];
 
 /** Words written the same in both languages. */
 const SAME = new Set(['Legal', 'Kanban', 'Intelligence Labs', 'Scale+']);
@@ -51,7 +62,13 @@ describe('Spanish copy', () => {
       for (const text of [plan.blurb, plan.cta, ...plan.features]) if (!(text in appEs)) missing.push(`pricing: ${text}`);
     }
     for (const text of Object.values(ERROR_TEXT)) if (!(text in appEs)) missing.push(`errors: ${text}`);
-    for (const text of extraTexts) if (!(text in appEs)) missing.push(`dynamic: ${text}`);
+    for (const text of extraTexts) if (!(text in appEs) && !SAME.has(text)) missing.push(`dynamic: ${text}`);
+    // Section titles and descriptions reach the pages through a variable too.
+    for (const section of appSections) {
+      for (const text of [section.title, section.description]) {
+        if (!(text in pagesEs) && !(text in appEs)) missing.push(`sections: ${text}`);
+      }
+    }
     expect(missing).toEqual([]);
   });
 });

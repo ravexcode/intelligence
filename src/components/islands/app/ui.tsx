@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
-import { LoaderCircle, TriangleAlert } from 'lucide-preact';
+import { ArrowLeft, LoaderCircle, TriangleAlert } from 'lucide-preact';
 import { appI18n, type AppI18n } from '../../../i18n/app';
 import type { Locale } from '../../../i18n/core';
 import { errorMessage, type ApiError, type Workspace } from '../../../lib/api';
@@ -45,24 +45,27 @@ export function useLoad<T>(load: () => Promise<T>, deps: unknown[], pollMs = 0) 
   return { data, error, reload };
 }
 
-/** Runs one action at a time and keeps its error text. */
+/** Runs one action at a time and keeps its error text and the raw error. */
 export function useAction({ t }: AppI18n) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [reason, setReason] = useState<unknown>();
   const run = async (action: () => Promise<unknown>) => {
     setBusy(true);
     setError('');
+    setReason(undefined);
     try {
       await action();
       return true;
-    } catch (reason) {
-      setError(errorMessage(reason, t));
+    } catch (cause) {
+      setError(errorMessage(cause, t));
+      setReason(cause);
       return false;
     } finally {
       setBusy(false);
     }
   };
-  return { busy, error, run };
+  return { busy, error, reason, run };
 }
 
 export function Loading({ t }: Pick<AppI18n, 't'>) {
@@ -227,6 +230,50 @@ export function Empty({ title, children }: { title: string; children?: Component
       <h2>{title}</h2>
       {children}
     </div>
+  );
+}
+
+/** A labelled form field whose error sits right under it. */
+export function Field({
+  id,
+  label,
+  hint,
+  invalid,
+  t,
+  children,
+}: {
+  id: string;
+  label: string;
+  hint?: string;
+  invalid?: boolean;
+  children: ComponentChildren;
+} & Pick<AppI18n, 't'>) {
+  return (
+    <div class="field">
+      <label class="label" for={id}>
+        {label}
+      </label>
+      {children}
+      {hint && !invalid && (
+        <p class="ap-hint" id={`${id}-hint`}>
+          {hint}
+        </p>
+      )}
+      {invalid && (
+        <p class="ap-field-error" id={`${id}-error`}>
+          {t('Check this value.')}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Back link at the top of a detail view. */
+export function BackLink({ href, children }: { href: string; children: ComponentChildren }) {
+  return (
+    <a class="ap-back" href={href}>
+      <ArrowLeft size={15} /> {children}
+    </a>
   );
 }
 
