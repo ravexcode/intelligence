@@ -406,6 +406,8 @@ export const appEs: Record<string, string> = {
   // Sessions
   "You don’t have access to this action.": "No tienes permiso para esta acción.",
   "This session was ended. Sign in again.": "Esta sesión se cerró. Vuelve a iniciar sesión.",
+  "You’re still signed in: the server didn’t end this session. Check your connection and try again.":
+    "Sigues con la sesión iniciada: el servidor no cerró esta sesión. Revisa tu conexión y vuelve a intentarlo.",
   "This server can’t list sessions yet. You can still sign out of this browser.":
     "Este servidor aún no puede listar las sesiones. Puedes cerrar la sesión en este navegador.",
   "Couldn’t load this section.": "No se pudo cargar esta sección.",

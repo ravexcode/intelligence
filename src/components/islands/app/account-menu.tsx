@@ -1,9 +1,9 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { ChevronDown, LogOut, Plus, Settings } from 'lucide-preact';
 import { appI18n, type LangProps } from '../../../i18n/app';
 import { loadSession, onSessionChange, selectWorkspace, signOut } from '../../../lib/session';
-import { useLoad } from './ui';
+import { ErrorNote, useLoad } from './ui';
 
 function useSession() {
   const { data, reload } = useLoad(loadSession, []);
@@ -42,12 +42,30 @@ export function WorkspaceSwitcher({ lang }: LangProps) {
 
 /** `children` are the static links the layout adds to the menu. */
 export function UserMenu({ lang, children }: LangProps & { children?: ComponentChildren }) {
-  const { t, l } = appI18n(lang);
+  const i18n = appI18n(lang);
+  const { t, l } = i18n;
   const data = useSession();
+  const menu = useRef<HTMLDetailsElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<unknown>();
   const email = data?.user.email ?? t('Account');
   const name = data?.user.name || email.split('@')[0]!;
+
+  // A sign-out the server did not confirm keeps the page and says so.
+  const leave = async () => {
+    setBusy(true);
+    setFailure(undefined);
+    try {
+      await signOut();
+    } catch (error) {
+      setFailure(error);
+      setBusy(false);
+      if (menu.current) menu.current.open = true;
+    }
+  };
+
   return (
-    <details class="ap-menu up ap-profile">
+    <details class="ap-menu up ap-profile" ref={menu}>
       <summary>
         <span class="ap-avatar" aria-hidden="true">
           {name.charAt(0).toUpperCase()}
@@ -63,9 +81,10 @@ export function UserMenu({ lang, children }: LangProps & { children?: ComponentC
           <Settings size={15} /> {t('Your settings')}
         </a>
         {children}
-        <button type="button" onClick={() => void signOut()}>
+        <button type="button" disabled={busy} onClick={() => void leave()}>
           <LogOut size={15} /> {t('Sign out')}
         </button>
+        {failure !== undefined && <ErrorNote i18n={i18n} error={failure} />}
       </div>
     </details>
   );

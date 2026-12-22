@@ -1,14 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import {
   API_URL,
+  ERROR_TEXT,
   LEGACY_TOKEN_KEY,
+  SIGN_OUT_PENDING_KEY,
   api,
   dropLegacyToken,
+  errorMessage,
   getAccessToken,
   refreshAccessToken,
   resolveApiUrl,
   setAccessToken,
   setUnauthorizedHandler,
+  signOutPending,
 } from '../src/lib/api';
 import { describeUserAgent } from '../src/lib/user-agent';
 import { sortSessions } from '../src/components/islands/app/sessions';
@@ -189,18 +193,83 @@ describe('api client', () => {
     expect(reasons).toEqual([]);
   });
 
-  it('signs out on the server and forgets the token even offline', async () => {
+  it('signs out on the server and forgets the token', async () => {
     setAccessToken('token');
     mockFetch({ '/auth/logout': () => json(204, null) });
     await api.logout();
     expect(calls[0]!.url).toBe(`${API_URL}/auth/logout`);
     expect(calls[0]!.init).toMatchObject({ method: 'POST', credentials: 'include' });
     expect(getAccessToken()).toBeNull();
+    expect(signOutPending()).toBe(false);
+    expect(localStorage.length).toBe(0);
+  });
 
+  it('a session the server already ended counts as signed out', async () => {
     setAccessToken('token');
-    mockFetch({});
+    mockFetch({ '/auth/logout': () => json(401, { error: { code: 'SESSION_REVOKED' } }) });
     await api.logout();
     expect(getAccessToken()).toBeNull();
+    expect(signOutPending()).toBe(false);
+  });
+
+  it.each([
+    ['offline', () => mockFetch({}), 0],
+    ['a server error', () => mockFetch({ '/auth/logout': () => json(500, { error: { code: 'INTERNAL' } }) }), 500],
+  ])('a sign-out that fails (%s) is reported and blocks the next renewal', async (_case, setup, status) => {
+    setAccessToken('token');
+    setup();
+    const failure = await api.logout().then(
+      () => undefined,
+      (error: unknown) => error,
+    );
+    expect(failure).toMatchObject({ status, code: 'SIGN_OUT_FAILED' });
+    expect(errorMessage(failure)).toBe(ERROR_TEXT.SIGN_OUT_FAILED);
+    // Still signed in here, and nothing secret was stored: only the flag.
+    expect(getAccessToken()).toBe('token');
+    expect(signOutPending()).toBe(true);
+    expect(Object.keys(localStorage)).toEqual([SIGN_OUT_PENDING_KEY]);
+    expect(localStorage.getItem(SIGN_OUT_PENDING_KEY)).toBe('1');
+    expect(sessionStorage.length).toBe(0);
+
+    // The next page load must not renew from the cookie: it retries the sign-out instead.
+    setAccessToken(null);
+    calls.length = 0;
+    mockFetch({ '/auth/refresh': () => json(200, { accessToken: 'silent' }) });
+    await expect(refreshAccessToken()).resolves.toBe('expired');
+    expect(calls.map((call) => call.url.replace(API_URL, ''))).toEqual(['/auth/logout']);
+    expect(getAccessToken()).toBeNull();
+    expect(signOutPending()).toBe(true);
+
+    // Once the server confirms, the flag goes and the session is still not renewed.
+    calls.length = 0;
+    mockFetch({ '/auth/logout': () => json(204, null), '/auth/refresh': () => json(200, { accessToken: 'silent' }) });
+    await expect(refreshAccessToken()).resolves.toBe('expired');
+    expect(calls.map((call) => call.url.replace(API_URL, ''))).toEqual(['/auth/logout']);
+    expect(signOutPending()).toBe(false);
+    expect(localStorage.length).toBe(0);
+  });
+
+  it('a request that hits 401 during a pending sign-out does not renew the session', async () => {
+    const reasons: unknown[] = [];
+    setUnauthorizedHandler((reason) => reasons.push(reason));
+    setAccessToken('token');
+    localStorage.setItem(SIGN_OUT_PENDING_KEY, '1');
+    mockFetch({
+      '/auth/me': () => json(401, { error: { code: 'UNAUTHORIZED' } }),
+      '/auth/refresh': () => json(200, { accessToken: 'silent' }),
+    });
+    await expect(api.me()).rejects.toMatchObject({ status: 401 });
+    expect(calls.some((call) => call.url.endsWith('/auth/refresh'))).toBe(false);
+    expect(getAccessToken()).toBeNull();
+    expect(reasons).toEqual(['expired']);
+  });
+
+  it('signing in again clears a pending sign-out', async () => {
+    localStorage.setItem(SIGN_OUT_PENDING_KEY, '1');
+    mockFetch({ '/auth/login': () => json(200, { accessToken: 'new' }) });
+    await api.login('ana@example.com', 'password-1');
+    expect(signOutPending()).toBe(false);
+    expect(localStorage.length).toBe(0);
   });
 
   it('trades the OAuth code for a session', async () => {

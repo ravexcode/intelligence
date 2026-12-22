@@ -120,8 +120,19 @@ function AcceptToken({ i18n, user, token, onJoined, onGone }: Props & { token: s
   const { t, l } = i18n;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError>();
+  // Kept apart from `error`: a failed sign-out must not hide the switch button.
+  const [switchError, setSwitchError] = useState<unknown>();
   const mismatch = error?.code === 'INVITATION_EMAIL_MISMATCH';
   const invalid = error?.code === 'INVALID_INVITATION' || error?.code === 'VALIDATION_ERROR';
+
+  const switchTo = async () => {
+    setSwitchError(undefined);
+    try {
+      await switchAccount();
+    } catch (cause) {
+      setSwitchError(cause);
+    }
+  };
 
   const accept = async () => {
     setBusy(true);
@@ -149,8 +160,9 @@ function AcceptToken({ i18n, user, token, onJoined, onGone }: Props & { token: s
           {invalid ? t('This invitation is invalid, expired or already used. Ask for a new one.') : errorMessage(error, t)}
         </AuthAlert>
       )}
+      {switchError !== undefined && <AuthAlert tone="error">{errorMessage(switchError, t)}</AuthAlert>}
       {mismatch ? (
-        <button type="button" class="btn btn-accent af-submit" onClick={() => void switchAccount()}>
+        <button type="button" class="btn btn-accent af-submit" onClick={() => void switchTo()}>
           {t('Sign in with another account')}
         </button>
       ) : invalid ? (

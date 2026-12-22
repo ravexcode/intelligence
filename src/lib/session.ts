@@ -94,11 +94,17 @@ export function goToApp() {
 
 let pending: Promise<Session> | undefined;
 
-/** The access token lives in memory, so every page load renews it from the refresh cookie. */
+/**
+ * The access token lives in memory, so every page load renews it from the
+ * refresh cookie. A revoked or reused session explains itself on the sign-in
+ * page; no cookie, an expired one or a pending sign-out show nothing, because
+ * on a page load they look the same as an anonymous visit.
+ */
 async function ensureToken(): Promise<boolean> {
   if (getAccessToken()) return true;
-  if ((await refreshAccessToken()) === 'ok') return true;
-  goToSignIn(); // No session to begin with: nothing to explain.
+  const result = await refreshAccessToken();
+  if (result === 'ok') return true;
+  goToSignIn(result === 'ended' ? 'ended' : null);
   return false;
 }
 
@@ -167,19 +173,30 @@ export function leftWorkspace() {
   window.location.assign(localized('/dashboard'));
 }
 
+/** Runs a sign-out; if the server did not confirm it, the page stays and the error goes to the caller. */
+async function logoutHere() {
+  leaving = true;
+  try {
+    await api.logout();
+  } catch (error) {
+    leaving = false;
+    throw error;
+  }
+  localStorage.removeItem(WORKSPACE_KEY);
+}
+
 /** Signs out but keeps a pending invitation, so the person can sign in with the invited account. */
 export async function switchAccount() {
-  leaving = true;
-  await api.logout();
-  localStorage.removeItem(WORKSPACE_KEY);
+  await logoutHere();
   window.location.replace(`${localized('/auth/signin')}?${new URLSearchParams({ next: localized('/invite') })}`);
 }
 
-/** Voluntary sign-out: the server ends the session, and the sign-in page shows no notice. */
+/**
+ * Voluntary sign-out: the server ends the session, and the sign-in page shows
+ * no notice. Rejects with SIGN_OUT_FAILED when the server did not confirm it.
+ */
 export async function signOut() {
-  leaving = true;
-  await api.logout();
-  localStorage.removeItem(WORKSPACE_KEY);
+  await logoutHere();
   window.location.replace(localized('/auth/signin'));
 }
 

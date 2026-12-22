@@ -168,3 +168,105 @@ test('signing out ends the session on the server', async ({ page }) => {
   await page.goto('/dashboard');
   await expect(page).toHaveURL(/\/auth\/signin\/?\?next=/);
 });
+
+// F2: the notice also shows when the revoked session is found on a page load.
+for (const code of ['SESSION_REVOKED', 'SESSION_REUSED']) {
+  test(`a page load with a ${code} session explains it on the sign-in page`, async ({ page }) => {
+    await mockApi(page);
+    await page.route(`${API}/auth/refresh`, (route) => route.fulfill({ status: 401, json: { error: { code } } }));
+    await page.goto('/dashboard');
+    await expect(page).toHaveURL(/\/auth\/signin\/?\?next=%2Fdashboard$/);
+    await expect(page.getByRole('alert')).toHaveText('This session was ended. Sign in again.');
+  });
+}
+
+test('an anonymous page load reaches sign-in without a notice', async ({ page }) => {
+  await mockApi(page, { signedIn: false });
+  await page.goto('/dashboard');
+  await expect(page).toHaveURL(/\/auth\/signin\/?\?next=%2Fdashboard$/);
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+// F3: a sign-out the server did not confirm must say so and must not sign in again by itself.
+test('a failed sign-out is reported and the next visit does not sign in silently', async ({ page }) => {
+  const state = await mockApi(page);
+  let apiDown = true;
+  const logouts: number[] = [];
+  await page.route(`${API}/auth/logout`, (route) => {
+    if (apiDown) return route.abort('internetdisconnected');
+    logouts.push(Date.now());
+    state.signedIn = false;
+    return route.fulfill({ status: 204 });
+  });
+
+  await page.goto('/dashboard');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Acme');
+  await page.locator('.ap-profile summary').click();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.locator('.ap-profile').getByRole('alert')).toHaveText(
+    'You’re still signed in: the server didn’t end this session. Check your connection and try again.',
+  );
+  await expect(page).toHaveURL(/\/dashboard\/?$/);
+
+  // Web storage holds no token: only the selected workspace and a non-secret flag.
+  const stored = await page.evaluate(() => ({ local: { ...localStorage }, session: { ...sessionStorage } }));
+  expect(stored.session).toEqual({});
+  expect(Object.keys(stored.local).filter((key) => key !== 'workspace_id')).toEqual(['sign_out_pending']);
+  expect(stored.local.sign_out_pending).toBe('1');
+
+  // The server is still down: a new visit neither renews the cookie nor enters.
+  const refreshes = state.refreshes;
+  await page.goto('/dashboard');
+  await expect(page).toHaveURL(/\/auth\/signin\/?\?next=%2Fdashboard$/);
+  expect(state.refreshes).toBe(refreshes);
+
+  // The server is back (the cookie would still work): the visit finishes the sign-out instead.
+  apiDown = false;
+  await page.goto('/dashboard');
+  await expect(page).toHaveURL(/\/auth\/signin\/?\?next=%2Fdashboard$/);
+  expect(state.refreshes).toBe(refreshes);
+  expect(logouts).toHaveLength(1);
+  expect(await page.evaluate(() => localStorage.getItem('sign_out_pending'))).toBeNull();
+
+  // Signing in again works as usual.
+  await page.getByLabel('Email').fill('ana@example.com');
+  await page.getByLabel('Password', { exact: true }).fill('password-1');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard\/?$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Acme');
+});
+
+test('a failed sign-out from the sessions list says so and keeps the page', async ({ page }) => {
+  await mockApi(page);
+  await page.route(`${API}/auth/sessions`, (route) => route.fulfill({ json: { data: [session('s1', true, CHROME_MAC)] } }));
+  await page.route(`${API}/auth/logout`, (route) => route.fulfill({ status: 503, json: { error: { code: 'UNAVAILABLE' } } }));
+  await page.goto('/user/settings#sessions');
+  const section = page.locator('#sessions');
+  await section.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await expect(section.getByRole('alert')).toContainText('You’re still signed in');
+  await expect(page).toHaveURL(/\/user\/settings/);
+});
+
+// F5: sign-up offers "Keep me signed in" like sign-in does.
+for (const remember of [true, false]) {
+  test(`sign-up sends remember=${remember}`, async ({ page }) => {
+    await mockApi(page, { signedIn: false });
+    await page.route(`${API}/auth/register`, (route) =>
+      route.fulfill({ status: 201, json: { id: 'u1', email: 'ana@example.com' } }),
+    );
+    const bodies: unknown[] = [];
+    page.on('request', (request) => {
+      if (request.url().endsWith('/auth/login')) bodies.push(request.postDataJSON());
+    });
+    await page.goto('/auth/signup');
+    const keep = page.getByLabel('Keep me signed in');
+    await expect(keep).toBeChecked();
+    if (!remember) await keep.uncheck();
+    await page.getByLabel('Email').fill('ana@example.com');
+    await page.getByLabel('Password', { exact: true }).fill('a-long-password-1');
+    await page.getByRole('button', { name: 'Create account' }).click();
+    await expect(page).toHaveURL(/\/dashboard\/?$/);
+    expect(bodies).toEqual([{ email: 'ana@example.com', password: 'a-long-password-1', remember }]);
+  });
+}

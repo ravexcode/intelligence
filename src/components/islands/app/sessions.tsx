@@ -31,9 +31,10 @@ export function Sessions({ i18n }: { i18n: AppI18n }) {
       return (
         <>
           <p class="ap-hint">{t('This server can’t list sessions yet. You can still sign out of this browser.')}</p>
-          <button type="button" class="btn btn-ghost" onClick={() => void signOut()}>
+          <button type="button" class="btn btn-ghost" disabled={action.busy} onClick={() => void action.run(signOut)}>
             {t('Sign out')}
           </button>
+          {action.error && <ErrorNote i18n={i18n} error={action.error} />}
         </>
       );
     }
@@ -73,7 +74,7 @@ export function Sessions({ i18n }: { i18n: AppI18n }) {
                 <small>{t('Last active {date}', { date: formatDate(item.lastUsedAt, lang) })}</small>
               </span>
               {item.current ? (
-                <button type="button" class="btn btn-quiet btn-sm" disabled={action.busy} onClick={() => void signOut()}>
+                <button type="button" class="btn btn-quiet btn-sm" disabled={action.busy} onClick={() => void action.run(signOut)}>
                   {t('Sign out')}
                 </button>
               ) : confirming === item.id ? (

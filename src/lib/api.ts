@@ -6,7 +6,9 @@
  * Sessions: the access token (15 min) lives in memory only. The refresh token
  * is an httpOnly cookie scoped to /api/v1/auth that this code never sees; a
  * page load or an expired token asks `/auth/refresh` for a new access token.
- * Nothing auth-related is written to localStorage or sessionStorage.
+ * No token or secret is written to localStorage or sessionStorage. The only
+ * auth-related entry is `sign_out_pending` = '1': a sign-out the server did
+ * not confirm, which blocks renewing from the cookie until it does.
  */
 import type { Translate } from '../i18n/core';
 
@@ -51,6 +53,30 @@ export function dropLegacyToken() {
   }
 }
 dropLegacyToken();
+
+/**
+ * Set while a sign-out waits for the server. Not a secret: it only says that
+ * this browser must not renew the session from the httpOnly cookie. It lives in
+ * localStorage so a new tab or a restarted browser honours it too.
+ */
+export const SIGN_OUT_PENDING_KEY = 'sign_out_pending';
+
+export function signOutPending(): boolean {
+  try {
+    return globalThis.localStorage?.getItem(SIGN_OUT_PENDING_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function markSignOutPending(pending: boolean) {
+  try {
+    if (pending) globalThis.localStorage?.setItem(SIGN_OUT_PENDING_KEY, '1');
+    else globalThis.localStorage?.removeItem(SIGN_OUT_PENDING_KEY);
+  } catch {
+    /* Storage blocked: the error the sign-out shows is then the only guard. */
+  }
+}
 
 export function setAccessToken(token: string | null) {
   accessToken = token;
@@ -97,6 +123,7 @@ export const ERROR_TEXT: Record<string, string> = {
   SESSION_INVALID: 'Your session expired. Sign in again.',
   SESSION_REVOKED: 'This session was ended. Sign in again.',
   SESSION_REUSED: 'This session was ended. Sign in again.',
+  SIGN_OUT_FAILED: 'You’re still signed in: the server didn’t end this session. Check your connection and try again.',
   ORIGIN_NOT_ALLOWED: 'This site isn’t allowed to use the Intelligence API. Contact support.',
   FORBIDDEN: 'You don’t have access to this action.',
   INVALID_INVITATION: 'This invitation is invalid, expired or already used. Ask for a new one.',
@@ -205,6 +232,12 @@ let refreshing: Promise<RefreshResult> | null = null;
 export function refreshAccessToken(): Promise<RefreshResult> {
   const asked = Date.now();
   refreshing ??= withLock(async (): Promise<RefreshResult> => {
+    // A sign-out the server never confirmed: finish it instead of renewing.
+    if (signOutPending()) {
+      setAccessToken(null);
+      if ((await finishSignOut()).ended) forget();
+      return 'expired';
+    }
     // Another tab renewed the session while this one waited for the lock.
     if (accessToken && tokenSetAt > asked) return 'ok';
     const res = await fetch(`${API_URL}/auth/refresh`, {
@@ -518,10 +551,34 @@ const query = (values: Record<string, string | number | undefined>) => {
   return text ? `?${text}` : '';
 };
 
-/** Keeps the access token of a new session in memory. */
+/** Keeps the access token of a new session in memory; a new session replaces a pending sign-out. */
 function keep(response: AuthResponse): AuthResponse {
+  markSignOutPending(false);
   setAccessToken(response.accessToken);
   return response;
+}
+
+/**
+ * Asks the server to end the session of the refresh cookie. A 2xx ends it; a
+ * 401 means the server already holds no session for this cookie. Otherwise
+ * (offline: status 0) the pending flag stays. Never rejects.
+ */
+async function finishSignOut(): Promise<{ ended: boolean; status: number }> {
+  let status = 0;
+  try {
+    const res = await fetch(`${API_URL}/auth/logout`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'content-type': 'application/json' },
+      body: '{}',
+    });
+    status = res.status;
+  } catch {
+    /* Offline or the API is down. */
+  }
+  const ended = (status >= 200 && status < 300) || status === 401;
+  markSignOutPending(!ended);
+  return { ended, status };
 }
 
 export const api = {
@@ -550,17 +607,16 @@ export const api = {
   forgotPassword: (email: string) => send<{ ok: boolean }>('POST', '/auth/forgot-password', { email }),
   resetPassword: (token: string, password: string) =>
     send<{ ok: boolean }>('POST', '/auth/reset-password', { token, password }),
-  /** Ends this session on the server, then forgets it here even when the network fails. */
+  /**
+   * Ends this session on the server. Only then is it forgotten here. When the
+   * server does not confirm, the httpOnly cookie still works, so this rejects
+   * with SIGN_OUT_FAILED, keeps the page signed in, and leaves the pending
+   * flag: no page renews from the cookie until a retry reaches the server.
+   */
   logout: async () => {
-    try {
-      await fetch(`${API_URL}/auth/logout`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'content-type': 'application/json' },
-        body: '{}',
-      });
-    } catch {
-      /* Offline: the cookie lives until it expires, but this browser is signed out. */
+    const { ended, status } = await finishSignOut();
+    if (!ended) {
+      throw { status, code: 'SIGN_OUT_FAILED', message: 'Sign-out not confirmed by the server' } satisfies ApiError;
     }
     forget();
   },
