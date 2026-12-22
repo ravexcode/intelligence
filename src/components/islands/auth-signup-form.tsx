@@ -17,6 +17,8 @@ export default function AuthSignupForm({ lang }: LangProps) {
   const { t, l } = appI18n(lang);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  // Same default as sign-in; unchecked, the session ends with the browser (shared computers).
+  const [remember, setRemember] = useState(true);
   const [errors, setErrors] = useState<{ email?: string | undefined; password?: string | undefined }>({});
   const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -34,7 +36,7 @@ export default function AuthSignupForm({ lang }: LangProps) {
     setBusy(true);
     try {
       await api.register(email.trim(), password);
-      await api.login(email.trim(), password);
+      await api.login(email.trim(), password, remember);
       goToApp();
     } catch (error) {
       setFormError(errorMessage(error, t));
@@ -65,6 +67,12 @@ export default function AuthSignupForm({ lang }: LangProps) {
           isNew
           t={t}
         />
+        <div class="af-row">
+          <label class="checkbox">
+            <input type="checkbox" checked={remember} onChange={(event) => setRemember(event.currentTarget.checked)} />
+            <span>{t('Keep me signed in')}</span>
+          </label>
+        </div>
         <SubmitButton busy={busy}>{busy ? t('Creating account…') : t('Create account')}</SubmitButton>
       </form>
 
