@@ -1,7 +1,7 @@
 import { TrendingDown, TrendingUp } from 'lucide-preact';
 import { dayStart, smoothPath, weekActivity } from '../../../lib/activity';
 import { api, type RunSummary } from '../../../lib/api';
-import { ErrorNote, Loading, useLoad, type Ready } from './ui';
+import { LoadState, useLoad, type Ready } from './ui';
 
 const PAGE = 100;
 const MAX_PAGES = 5;
@@ -25,13 +25,24 @@ async function recentRuns(workspaceId: string) {
 }
 
 export function WeekChart({ i18n, workspace }: Pick<Ready, 'i18n' | 'workspace'>) {
-  const { t, lang } = i18n;
-  const { data, error, reload } = useLoad(() => recentRuns(workspace.id), [workspace.id], 60_000);
-  if (!data) {
-    return error ? <ErrorNote i18n={i18n} error={error} retry={() => void reload()} /> : <Loading t={t} />;
-  }
+  const state = useLoad(() => recentRuns(workspace.id), [workspace.id], 60_000);
+  return (
+    <section class="ap-week" aria-labelledby="week-title" aria-busy={state.data === undefined && state.error === undefined}>
+      <h2 id="week-title" class="ap-kicker">{i18n.t('This week')}</h2>
+      <LoadState i18n={i18n} state={state}>
+        {(data) => <Week i18n={i18n} {...data} />}
+      </LoadState>
+    </section>
+  );
+}
 
-  const { days, total, previous } = weekActivity(data.runs);
+function Week({ i18n, runs, complete }: { i18n: Ready['i18n']; runs: RunSummary[]; complete: boolean }) {
+  const { t, lang } = i18n;
+  const { days, total, previous } = weekActivity(runs);
+  // Comparing two empty weeks says nothing.
+  if (complete && total === 0 && previous === 0) {
+    return <p class="ap-week-change ap-week-head">{t('No runs this week')}</p>;
+  }
   const change = total - previous;
   const signed = change > 0 ? `+${change}` : `−${Math.abs(change)}`;
   const top = Math.max(1, ...days.map((day) => day.count));
@@ -43,10 +54,9 @@ export function WeekChart({ i18n, workspace }: Pick<Ready, 'i18n' | 'workspace'>
   const runsText = (count: number) => (count === 1 ? t('1 run') : t('{count} runs', { count }));
 
   return (
-    <section class="ap-week" aria-labelledby="week-title">
-      <h2 id="week-title" class="ap-kicker">{t('This week')}</h2>
+    <>
       <div class="ap-week-head">
-        {data.complete ? (
+        {complete ? (
           <>
             <p class="ap-week-change">
               {change === 0 ? t('Same as last week') : t('{change} vs. last week', { change: signed })}
@@ -56,10 +66,10 @@ export function WeekChart({ i18n, workspace }: Pick<Ready, 'i18n' | 'workspace'>
             <p class="ap-hint">{total === 1 ? t('1 run this week') : t('{count} runs this week', { count: total })}</p>
           </>
         ) : (
-          <p class="ap-week-change">{t('More than {count} runs recently', { count: data.runs.length })}</p>
+          <p class="ap-week-change">{t('More than {count} runs recently', { count: runs.length })}</p>
         )}
       </div>
-      {data.complete && (
+      {complete && (
         <div class="ap-chart">
           <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" aria-hidden="true">
             <defs>
@@ -88,6 +98,6 @@ export function WeekChart({ i18n, workspace }: Pick<Ready, 'i18n' | 'workspace'>
           </ol>
         </div>
       )}
-    </section>
+    </>
   );
 }

@@ -62,7 +62,11 @@ const groups = [
       { id: 'settings', title: 'Settings', href: '/dashboard/settings', icon: Settings, ready: true },
     ],
   },
-];
+]
+  // Sections without a backend contract stay out of the menu; their URLs explain it.
+  .map((group) => ({ ...group, items: group.items.filter((item) => item.ready) }))
+  .filter((group) => group.items.length > 0);
+const unready = appSections.some((item) => !item.ready);
 ---
 
 <BaseLayout title={`${title} · Intelligence`} bodyClass="app-ui" noindex>
@@ -70,7 +74,14 @@ const groups = [
   <div class="app-shell">
     <header class="app-bar">
       <a href={l('/dashboard')} aria-label={t('Dashboard')}><Logo /></a>
-      <button type="button" class="btn-icon" popovertarget="app-sidebar" aria-label={t('Open menu')}>
+      <button
+        type="button"
+        class="btn-icon app-menu-open"
+        popovertarget="app-sidebar"
+        popovertargetaction="show"
+        aria-label={t('Open menu')}
+        aria-controls="app-sidebar"
+      >
         <Icon name="menu" size={20} />
       </button>
     </header>
@@ -87,6 +98,15 @@ const groups = [
         >
           <Icon name="search" size={16} />
         </a>
+        <button
+          type="button"
+          class="sidebar-close"
+          popovertarget="app-sidebar"
+          popovertargetaction="hide"
+          aria-label={t('Close menu')}
+        >
+          <Icon name="x" size={18} />
+        </button>
       </div>
 
       <nav aria-label={t('Workspace')}>
@@ -102,11 +122,17 @@ const groups = [
                 >
                   <item.icon size={18} strokeWidth={1.4} aria-hidden="true" />
                   <span>{t(item.title)}</span>
-                  {!item.ready && <small>{t('Soon')}</small>}
                 </a>
               ))}
             </div>
           ))
+        }
+        {
+          unready && (
+            <a href={l('/#roadmap')} class="nav-item nav-secondary">
+              <span>{t('Roadmap')}</span>
+            </a>
+          )
         }
       </nav>
 
@@ -131,6 +157,23 @@ const groups = [
       event.preventDefault();
       window.location.assign(localizePath('/user/search', localeFromPath(pathname)));
     });
+
+    // Mobile menu: the popover already closes on Escape and outside clicks.
+    // Focus moves into it when it opens and back to the menu button when it closes.
+    const sidebar = document.getElementById('app-sidebar');
+    const opener = document.querySelector<HTMLButtonElement>('.app-menu-open');
+    sidebar?.addEventListener('toggle', (event) => {
+      const { newState } = event as ToggleEvent;
+      if (newState === 'open') {
+        sidebar.querySelector<HTMLElement>('.sidebar-close')?.focus();
+        opener?.setAttribute('aria-expanded', 'true');
+      } else {
+        opener?.setAttribute('aria-expanded', 'false');
+        if (!sidebar.contains(document.activeElement) && document.activeElement !== document.body) return;
+        opener?.focus();
+      }
+    });
+    opener?.setAttribute('aria-expanded', 'false');
   </script>
 </BaseLayout>
 
@@ -175,11 +218,12 @@ const groups = [
   }
   .sidebar-top {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     align-items: center;
     gap: 4px;
   }
-  .sidebar-search {
+  .sidebar-search,
+  .sidebar-close {
     display: grid;
     place-items: center;
     inline-size: 34px;
@@ -187,8 +231,12 @@ const groups = [
     border-radius: var(--r-xs);
     color: var(--text-muted);
   }
+  .sidebar-close {
+    display: none;
+  }
   .sidebar-search:hover,
-  .sidebar-search.active {
+  .sidebar-search.active,
+  .sidebar-close:hover {
     background: var(--card);
     color: var(--text);
   }
@@ -202,28 +250,37 @@ const groups = [
   }
   .nav-group {
     display: grid;
-    gap: 5px;
+    gap: 2px;
   }
   .nav-group p {
-    font-size: var(--fs-xs);
-    line-height: 15px;
+    margin-block-end: 4px;
+    padding-inline: 8px;
+    font-size: var(--fs-sm);
+    line-height: 16px;
     color: var(--text-muted);
   }
   .nav-item {
     display: flex;
     align-items: center;
-    gap: 7px;
-    min-block-size: 26px;
-    padding: 0 5px;
+    gap: 9px;
+    min-block-size: 34px;
+    padding: 0 8px;
     border-radius: 6px;
-    font-size: var(--fs-md);
+    font-size: var(--fs-base);
+    color: var(--text);
+  }
+  .nav-item svg {
     color: var(--text-muted);
   }
   .nav-item:hover {
-    color: var(--text);
+    background: var(--surface-2);
   }
   .nav-item.active {
     background: var(--card);
+    font-weight: 600;
+    box-shadow: inset 2px 0 0 var(--accent);
+  }
+  .nav-item.active svg {
     color: var(--text);
   }
   .nav-item:focus-visible {
@@ -232,9 +289,10 @@ const groups = [
   .nav-item span {
     flex: 1;
   }
-  .nav-item small {
-    font-size: var(--fs-2xs);
-    color: var(--text-dim);
+  .nav-secondary {
+    margin-block-start: auto;
+    font-size: var(--fs-md);
+    color: var(--text-muted);
   }
   .ap-view {
     inline-size: min(100%, 1118px);
@@ -265,8 +323,17 @@ const groups = [
     .sidebar::backdrop {
       background: rgba(0, 0, 0, 0.65);
     }
+    .sidebar-close {
+      display: grid;
+    }
+    .app-bar .btn-icon,
+    .sidebar-search,
+    .sidebar-close {
+      inline-size: 44px;
+      block-size: 44px;
+    }
     .nav-item {
-      min-block-size: 40px;
+      min-block-size: 44px;
     }
     .ap-view {
       padding-block: 24px 56px;

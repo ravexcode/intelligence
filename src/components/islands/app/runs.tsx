@@ -8,6 +8,8 @@ import {
   Empty,
   ErrorNote,
   Loading,
+  LoadStatus,
+  NoResults,
   PageHead,
   Status,
   WithWorkspace,
@@ -44,12 +46,12 @@ export function RunTable({ i18n, runs }: { i18n: AppI18n; runs: RunSummary[] }) 
                 <a href={l(`/dashboard/runs?id=${run.id}`)}>{run.workflow.name}</a>
                 <small>v{run.workflow.version}</small>
               </th>
-              <td>
+              <td data-label={t('Status')}>
                 <Status value={run.status} t={t} />
               </td>
-              <td>{formatDate(run.createdAt, lang)}</td>
-              <td>{formatDuration(run.startedAt, run.finishedAt)}</td>
-              <td class="num">{formatCost(run.cost)}</td>
+              <td data-label={t('Created')}>{formatDate(run.createdAt, lang)}</td>
+              <td data-label={t('Duration')}>{formatDuration(run.startedAt, run.finishedAt)}</td>
+              <td class="num" data-label={t('Cost')}>{formatCost(run.cost)}</td>
             </tr>
           ))}
         </tbody>
@@ -112,13 +114,15 @@ function RunList({ i18n, workspace }: Ready) {
           </button>
         ))}
       </div>
-      {error !== undefined && <ErrorNote i18n={i18n} error={error} retry={() => void reload()} />}
-      {!data && error === undefined && <Loading t={t} />}
-      {data?.runs.length === 0 && (
-        <Empty title={status ? t('No runs with this status') : t('No runs yet')}>
-          {!status && <p>{t('Open a published workflow and choose Run.')}</p>}
-        </Empty>
-      )}
+      <LoadStatus i18n={i18n} state={{ data, error, reload }} />
+      {data?.runs.length === 0 &&
+        (status ? (
+          <NoResults t={t} clear={() => setStatus('')} />
+        ) : (
+          <Empty title={t('No runs yet')}>
+            <p>{t('Open a published workflow and choose Run.')}</p>
+          </Empty>
+        ))}
       {data && data.runs.length > 0 && <RunTable i18n={i18n} runs={data.runs} />}
       {data?.hasMore && (
         <button type="button" class="btn btn-ghost ap-more" onClick={() => setCount(count + PAGE)}>

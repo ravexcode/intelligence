@@ -1,14 +1,24 @@
 import type { LangProps } from '../../../i18n/app';
-import { api } from '../../../lib/api';
+import { api, type Usage as UsageReport } from '../../../lib/api';
 import { ModelMeters } from './meters';
-import { Empty, ErrorNote, Loading, PageHead, Status, WithWorkspace, formatCost, useLoad, type Ready } from './ui';
+import { Empty, LoadStatus, PageHead, Status, WithWorkspace, formatCost, useLoad, type Ready } from './ui';
 
 function Usage({ i18n, workspace }: Ready) {
-  const { t, lang } = i18n;
-  const { data, error, reload } = useLoad(() => api.usage(workspace.id), [workspace.id]);
-  if (!data) {
-    return error ? <ErrorNote i18n={i18n} error={error} retry={() => void reload()} /> : <Loading t={t} />;
+  const { t } = i18n;
+  const state = useLoad(() => api.usage(workspace.id), [workspace.id]);
+  if (!state.data) {
+    return (
+      <>
+        <PageHead title={t('Usage')} sub={t('Runs, tokens and model cost of the workspace.')} />
+        <LoadStatus i18n={i18n} state={state} />
+      </>
+    );
   }
+  return <UsageData i18n={i18n} data={state.data} />;
+}
+
+function UsageData({ i18n, data }: { i18n: Ready['i18n']; data: UsageReport }) {
+  const { t, lang } = i18n;
   const number = new Intl.NumberFormat(lang);
   const { models } = data;
   const sum = (value: (item: (typeof models)[number]) => number) =>
@@ -71,10 +81,10 @@ function Usage({ i18n, workspace }: Ready) {
                     <th scope="row">
                       {item.model} <small>{item.provider}</small>
                     </th>
-                    <td class="num">{number.format(item.calls)}</td>
-                    <td class="num">{number.format(item.promptTokens)}</td>
-                    <td class="num">{number.format(item.completionTokens)}</td>
-                    <td class="num">{formatCost(item.cost)}</td>
+                    <td class="num" data-label={t('Calls')}>{number.format(item.calls)}</td>
+                    <td class="num" data-label={t('Input tokens')}>{number.format(item.promptTokens)}</td>
+                    <td class="num" data-label={t('Output tokens')}>{number.format(item.completionTokens)}</td>
+                    <td class="num" data-label={t('Cost')}>{formatCost(item.cost)}</td>
                   </tr>
                 ))}
               </tbody>

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { LoaderCircle, TriangleAlert } from 'lucide-preact';
 import { appI18n, type AppI18n } from '../../../i18n/app';
 import type { Locale } from '../../../i18n/core';
-import { errorMessage, type Workspace } from '../../../lib/api';
+import { errorMessage, type ApiError, type Workspace } from '../../../lib/api';
 import { createWorkspace, loadSession, type Session } from '../../../lib/session';
 
 export type Ready = { i18n: AppI18n; workspace: Workspace; session: Session };
@@ -85,6 +85,104 @@ export function ErrorNote({ i18n, error, retry }: { i18n: AppI18n; error: unknow
         </button>
       )}
     </div>
+  );
+}
+
+const isForbidden = (error: unknown) => (error as ApiError | undefined)?.status === 403;
+
+/** A block that never loaded. A 403 cannot be fixed by retrying, so it gets no button. */
+export function SectionError({ i18n, error, retry }: { i18n: AppI18n; error: unknown; retry: () => void }) {
+  if (isForbidden(error)) return <ErrorNote i18n={i18n} error={i18n.t('You don’t have access to this action.')} />;
+  return <ErrorNote i18n={i18n} error={i18n.t('Couldn’t load this section.')} retry={retry} />;
+}
+
+export type Loaded<T> = { data: T | undefined; error: unknown; reload: () => Promise<void> };
+
+/**
+ * Loading, first failure and stale data for one block. Children only render
+ * after a successful read, so an empty state never stands in for an error;
+ * a later failed refresh keeps the last data and says so.
+ */
+export function LoadState<T>({
+  i18n,
+  state: { data, error, reload },
+  children,
+}: {
+  i18n: AppI18n;
+  state: Loaded<T>;
+  children: (data: T) => ComponentChildren;
+}) {
+  if (data === undefined) {
+    return error === undefined ? <Loading t={i18n.t} /> : <SectionError i18n={i18n} error={error} retry={() => void reload()} />;
+  }
+  return (
+    <>
+      {error !== undefined && !isForbidden(error) && (
+        <p class="ap-stale" role="status">
+          <TriangleAlert size={15} aria-hidden="true" />
+          <span>{i18n.t('Couldn’t refresh. Showing previous data.')}</span>
+          <button type="button" class="ap-link" onClick={() => void reload()}>
+            {i18n.t('Try again')}
+          </button>
+        </p>
+      )}
+      {children(data)}
+    </>
+  );
+}
+
+/** Only the loading, error and stale notes of a block whose content renders elsewhere. */
+export function LoadStatus<T>({ i18n, state }: { i18n: AppI18n; state: Loaded<T> }) {
+  return (
+    <LoadState i18n={i18n} state={state}>
+      {() => null}
+    </LoadState>
+  );
+}
+
+/** A titled section of a page that loads on its own; the title stays while it loads. */
+export function Block<T>({
+  i18n,
+  state,
+  id,
+  title,
+  actions,
+  class: className = 'ap-section',
+  children,
+}: {
+  i18n: AppI18n;
+  state: Loaded<T>;
+  id: string;
+  title: string;
+  actions?: ComponentChildren;
+  class?: string;
+  children: (data: T) => ComponentChildren;
+}) {
+  return (
+    <section class={className} aria-labelledby={id} aria-busy={state.data === undefined && state.error === undefined}>
+      {actions ? (
+        <div class="ap-section-head">
+          <h2 id={id}>{title}</h2>
+          {actions}
+        </div>
+      ) : (
+        <h2 id={id}>{title}</h2>
+      )}
+      <LoadState i18n={i18n} state={state}>
+        {children}
+      </LoadState>
+    </section>
+  );
+}
+
+/** Filters that match nothing: say so and offer the way back. */
+export function NoResults({ t, clear }: { clear: () => void } & Pick<AppI18n, 't'>) {
+  return (
+    <Empty title={t('No results')}>
+      <button type="button" class="btn btn-ghost" onClick={clear}>
+        {t('Clear filters')}
+      </button>
+    </Empty>
   );
 }
 

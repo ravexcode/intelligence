@@ -7,6 +7,7 @@ export const pagesEs: Record<string, string> = {
   "Docs": "Documentación",
   "Main": "Principal",
   "Open menu": "Abrir menú",
+  "Close menu": "Cerrar menú",
   "Dashboard": "Panel",
   "Intelligence Labs. All rights reserved.": "Intelligence Labs. Todos los derechos reservados.",
   "Built with Astro + Preact": "Hecho con Astro + Preact",

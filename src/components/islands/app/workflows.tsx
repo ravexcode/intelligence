@@ -1,14 +1,19 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { Plus } from 'lucide-preact';
 import type { LangProps } from '../../../i18n/app';
 import { api } from '../../../lib/api';
 import { WorkflowEditor } from './workflow-editor';
-import { Empty, ErrorNote, Loading, PageHead, WithWorkspace, formatDate, useAction, useLoad, type Ready } from './ui';
+import { Empty, ErrorNote, LoadStatus, PageHead, WithWorkspace, formatDate, useAction, useLoad, type Ready } from './ui';
 
 function WorkflowList({ i18n, workspace }: Ready) {
   const { t, l, lang } = i18n;
   const [name, setName] = useState('');
   const [projectId, setProjectId] = useState('');
+  const input = useRef<HTMLInputElement>(null);
+  // The dashboard's "Create workflow" lands here with #wf-name.
+  useEffect(() => {
+    if (window.location.hash === '#wf-name') input.current?.focus();
+  }, []);
   const { data, error, reload } = useLoad(async () => {
     const [workflows, projects] = await Promise.all([api.workflows(workspace.id), api.projects(workspace.id)]);
     return { workflows: workflows.data, projects: projects.data };
@@ -41,7 +46,7 @@ function WorkflowList({ i18n, workspace }: Ready) {
             <label class="label" for="wf-name">
               {t('New workflow name')}
             </label>
-            <input id="wf-name" class="input" required maxLength={100} value={name} onInput={(event) => setName(event.currentTarget.value)} />
+            <input ref={input} id="wf-name" class="input" required maxLength={100} value={name} onInput={(event) => setName(event.currentTarget.value)} />
           </div>
           {projects.length > 1 && (
             <div class="field">
@@ -68,8 +73,7 @@ function WorkflowList({ i18n, workspace }: Ready) {
           {create.error && <ErrorNote i18n={i18n} error={create.error} />}
         </form>
       )}
-      {error !== undefined && <ErrorNote i18n={i18n} error={error} retry={() => void reload()} />}
-      {!data && error === undefined && <Loading t={t} />}
+      <LoadStatus i18n={i18n} state={{ data, error, reload }} />
       {data?.workflows.length === 0 && (
         <Empty title={t('No workflows yet')}>
           <p>{t('Name the first one above. It opens with three steps ready to edit.')}</p>

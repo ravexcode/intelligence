@@ -429,4 +429,14 @@ export const appEs: Record<string, string> = {
   "Move or delete the cards before deleting the column.": "Mueve o elimina las tarjetas antes de eliminar la columna.",
   "GitHub is unavailable": "GitHub no está disponible",
   "GitHub isn’t connected to this workspace.": "GitHub no está conectado a este workspace.",
+  // Workspace states and onboarding
+  "No runs this week": "No hay ejecuciones esta semana",
+  "A workspace editor can start the first run.": "Una persona con permiso de edición puede iniciar la primera ejecución.",
+  "Run your first workflow": "Ejecuta tu primer workflow",
+  "Add a model provider": "Añadir proveedor de modelos",
+  "Publish version": "Publicar versión",
+  "Couldn’t refresh. Showing previous data.": "No se pudo actualizar. Se muestran los datos anteriores.",
+  "No results": "Sin resultados",
+  "Clear filters": "Limpiar filtros",
+  "Runs, tokens and model cost of the workspace.": "Ejecuciones, tokens y costo de modelos del workspace.",
 };

@@ -7,7 +7,7 @@ import { pagesEs } from '../src/i18n/es-pages';
 import { ERROR_TEXT } from '../src/lib/api';
 
 /** Texts the islands translate through a variable, so the literal scan below misses them. */
-const extraTexts: string[] = [];
+const extraTexts: string[] = ['Create workflow', 'Publish version', 'Start run'];
 
 /** Words written the same in both languages. */
 const SAME = new Set(['Legal', 'Kanban', 'Intelligence Labs', 'Scale+']);

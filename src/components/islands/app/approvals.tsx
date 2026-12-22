@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import type { AppI18n, LangProps } from '../../../i18n/app';
 import { api, type Approval } from '../../../lib/api';
-import { Empty, ErrorNote, Loading, PageHead, Status, WithWorkspace, formatDate, useAction, useLoad, type Ready } from './ui';
+import { Empty, ErrorNote, LoadStatus, PageHead, Status, WithWorkspace, formatDate, useAction, useLoad, type Ready } from './ui';
 
 interface DecisionProps {
   i18n: AppI18n;
@@ -83,8 +83,7 @@ function Approvals({ i18n, workspace }: Ready) {
   return (
     <>
       <PageHead title={t('Approvals')} sub={t('Runs that stopped to ask a person before they continue.')} />
-      {error !== undefined && <ErrorNote i18n={i18n} error={error} retry={() => void reload()} />}
-      {!data && error === undefined && <Loading t={t} />}
+      <LoadStatus i18n={i18n} state={{ data, error, reload }} />
       {data && pending.length === 0 && (
         <Empty title={t('Nothing is waiting for you')}>
           <p>{t('Runs appear here when they reach an approval step.')}</p>

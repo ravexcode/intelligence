@@ -41,7 +41,7 @@ function Members({ i18n, workspace }: Ready) {
                   <td>
                     <span class="ap-pill">{t(ROLE_LABELS[member.role])}</span>
                   </td>
-                  <td>{formatDate(member.joinedAt, lang)}</td>
+                  <td data-label={t('Joined')}>{formatDate(member.joinedAt, lang)}</td>
                 </tr>
               ))}
             </tbody>

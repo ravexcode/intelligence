@@ -1,139 +1,197 @@
-import { ArrowRight, Check, Network, Plus } from 'lucide-preact';
-import type { LangProps } from '../../../i18n/app';
-import { api } from '../../../lib/api';
+import { ArrowRight, Check, KeyRound, Network, Plus } from 'lucide-preact';
+import type { AppI18n, LangProps } from '../../../i18n/app';
+import { api, type Project, type WorkflowSummary } from '../../../lib/api';
+import { firstRunProgress, type FirstRunStep } from '../../../lib/onboarding';
 import { WeekChart } from './activity';
 import { ApprovalList } from './approvals';
 import { ModelMeters } from './meters';
-import { ErrorNote, Loading, PageHead, WithWorkspace, formatCost, useLoad, type Ready } from './ui';
+import { Block, LoadState, PageHead, WithWorkspace, formatCost, useLoad, type Ready } from './ui';
 
 const SHOWN_WORKFLOWS = 4;
 
+type Progress = { workflows: WorkflowSummary[]; hasRuns: boolean; hasProvider: boolean };
+
+const STEPS: { step: FirstRunStep; label: string }[] = [
+  { step: 'create', label: 'Create workflow' },
+  { step: 'publish', label: 'Publish version' },
+  { step: 'run', label: 'Start run' },
+];
+
+/** Before the first run: one main action, chosen by what the workspace already has. */
+function FirstRun({ i18n, data, canEdit }: { i18n: AppI18n; data: Progress; canEdit: boolean }) {
+  const { t, l } = i18n;
+  if (!canEdit) {
+    return (
+      <section class="ap-section ap-first-run" aria-labelledby="first-run">
+        <h2 id="first-run">{t('No runs yet')}</h2>
+        <p class="ap-hint">{t('A workspace editor can start the first run.')}</p>
+      </section>
+    );
+  }
+  const { step, workflowId, done } = firstRunProgress(data.workflows);
+  const href = workflowId ? `/dashboard/workflows?id=${workflowId}` : '/dashboard/workflows#wf-name';
+  const current = STEPS.find((item) => item.step === step)!;
+  return (
+    <section class="ap-section ap-first-run" aria-labelledby="first-run">
+      <h2 id="first-run">{t('Run your first workflow')}</h2>
+      <ol class="ap-setup">
+        {STEPS.map((item, index) => {
+          const finished = done.includes(item.step);
+          return (
+            <li key={item.step} class={finished ? 'done' : ''} aria-current={item.step === step ? 'step' : undefined}>
+              <span class="ap-setup-mark">{finished ? <Check size={14} aria-label={t('Done')} /> : index + 1}</span>
+              <span>{t(item.label)}</span>
+            </li>
+          );
+        })}
+      </ol>
+      <div class="ap-actions ap-first-action">
+        <a class="btn btn-accent" href={l(href)}>
+          {t(current.label)} <ArrowRight size={15} />
+        </a>
+        {/* Only the run needs a model, and even then a workflow without agent steps runs without one. */}
+        {step === 'run' && !data.hasProvider && (
+          <a class="btn btn-ghost" href={l('/user/settings#providers')}>
+            <KeyRound size={15} /> {t('Add a model provider')}
+          </a>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function Usage({ i18n, workspace }: Pick<Ready, 'i18n' | 'workspace'>) {
+  const { t, l } = i18n;
+  const usage = useLoad(() => api.usage(workspace.id), [workspace.id], 60_000);
+  return (
+    <section class="ap-split" aria-labelledby="usage-title" aria-busy={usage.data === undefined && usage.error === undefined}>
+      <div>
+        <h2 id="usage-title">{t('AI agents usage')}</h2>
+        <LoadState i18n={i18n} state={usage}>
+          {({ models }) =>
+            models.length === 0 ? (
+              <p class="ap-none">{t('No usage yet')}</p>
+            ) : (
+              <>
+                <p class="ap-hint">{t('Share of model calls this month')}</p>
+                <ModelMeters models={models} limit={3} />
+              </>
+            )
+          }
+        </LoadState>
+      </div>
+      {/* Cost only appears once something was measured. */}
+      {usage.data && usage.data.models.length > 0 && (
+        <div>
+          <h2>{t('Model cost this month')}</h2>
+          <p class="ap-figure">{formatCost(usage.data.models.reduce((sum, item) => sum + Number(item.cost), 0))} USD</p>
+          <a href={l('/dashboard/usage')} class="btn btn-soft btn-sm">
+            {t('See usage')}
+          </a>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Projects({ i18n, projects, workflows }: { i18n: AppI18n; projects: Project[]; workflows: WorkflowSummary[] }) {
+  const { t, l } = i18n;
+  return (
+    <>
+      {projects.length === 0 && <p class="ap-none">{t('No projects yet')}</p>}
+      <ul class="ap-cards">
+        {projects.map((project) => {
+          const own = workflows.filter((item) => item.projectId === project.id);
+          const hidden = own.length - SHOWN_WORKFLOWS;
+          return (
+            <li key={project.id}>
+              <h3>{project.name}</h3>
+              {project.description && <p>{project.description}</p>}
+              <div class="ap-pills">
+                {own.slice(0, SHOWN_WORKFLOWS).map((item) => (
+                  <a key={item.id} class="ap-pill accent" href={l(`/dashboard/workflows?id=${item.id}`)}>
+                    <Network size={12} aria-hidden="true" /> <span>{item.name}</span>
+                  </a>
+                ))}
+                {hidden > 0 && (
+                  <a class="ap-pill" href={l('/dashboard/workflows')}>
+                    {t('{count} more', { count: hidden })}
+                  </a>
+                )}
+                {own.length === 0 && <span class="ap-pill">{t('No workflows yet')}</span>}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
+
+/**
+ * Each block loads on its own, so a failing read (usage, say) never hides the
+ * next step. Pending approvals stay first.
+ */
 function Overview({ i18n, workspace }: Ready) {
   const { t, l } = i18n;
-  const { data, error, reload } = useLoad(
-    async () => {
-      const [projects, workflows, runs, approvals, usage, providers] = await Promise.all([
-        api.projects(workspace.id),
+  const canEdit = workspace.role !== 'VIEWER';
+  const approvals = useLoad(() => api.approvals(workspace.id, 'PENDING'), [workspace.id], 15_000);
+  const projects = useLoad(() => api.projects(workspace.id).then(({ data }) => data), [workspace.id], 60_000);
+  const progress = useLoad(
+    async (): Promise<Progress> => {
+      const [workflows, runs, providers] = await Promise.all([
         api.workflows(workspace.id),
         api.runs(workspace.id, { limit: 1 }),
-        api.approvals(workspace.id, 'PENDING'),
-        api.usage(workspace.id),
-        api.providers(),
+        // Provider keys belong to the person and only decide a hint, so a failure hides nothing.
+        api.providers().catch(() => ({ data: [{}] })),
       ]);
-      return {
-        projects: projects.data,
-        workflows: workflows.data,
-        hasRuns: runs.data.length > 0,
-        approvals: approvals.data,
-        models: usage.models,
-        hasProvider: providers.data.length > 0,
-      };
+      return { workflows: workflows.data, hasRuns: runs.data.length > 0, hasProvider: providers.data.length > 0 };
     },
     [workspace.id],
     15_000,
   );
-
-  if (!data) {
-    return error ? <ErrorNote i18n={i18n} error={error} retry={() => void reload()} /> : <Loading t={t} />;
-  }
-
-  const canEdit = workspace.role !== 'VIEWER';
-  const cost = data.models.reduce((sum, item) => sum + Number(item.cost), 0);
-  const setup = [
-    { label: t('Add a model provider key'), done: data.hasProvider, href: '/user/settings#providers' },
-    { label: t('Create a workflow'), done: data.workflows.length > 0, href: '/dashboard/workflows' },
-    { label: t('Publish it'), done: data.workflows.some((item) => item.latestVersion !== null), href: '/dashboard/workflows' },
-    { label: t('Start the first run'), done: data.hasRuns, href: '/dashboard/workflows' },
-  ];
+  const waiting = (approvals.data?.data.length ?? 0) > 0 || approvals.error !== undefined;
 
   return (
     <>
       <PageHead title={workspace.name} />
-      {error !== undefined && <ErrorNote i18n={i18n} error={error} retry={() => void reload()} />}
 
-      {data.approvals.length > 0 && (
-        <section class="ap-section">
-          <h2>{t('Waiting for you')}</h2>
-          <ApprovalList i18n={i18n} items={data.approvals} canDecide={canEdit} onChange={reload} />
-        </section>
+      {waiting && (
+        <Block i18n={i18n} state={approvals} id="waiting" title={t('Waiting for you')}>
+          {({ data }) => <ApprovalList i18n={i18n} items={data} canDecide={canEdit} onChange={approvals.reload} />}
+        </Block>
       )}
 
-      <WeekChart i18n={i18n} workspace={workspace} />
-
-      <div class="ap-split">
-        <section>
-          <h2>{t('AI agents usage')}</h2>
-          <p class="ap-hint">{t('Share of model calls this month')}</p>
-          {data.models.length === 0 && <p class="ap-none">{t('No usage yet')}</p>}
-          <ModelMeters models={data.models} limit={3} />
-        </section>
-        <section>
-          <h2>{t('Model cost this month')}</h2>
-          <p class="ap-figure">{formatCost(cost)} USD</p>
-          <a href={l('/dashboard/usage')} class="btn btn-soft btn-sm">
-            {t('See usage')}
-          </a>
-        </section>
+      <div aria-busy={progress.data === undefined && progress.error === undefined}>
+        <LoadState i18n={i18n} state={progress}>
+          {(data) =>
+            data.hasRuns ? (
+              <>
+                <WeekChart i18n={i18n} workspace={workspace} />
+                <Usage i18n={i18n} workspace={workspace} />
+              </>
+            ) : (
+              <FirstRun i18n={i18n} data={data} canEdit={canEdit} />
+            )
+          }
+        </LoadState>
       </div>
 
-      {setup.some((step) => !step.done) && (
-        <section class="ap-section">
-          <h2>{t('Get set up')}</h2>
-          <ol class="ap-setup">
-            {setup.map((step, index) => (
-              <li key={step.label} class={step.done ? 'done' : ''}>
-                <span class="ap-setup-mark">
-                  {step.done ? <Check size={14} aria-label={t('Done')} /> : index + 1}
-                </span>
-                {step.done ? (
-                  <span>{step.label}</span>
-                ) : (
-                  <a href={l(step.href)}>
-                    {step.label} <ArrowRight size={15} />
-                  </a>
-                )}
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
-
-      <section class="ap-section">
-        <div class="ap-section-head">
-          <h2>{t('Current projects')}</h2>
-          {canEdit && (
+      <Block
+        i18n={i18n}
+        state={projects}
+        id="projects"
+        title={t('Current projects')}
+        actions={
+          canEdit && (
             <a href={l('/get-started')} class="btn btn-soft btn-sm">
               <Plus size={15} /> {t('New project')}
             </a>
-          )}
-        </div>
-        {data.projects.length === 0 && <p class="ap-none">{t('No projects yet')}</p>}
-        <ul class="ap-cards">
-          {data.projects.map((project) => {
-            const workflows = data.workflows.filter((item) => item.projectId === project.id);
-            const hidden = workflows.length - SHOWN_WORKFLOWS;
-            return (
-              <li key={project.id}>
-                <h3>{project.name}</h3>
-                {project.description && <p>{project.description}</p>}
-                <div class="ap-pills">
-                  {workflows.slice(0, SHOWN_WORKFLOWS).map((item) => (
-                    <a key={item.id} class="ap-pill accent" href={l(`/dashboard/workflows?id=${item.id}`)}>
-                      <Network size={12} aria-hidden="true" /> <span>{item.name}</span>
-                    </a>
-                  ))}
-                  {hidden > 0 && (
-                    <a class="ap-pill" href={l('/dashboard/workflows')}>
-                      {t('{count} more', { count: hidden })}
-                    </a>
-                  )}
-                  {workflows.length === 0 && <span class="ap-pill">{t('No workflows yet')}</span>}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
+          )
+        }
+      >
+        {(data) => <Projects i18n={i18n} projects={data} workflows={progress.data?.workflows ?? []} />}
+      </Block>
     </>
   );
 }

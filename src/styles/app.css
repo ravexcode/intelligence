@@ -121,6 +121,9 @@ a.ap-pill.accent:hover { background: var(--accent-deep); }
 .ap-setup .done { color: var(--text-dim); }
 .ap-setup-mark { display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid var(--line-strong); border-radius: 50%; font-size: var(--fs-sm); }
 .ap-setup .done .ap-setup-mark { color: var(--success); }
+.ap-setup [aria-current='step'] { color: var(--text); font-weight: 600; }
+.ap-first-action { margin-block-start: 16px; }
+.ap-first-run .ap-setup li { min-height: 48px; }
 
 /* Tables */
 .ap-table-wrap { overflow-x: auto; }
@@ -313,4 +316,12 @@ a.ap-pill.accent:hover { background: var(--accent-deep); }
   .ap-step-row { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
   .ap-decision .input { width: 100%; }
   .ap-results span { display: none; }
+  /* Tables become one card per row; each cell names its column. */
+  .ap-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ap-table, .ap-table tbody, .ap-table tr { display: block; }
+  .ap-table tbody tr { display: grid; gap: 4px; padding-block: 12px; border-block-end: 1px solid var(--line); }
+  .ap-table th, .ap-table td { display: block; padding: 0; border: 0; white-space: normal; }
+  .ap-table tbody th { min-width: 0; }
+  .ap-table .num { text-align: start; padding-inline-start: 0; }
+  .ap-table td[data-label]::before { content: attr(data-label) ': '; color: var(--text-dim); }
 }
