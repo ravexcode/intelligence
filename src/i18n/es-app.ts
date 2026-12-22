@@ -304,7 +304,7 @@ export const appEs: Record<string, string> = {
   "That email is already registered. Try signing in instead.":
     "Ese correo ya está registrado. Prueba a iniciar sesión.",
   "That email and password don’t match.": "El correo y la contraseña no coinciden.",
-  "Your session expired. Sign in again.": "Tu sesión venció. Inicia sesión de nuevo.",
+  "Your session expired. Sign in again.": "Tu sesión caducó. Vuelve a iniciar sesión.",
   "Your role doesn’t allow this action.": "Tu rol no permite esta acción.",
   "Your email is already verified.": "Tu correo ya está verificado.",
   "That workspace name is taken. Try another one.":
@@ -403,4 +403,30 @@ export const appEs: Record<string, string> = {
   "Creating…": "Creando…",
   "Launch": "Crear proyecto",
   "Go to the dashboard": "Ir al panel",
+  // Sessions
+  "You don’t have access to this action.": "No tienes permiso para esta acción.",
+  "This session was ended. Sign in again.": "Esta sesión se cerró. Vuelve a iniciar sesión.",
+  "This server can’t list sessions yet. You can still sign out of this browser.":
+    "Este servidor aún no puede listar las sesiones. Puedes cerrar la sesión en este navegador.",
+  "Couldn’t load this section.": "No se pudo cargar esta sección.",
+  "Session revoked": "Sesión revocada",
+  "Unknown device": "Dispositivo desconocido",
+  "This device": "Este dispositivo",
+  "Last active {date}": "Última actividad: {date}",
+  "Sign out this device?": "¿Cerrar sesión en este dispositivo?",
+  "Revoke session": "Revocar sesión",
+  "Cancel": "Cancelar",
+  "No other active sessions": "No hay otras sesiones activas",
+  "Sign out everywhere": "Cerrar sesión en todos los dispositivos",
+  "This includes this device.": "Esto incluye este dispositivo.",
+  "Active sessions": "Sesiones activas",
+  "Devices signed in to your account.": "Dispositivos con sesión iniciada en tu cuenta.",
+  "There is already an agent with that name.": "Ya existe un agente con ese nombre.",
+  "Add a model provider key in your settings to run tests.":
+    "Añade una clave de proveedor de modelos en tus ajustes para ejecutar pruebas.",
+  "Write an input to test.": "Escribe una entrada para probar.",
+  "This card changed. Review it and try again.": "Esta tarjeta cambió. Revísala y vuelve a intentarlo.",
+  "Move or delete the cards before deleting the column.": "Mueve o elimina las tarjetas antes de eliminar la columna.",
+  "GitHub is unavailable": "GitHub no está disponible",
+  "GitHub isn’t connected to this workspace.": "GitHub no está conectado a este workspace.",
 };

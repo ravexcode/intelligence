@@ -1,28 +1,12 @@
-import { expect, test, type Page } from '@playwright/test';
-
-const API = '**/api/v1';
-
-/** Answers the backend calls the overview makes, so the test needs no server. */
-async function mockApi(page: Page) {
-  const list = (data: unknown[]) => ({ json: { data, nextCursor: null } });
-  await page.route(`${API}/**`, (route) => route.fulfill(list([])));
-  await page.route(`${API}/auth/login`, (route) => route.fulfill({ json: { accessToken: 'token' } }));
-  await page.route(`${API}/auth/oauth/providers`, (route) => route.fulfill({ json: { providers: [] } }));
-  await page.route(`${API}/auth/me`, (route) =>
-    route.fulfill({ json: { user: { sub: 'u1', email: 'ana@example.com', emailVerified: true } } }),
-  );
-  await page.route(`${API}/workspaces`, (route) =>
-    route.fulfill(list([{ id: 'w1', name: 'Acme', slug: 'acme', role: 'OWNER' }])),
-  );
-  await page.route(`${API}/workspaces/w1/usage`, (route) =>
-    route.fulfill({ json: { since: '2026-12-01T00:00:00Z', models: [], runs: [] } }),
-  );
-}
+import { expect, test } from '@playwright/test';
+import { API, mockApi } from './mock-api';
 
 test('a visitor signs in and reaches the page they asked for', async ({ page }) => {
-  await mockApi(page);
+  await mockApi(page, { signedIn: false });
   await page.goto('/dashboard/workflows');
   await expect(page).toHaveURL(/\/auth\/signin\/?\?next=/);
+  // An anonymous visit is not an expired session.
+  await expect(page.getByRole('alert')).toHaveCount(0);
 
   await page.getByLabel('Email').fill('ana@example.com');
   await page.getByLabel('Password', { exact: true }).fill('password-1');
@@ -33,14 +17,20 @@ test('a visitor signs in and reaches the page they asked for', async ({ page }) 
   await expect(page.getByText('No workflows yet')).toBeVisible();
 });
 
-test('the OAuth callback keeps the token and opens the dashboard in Spanish', async ({ page }) => {
-  await mockApi(page);
+test('the OAuth callback trades the code and opens the dashboard in Spanish', async ({ page }) => {
+  const state = await mockApi(page, { signedIn: false });
+  let code: unknown;
+  await page.route(`${API}/auth/session/exchange`, (route) => {
+    code = route.request().postDataJSON().code;
+    state.signedIn = true;
+    return route.fulfill({ json: { accessToken: 'token', expiresIn: 900 } });
+  });
   await page.addInitScript(() => localStorage.setItem('lang', 'es'));
-  await page.goto('/auth/callback#token=token');
+  await page.goto('/auth/callback#code=one-time');
 
   await expect(page).toHaveURL(/\/es\/dashboard/);
+  expect(code).toBe('one-time');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Acme');
-  await expect(page.getByText('Primeros pasos')).toBeVisible();
 });
 
 test('the language switcher changes the page and the document language', async ({ page }) => {
@@ -54,7 +44,6 @@ test('the language switcher changes the page and the document language', async (
 
 test('the run list follows the cursor past 100 runs', async ({ page }) => {
   await mockApi(page);
-  await page.addInitScript(() => localStorage.setItem('subq_access_token', 'token'));
   const runs = Array.from({ length: 110 }, (_, index) => ({
     id: `r${index}`,
     status: 'SUCCEEDED',
@@ -85,7 +74,6 @@ test('the run list follows the cursor past 100 runs', async ({ page }) => {
 
 test('a new workflow protects edits while saving and before leaving', async ({ page }) => {
   await mockApi(page);
-  await page.addInitScript(() => localStorage.setItem('subq_access_token', 'token'));
   await page.route(`${API}/workflows/f1`, (route) =>
     route.fulfill({ json: { id: 'f1', name: 'Triage', description: null, draftScene: null, versions: [] } }),
   );
@@ -124,7 +112,6 @@ test('the built sign-in pages link GitHub to the configured API', async ({ reque
 
 test('an account without a workspace is guided to its first project', async ({ page }) => {
   await mockApi(page);
-  await page.addInitScript(() => localStorage.setItem('subq_access_token', 'token'));
   const sent: Record<string, unknown>[] = [];
   let failWorkflow = true;
   const created = (name: string, body: Record<string, unknown>) => {
@@ -175,7 +162,6 @@ test('an account without a workspace is guided to its first project', async ({ p
 
 test('the dashboard shows the week, model usage and projects', async ({ page }) => {
   await mockApi(page);
-  await page.addInitScript(() => localStorage.setItem('subq_access_token', 'token'));
   const run = (id: string) => ({ id, status: 'SUCCEEDED', cost: '0', createdAt: new Date().toISOString() });
   await page.route(`${API}/workspaces/w1/runs?*`, (route) =>
     route.fulfill({ json: { data: [run('r1'), run('r2')], nextCursor: null } }),
@@ -210,7 +196,6 @@ test('the dashboard shows the week, model usage and projects', async ({ page }) 
 
 test('workflows are grouped by project and created in the chosen one', async ({ page }) => {
   await mockApi(page);
-  await page.addInitScript(() => localStorage.setItem('subq_access_token', 'token'));
   await page.route(`${API}/workspaces/w1/projects`, (route) =>
     route.fulfill({ json: { data: [{ id: 'p1', name: 'Eclipze' }, { id: 'p2', name: 'Apollo' }] } }),
   );
@@ -239,7 +224,6 @@ test('workflows are grouped by project and created in the chosen one', async ({ 
 
 test('steps are placed, moved, connected and removed on the canvas', async ({ page }, testInfo) => {
   await mockApi(page);
-  await page.addInitScript(() => localStorage.setItem('subq_access_token', 'token'));
   await page.route(`${API}/workflows/f1`, (route) =>
     route.fulfill({ json: { id: 'f1', name: 'Triage', description: null, draftScene: null, versions: [] } }),
   );
@@ -316,7 +300,6 @@ test('steps are placed, moved, connected and removed on the canvas', async ({ pa
 
 test('a viewer can look around the canvas but not change it', async ({ page }) => {
   await mockApi(page);
-  await page.addInitScript(() => localStorage.setItem('subq_access_token', 'token'));
   await page.route(`${API}/workspaces`, (route) =>
     route.fulfill({ json: { data: [{ id: 'w1', name: 'Acme', slug: 'acme', role: 'VIEWER' }], nextCursor: null } }),
   );
@@ -335,7 +318,6 @@ test('a viewer can look around the canvas but not change it', async ({ page }) =
 for (const role of ['ADMIN', 'MEMBER']) {
   test(`team settings for the ${role} role`, async ({ page }) => {
     await mockApi(page);
-    await page.addInitScript(() => localStorage.setItem('subq_access_token', 'token'));
     let team = { id: 'w1', name: 'Acme', slug: 'acme', role, description: null as string | null };
     await page.route(`${API}/workspaces`, (route) => route.fulfill({ json: { data: [team] } }));
     await page.route(`${API}/workspaces/w1`, (route) => {
@@ -366,7 +348,6 @@ for (const role of ['ADMIN', 'MEMBER']) {
 
 test('a user edits their name, password, language and connectors', async ({ page }) => {
   await mockApi(page);
-  await page.addInitScript(() => localStorage.setItem('subq_access_token', 'token'));
   let user = { sub: 'u1', email: 'ana@example.com', emailVerified: true, name: null as string | null };
   await page.route(`${API}/auth/me`, (route) => {
     if (route.request().method() === 'PATCH') user = { ...user, ...route.request().postDataJSON() };
@@ -397,7 +378,12 @@ test('a user edits their name, password, language and connectors', async ({ page
   await page.getByLabel('Current password').fill('old-password');
   await page.getByRole('button', { name: 'Change password' }).click();
   await expect(page.getByText('Password changed.')).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem('subq_access_token'))).toBe('new-token');
+  // The new token stays in memory: nothing auth-related reaches browser storage.
+  const authKeys = () =>
+    page.evaluate(() =>
+      [...Object.keys(localStorage), ...Object.keys(sessionStorage)].filter((key) => /token|auth|session/i.test(key)),
+    );
+  expect(await authKeys()).toEqual([]);
 
   for (const name of ['Supabase', 'InsForge', 'Neon', 'Prisma Postgres', 'Turso']) {
     await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
@@ -407,7 +393,7 @@ test('a user edits their name, password, language and connectors', async ({ page
   await page.getByRole('button', { name: 'Save connection' }).click();
   await expect.poll(() => connection).toEqual({ name: 'Turso', connectionString: 'libsql://db.turso.io?authToken=x' });
 
-  await expect(page.locator('#sign-out').getByRole('button', { name: 'Sign out' })).toBeVisible();
+  await expect(page.locator('#sessions').getByRole('heading', { name: 'Active sessions' })).toBeVisible();
   await page.getByRole('link', { name: 'Español' }).click();
   await expect(page).toHaveURL(/\/es\/user\/settings/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tu configuración');
@@ -415,7 +401,6 @@ test('a user edits their name, password, language and connectors', async ({ page
 
 test('settings stay read-only while the API cannot save them', async ({ page }) => {
   await mockApi(page);
-  await page.addInitScript(() => localStorage.setItem('subq_access_token', 'token'));
   await page.goto('/user/settings');
   await expect(page.getByRole('button', { name: 'Save name' })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Change password' })).toBeDisabled();

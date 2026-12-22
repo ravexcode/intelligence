@@ -4,6 +4,10 @@ import { createTranslate, localeFromPath, localizePath, stripLocale } from '../s
 import { appEs } from '../src/i18n/es-app';
 import { pricing } from '../src/data/site';
 import { pagesEs } from '../src/i18n/es-pages';
+import { ERROR_TEXT } from '../src/lib/api';
+
+/** Texts the islands translate through a variable, so the literal scan below misses them. */
+const extraTexts: string[] = [];
 
 /** Words written the same in both languages. */
 const SAME = new Set(['Legal', 'Kanban', 'Intelligence Labs', 'Scale+']);
@@ -46,6 +50,8 @@ describe('Spanish copy', () => {
     for (const plan of pricing) {
       for (const text of [plan.blurb, plan.cta, ...plan.features]) if (!(text in appEs)) missing.push(`pricing: ${text}`);
     }
+    for (const text of Object.values(ERROR_TEXT)) if (!(text in appEs)) missing.push(`errors: ${text}`);
+    for (const text of extraTexts) if (!(text in appEs)) missing.push(`dynamic: ${text}`);
     expect(missing).toEqual([]);
   });
 });

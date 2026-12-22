@@ -2,7 +2,8 @@ import { useRef, useState } from 'preact/hooks';
 import type { AppI18n, LangProps } from '../../../i18n/app';
 import { LOCALE_KEY, localizePath, type Locale } from '../../../i18n/core';
 import { api, type SavedSecret } from '../../../lib/api';
-import { refreshSession, signOut } from '../../../lib/session';
+import { refreshSession } from '../../../lib/session';
+import { Sessions } from './sessions';
 import { ErrorNote, Loading, PageHead, SaveRow, Section, WithWorkspace, useAction, useLoad, type Ready } from './ui';
 
 function SecretList({
@@ -337,6 +338,9 @@ function UserSettings(ready: Ready) {
       <Section id="password" title={t('Password')}>
         <Password {...ready} />
       </Section>
+      <Section id="sessions" title={t('Active sessions')} text={t('Devices signed in to your account.')}>
+        <Sessions i18n={i18n} />
+      </Section>
       <Section id="language" title={t('Language')}>
         <Language i18n={i18n} />
       </Section>
@@ -352,9 +356,6 @@ function UserSettings(ready: Ready) {
       </Section>
       <Section id="billing" title={t('Billing')}>
         <p>{t('There are no charges, invoices or payment methods on your account.')}</p>
-      </Section>
-      <Section id="sign-out" title={t('Sign out')} text={t('Ends the session in this browser.')}>
-        <button type="button" class="btn btn-ghost" onClick={signOut}>{t('Sign out')}</button>
       </Section>
     </>
   );

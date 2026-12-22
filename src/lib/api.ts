@@ -1,9 +1,12 @@
 /**
  * Thin API client for the Intelligence backend (Express + JWT).
  * The endpoint is injected by BaseLayout.astro from the server-side API_URL
- * env var (see .env.example); the access token is kept in browser storage so a
- * reload keeps the session ("remember me" uses localStorage, otherwise
- * sessionStorage).
+ * env var (see .env.example).
+ *
+ * Sessions: the access token (15 min) lives in memory only. The refresh token
+ * is an httpOnly cookie scoped to /api/v1/auth that this code never sees; a
+ * page load or an expired token asks `/auth/refresh` for a new access token.
+ * Nothing auth-related is written to localStorage or sessionStorage.
  */
 import type { Translate } from '../i18n/core';
 
@@ -25,48 +28,73 @@ export function resolveApiUrl(doc?: Document): string {
 export const API_URL = resolveApiUrl();
 
 const API_ORIGIN = API_URL.replace(/\/api\/v1\/?$/, '');
-const TOKEN_KEY = 'subq_access_token';
+/** Where older versions kept the JWT. Removed on load; never written again. */
+export const LEGACY_TOKEN_KEY = 'subq_access_token';
+const REFRESH_LOCK = 'intelligence-auth-refresh';
+const AUTH_CHANNEL = 'intelligence-auth';
 
 export type CompileProblem = { sourceElementId: string; code: string; message: string };
 export type ApiError = { message: string; status: number; code?: string; details?: CompileProblem[] };
 
 let accessToken: string | null = null;
+/** When the token in memory was set, so a tab waiting for the lock can reuse a fresh one. */
+let tokenSetAt = 0;
 
-/**
- * Stores the access token. `persist` maps to "remember me": when false the
- * token lives in sessionStorage and dies with the browser session.
- */
-export function setAccessToken(token: string | null, persist = true) {
+/** Deletes the token earlier versions stored in the browser. */
+export function dropLegacyToken() {
+  for (const store of ['localStorage', 'sessionStorage'] as const) {
+    try {
+      globalThis[store]?.removeItem(LEGACY_TOKEN_KEY);
+    } catch {
+      /* Storage can be blocked; then there is nothing to delete. */
+    }
+  }
+}
+dropLegacyToken();
+
+export function setAccessToken(token: string | null) {
   accessToken = token;
-  if (typeof localStorage === 'undefined') return;
-  if (!token) {
-    localStorage.removeItem(TOKEN_KEY);
-    sessionStorage.removeItem(TOKEN_KEY);
-    return;
-  }
-  if (persist) {
-    sessionStorage.removeItem(TOKEN_KEY);
-    localStorage.setItem(TOKEN_KEY, token);
-  } else {
-    localStorage.removeItem(TOKEN_KEY);
-    sessionStorage.setItem(TOKEN_KEY, token);
-  }
+  tokenSetAt = Date.now();
 }
 
 export function getAccessToken(): string | null {
-  if (accessToken) return accessToken;
-  if (typeof localStorage !== 'undefined') {
-    accessToken = localStorage.getItem(TOKEN_KEY) ?? sessionStorage.getItem(TOKEN_KEY);
-  }
   return accessToken;
 }
 
-const ERROR_TEXT: Record<string, string> = {
+/** Why the session ended without the person asking; the sign-in page explains it once. */
+export type EndReason = 'expired' | 'ended';
+type AuthMessage = { type: 'token'; token: string } | { type: 'signed-out' };
+
+const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(AUTH_CHANNEL);
+let onSignedOutElsewhere: (() => void) | undefined;
+channel?.addEventListener('message', (event: MessageEvent<AuthMessage>) => {
+  if (event.data?.type === 'token') setAccessToken(event.data.token);
+  if (event.data?.type === 'signed-out') {
+    setAccessToken(null);
+    onSignedOutElsewhere?.();
+  }
+});
+
+/** Another tab signed out: the app shell uses it to leave the workspace too. */
+export function setSignedOutHandler(handler: () => void) {
+  onSignedOutElsewhere = handler;
+}
+
+/** Drops this session locally and signs out the other tabs. */
+export function forget() {
+  setAccessToken(null);
+  channel?.postMessage({ type: 'signed-out' } satisfies AuthMessage);
+}
+
+/** English text for known error codes; exported so the i18n test checks the Spanish copy. */
+export const ERROR_TEXT: Record<string, string> = {
   EMAIL_TAKEN: 'That email is already registered. Try signing in instead.',
   INVALID_PASSWORD: 'Your current password isn’t right.',
   INVALID_CREDENTIALS: 'That email and password don’t match.',
   UNAUTHORIZED: 'Your session expired. Sign in again.',
-  FORBIDDEN: 'Your role doesn’t allow this action.',
+  SESSION_INVALID: 'Your session expired. Sign in again.',
+  SESSION_REUSED: 'This session was ended. Sign in again.',
+  FORBIDDEN: 'You don’t have access to this action.',
   INVALID_EMAIL_TOKEN: 'This link is invalid, expired or already used.',
   EMAIL_ALREADY_VERIFIED: 'Your email is already verified.',
   WORKSPACE_SLUG_TAKEN: 'That workspace name is taken. Try another one.',
@@ -80,6 +108,13 @@ const ERROR_TEXT: Record<string, string> = {
   CONNECTION_STRING_EXISTS: 'You already have a connection with that name.',
   INVALID_PROVIDER_CONFIG: 'This provider needs an API key or a base URL.',
   VALIDATION_ERROR: 'Check the form. Some values aren’t valid.',
+  AGENT_NAME_TAKEN: 'There is already an agent with that name.',
+  LLM_NOT_CONFIGURED: 'Add a model provider key in your settings to run tests.',
+  NO_TEST_CASES: 'Write an input to test.',
+  CARD_CONFLICT: 'This card changed. Review it and try again.',
+  COLUMN_NOT_EMPTY: 'Move or delete the cards before deleting the column.',
+  GITHUB_NOT_CONFIGURED: 'GitHub is unavailable',
+  GITHUB_NOT_CONNECTED: 'GitHub isn’t connected to this workspace.',
 };
 
 /** Text for a failed request. Backend messages are in Spanish, so known codes are mapped here. */
@@ -87,6 +122,7 @@ export function errorMessage(error: unknown, t: Translate = (text) => text): str
   if (error && typeof error === 'object' && 'status' in error) {
     const { code, status } = error as ApiError;
     if (code && ERROR_TEXT[code]) return t(ERROR_TEXT[code]);
+    if (status === 403) return t('You don’t have access to this action.');
     if (status === 429) return t('Too many requests. Wait a few minutes and try again.');
     if (status === 404) return t('We couldn’t find that. It may have been removed.');
     return t('Something went wrong ({code}). Try again.', { code: code ?? status });
@@ -94,18 +130,84 @@ export function errorMessage(error: unknown, t: Translate = (text) => text): str
   return t('Can’t reach the Intelligence API. Check your connection and try again.');
 }
 
-let onUnauthorized: (() => void) | undefined;
+let onUnauthorized: ((reason: EndReason | null) => void) | undefined;
 
-/** Called when the backend rejects the stored token. The app shell uses it to go to sign in. */
-export function setUnauthorizedHandler(handler: () => void) {
+/**
+ * Called once renewing the session failed for good. `reason` is null when
+ * there was no session to begin with (an anonymous visit).
+ */
+export function setUnauthorizedHandler(handler: (reason: EndReason | null) => void) {
   onUnauthorized = handler;
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const token = getAccessToken();
+async function toError(res: Response): Promise<ApiError> {
+  let body: { error?: string | { code?: string; message?: string; details?: CompileProblem[] }; message?: string } = {};
+  try {
+    body = await res.json();
+  } catch {
+    /* non-JSON error */
+  }
+  const nested = typeof body.error === 'object' && body.error !== null ? body.error : undefined;
+  return {
+    status: res.status,
+    message:
+      nested?.message ?? (typeof body.error === 'string' ? body.error : undefined) ?? body.message ?? res.statusText,
+    ...(nested?.code ? { code: nested.code } : {}),
+    ...(nested?.details ? { details: nested.details } : {}),
+  };
+}
+
+/** The refresh cookie is scoped to /auth, so only those calls send credentials. */
+const isAuthPath = (url: string) => url.startsWith(`${API_URL}/auth/`);
+
+/** Runs `task` while no other tab of this site renews the session. */
+function withLock<T>(task: () => Promise<T>): Promise<T> {
+  const locks = typeof navigator === 'undefined' ? undefined : navigator.locks;
+  return locks ? (locks.request(REFRESH_LOCK, task) as Promise<T>) : task();
+}
+
+export type RefreshResult = 'ok' | EndReason;
+let refreshing: Promise<RefreshResult> | null = null;
+
+/**
+ * Trades the refresh cookie for a new access token. Calls that overlap share
+ * one request, and a lock keeps two tabs from rotating the same refresh token.
+ * Resolves 'expired' or 'ended' when the server rejects the session; network
+ * and server errors reject, because they say nothing about the session.
+ */
+export function refreshAccessToken(): Promise<RefreshResult> {
+  const asked = Date.now();
+  refreshing ??= withLock(async (): Promise<RefreshResult> => {
+    // Another tab renewed the session while this one waited for the lock.
+    if (accessToken && tokenSetAt > asked) return 'ok';
+    const res = await fetch(`${API_URL}/auth/refresh`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'content-type': 'application/json' },
+      body: '{}',
+    });
+    if (res.ok) {
+      const { accessToken: token } = (await res.json()) as AuthResponse;
+      setAccessToken(token);
+      channel?.postMessage({ type: 'token', token } satisfies AuthMessage);
+      return 'ok';
+    }
+    const error = await toError(res);
+    if (res.status !== 401 && res.status !== 403) throw error;
+    setAccessToken(null);
+    return error.code === 'SESSION_REUSED' || error.code === 'SESSION_REVOKED' ? 'ended' : 'expired';
+  }).finally(() => {
+    refreshing = null;
+  });
+  return refreshing;
+}
+
+async function request<T>(path: string, init: RequestInit = {}, retried = false): Promise<T> {
+  const token = accessToken;
   const url = path.startsWith('http') ? path : `${API_URL}${path}`;
   const res = await fetch(url, {
     ...init,
+    ...(isAuthPath(url) ? { credentials: 'include' as const } : {}),
     headers: {
       'content-type': 'application/json',
       ...(token ? { authorization: `Bearer ${token}` } : {}),
@@ -114,26 +216,12 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   });
 
   if (!res.ok) {
-    let body: { error?: string | { code?: string; message?: string; details?: CompileProblem[] }; message?: string } = {};
-    try {
-      body = await res.json();
-    } catch {
-      /* non-JSON error */
-    }
-    const nested = typeof body.error === 'object' && body.error !== null ? body.error : undefined;
-    const error: ApiError = {
-      status: res.status,
-      message:
-        nested?.message ??
-        (typeof body.error === 'string' ? body.error : undefined) ??
-        body.message ??
-        res.statusText,
-      ...(nested?.code ? { code: nested.code } : {}),
-      ...(nested?.details ? { details: nested.details } : {}),
-    };
-    if (token && error.code === 'UNAUTHORIZED') {
-      setAccessToken(null);
-      onUnauthorized?.();
+    const error = await toError(res);
+    // The middleware answers 401 before the route runs, so retrying is safe for writes too.
+    if (error.code === 'UNAUTHORIZED') {
+      const result: RefreshResult = retried ? 'expired' : await refreshAccessToken();
+      if (result === 'ok') return request<T>(path, init, true);
+      onUnauthorized?.(token ? result : null);
     }
     throw error;
   }
@@ -147,7 +235,18 @@ const send = <T>(method: string, path: string, body?: unknown) =>
 
 /** `name` is undefined, not null, on backends that cannot edit the account yet. */
 export type User = { sub: string; role?: string; email?: string; name?: string | null; emailVerified?: boolean };
-export type AuthResponse = { accessToken: string };
+/** The refresh token never appears here: the server sets it as an httpOnly cookie. */
+export type AuthResponse = { accessToken: string; expiresIn?: number };
+/** One signed-in device. The server masks `ip`; the app does not show it. */
+export type SessionInfo = {
+  id: string;
+  current: boolean;
+  createdAt: string;
+  lastUsedAt: string;
+  expiresAt: string;
+  userAgent: string | null;
+  ip?: string | null;
+};
 export type RegisterResponse = { id: string; email: string };
 export type WorkspaceRole = 'OWNER' | 'ADMIN' | 'MEMBER' | 'VIEWER';
 /** `description` is undefined, not null, on backends that cannot edit the workspace yet. */
@@ -243,6 +342,12 @@ export type ProviderInfo = {
 export type SavedSecret = { id: string; name: string; provider?: string | null; hint: string | null };
 type List<T> = { data: T[]; nextCursor?: string | null };
 
+/** Keeps the access token of a new session in memory. */
+function keep(response: AuthResponse): AuthResponse {
+  setAccessToken(response.accessToken);
+  return response;
+}
+
 export const api = {
   // The health router lives at the server root, not under /api/v1.
   health: () => request<{ status: string }>(`${API_ORIGIN}/health`),
@@ -252,22 +357,44 @@ export const api = {
   githubAuthUrl: () => `${API_URL}/auth/oauth/github`,
   oauthProviders: () => request<{ providers: { id: string; label: string }[] }>('/auth/oauth/providers'),
   register: (email: string, password: string) => send<RegisterResponse>('POST', '/auth/register', { email, password }),
-  login: (email: string, password: string) => send<AuthResponse>('POST', '/auth/login', { email, password }),
+  /** `remember` asks for a persistent refresh cookie; otherwise it ends with the browser session. */
+  login: async (email: string, password: string, remember = true) =>
+    keep(await send<AuthResponse>('POST', '/auth/login', { email, password, remember })),
   me: () => request<{ user: User }>('/auth/me'),
   updateMe: (name: string) => send<{ user: User }>('PATCH', '/auth/me', { name: name || null }),
-  /** The change closes every session, so this one continues with the token that comes back. */
+  /** The change closes every other session; this one continues with the token that comes back. */
   changePassword: async (currentPassword: string, newPassword: string) => {
-    const { accessToken } = await send<AuthResponse>('POST', '/auth/change-password', { currentPassword, newPassword });
-    setAccessToken(accessToken, localStorage.getItem(TOKEN_KEY) !== null);
+    keep(await send<AuthResponse>('POST', '/auth/change-password', { currentPassword, newPassword }));
   },
   verifyEmail: (token: string) => send<{ ok: boolean }>('POST', '/auth/verify-email', { token }),
-  magicLink: (token: string) => send<AuthResponse>('POST', '/auth/magic-link/verify', { token }),
+  magicLink: async (token: string) => keep(await send<AuthResponse>('POST', '/auth/magic-link/verify', { token })),
+  /** OAuth sends back a one-time code in the URL fragment; this trades it for a session. */
+  exchangeCode: async (code: string) => keep(await send<AuthResponse>('POST', '/auth/session/exchange', { code })),
   resendVerification: () => send<{ ok: boolean }>('POST', '/auth/resend-verification'),
   forgotPassword: (email: string) => send<{ ok: boolean }>('POST', '/auth/forgot-password', { email }),
   resetPassword: (token: string, password: string) =>
     send<{ ok: boolean }>('POST', '/auth/reset-password', { token, password }),
-  // Stateless JWT: signing out just drops the token; the backend has no logout route.
-  logout: () => setAccessToken(null),
+  /** Ends this session on the server, then forgets it here even when the network fails. */
+  logout: async () => {
+    try {
+      await fetch(`${API_URL}/auth/logout`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'content-type': 'application/json' },
+        body: '{}',
+      });
+    } catch {
+      /* Offline: the cookie lives until it expires, but this browser is signed out. */
+    }
+    forget();
+  },
+  sessions: () => request<List<SessionInfo>>('/auth/sessions'),
+  revokeSession: (id: string) => send<void>('DELETE', `/auth/sessions/${encodeURIComponent(id)}`),
+  /** Includes this device, so the local session goes too. */
+  revokeAllSessions: async () => {
+    await send<void>('DELETE', '/auth/sessions');
+    forget();
+  },
 
   workspaces: () => request<List<Workspace>>('/workspaces'),
   createWorkspace: (name: string, slug?: string) => send<Workspace>('POST', '/workspaces', { name, ...(slug ? { slug } : {}) }),

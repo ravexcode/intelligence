@@ -1,5 +1,16 @@
 import { localeFromPath, localizePath, stripLocale } from '../i18n/core';
-import { api, getAccessToken, setUnauthorizedHandler, type ApiError, type User, type Workspace } from './api';
+import {
+  api,
+  forget,
+  getAccessToken,
+  refreshAccessToken,
+  setSignedOutHandler,
+  setUnauthorizedHandler,
+  type ApiError,
+  type EndReason,
+  type User,
+  type Workspace,
+} from './api';
 
 const WORKSPACE_KEY = 'workspace_id';
 
@@ -12,10 +23,24 @@ export interface Session {
 
 const localized = (path: string) => localizePath(path, localeFromPath(window.location.pathname));
 
-/** Sends the visitor to sign in and remembers where they were. */
-export function goToSignIn() {
+let leaving = false;
+
+/**
+ * Sends the visitor to sign in once and remembers where they were. `reason`
+ * explains a session that ended on its own; voluntary and anonymous visits pass none.
+ */
+export function goToSignIn(reason: EndReason | null = null) {
+  if (leaving) return;
+  leaving = true;
   const here = window.location.pathname + window.location.search;
-  window.location.replace(`${localized('/auth/signin')}?next=${encodeURIComponent(here)}`);
+  const params = new URLSearchParams({ next: here, ...(reason ? { reason } : {}) });
+  window.location.replace(`${localized('/auth/signin')}?${params}`);
+}
+
+/** The notice the sign-in page shows for `?reason=`, or null. */
+export function endReason(search = window.location.search): EndReason | null {
+  const reason = new URLSearchParams(search).get('reason');
+  return reason === 'expired' || reason === 'ended' ? reason : null;
 }
 
 /** Only same-site paths inside the app are accepted, so `next` cannot send anyone elsewhere. */
@@ -38,14 +63,26 @@ export function goToApp() {
 
 let pending: Promise<Session> | undefined;
 
+/** The access token lives in memory, so every page load renews it from the refresh cookie. */
+async function ensureToken(): Promise<boolean> {
+  if (getAccessToken()) return true;
+  if ((await refreshAccessToken()) === 'ok') return true;
+  goToSignIn(); // No session to begin with: nothing to explain.
+  return false;
+}
+
 /** Every island on the page shares one request for the user and their workspaces. */
 export function loadSession(): Promise<Session> {
   setUnauthorizedHandler(goToSignIn);
-  if (!getAccessToken()) {
+  setSignedOutHandler(() => {
+    localStorage.removeItem(WORKSPACE_KEY);
     goToSignIn();
-    return new Promise(() => {}); // The page is being replaced.
-  }
-  pending ??= Promise.all([api.me(), api.workspaces()])
+  });
+  pending ??= ensureToken()
+    .then((signedIn) => {
+      if (!signedIn) return new Promise<never>(() => {}); // The page is being replaced.
+      return Promise.all([api.me(), api.workspaces()]);
+    })
     .then(([{ user }, { data }]) => {
       const saved = localStorage.getItem(WORKSPACE_KEY);
       return { user, workspaces: data, workspace: data.find((item) => item.id === saved) ?? data[0] ?? null };
@@ -92,8 +129,18 @@ export async function createWorkspace(name: string) {
   selectWorkspace((await addWorkspace(name)).id);
 }
 
-export function signOut() {
-  api.logout();
+/** Voluntary sign-out: the server ends the session, and the sign-in page shows no notice. */
+export async function signOut() {
+  leaving = true;
+  await api.logout();
   localStorage.removeItem(WORKSPACE_KEY);
+  window.location.replace(localized('/auth/signin'));
+}
+
+/** After this device's session was revoked from the sessions list. */
+export function signedOutHere() {
+  forget();
+  localStorage.removeItem(WORKSPACE_KEY);
+  leaving = true;
   window.location.replace(localized('/auth/signin'));
 }

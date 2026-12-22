@@ -1,7 +1,7 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { appI18n, type LangProps } from '../../i18n/app';
-import { api, errorMessage, setAccessToken } from '../../lib/api';
-import { goToApp } from '../../lib/session';
+import { api, errorMessage, type EndReason } from '../../lib/api';
+import { endReason, goToApp } from '../../lib/session';
 import { AuthProviders } from './auth-providers';
 import { AuthAlert, AuthHead, EmailField, PasswordField, SubmitButton, emailError } from './auth-ui';
 
@@ -13,6 +13,17 @@ export default function AuthSigninForm({ lang }: LangProps) {
   const [errors, setErrors] = useState<{ email?: string | undefined; password?: string | undefined }>({});
   const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [ended, setEnded] = useState<EndReason | null>(null);
+
+  // Read after hydration: the page is static, so the server never sees the query.
+  useEffect(() => {
+    const reason = endReason();
+    if (!reason) return;
+    setEnded(reason);
+    const url = new URL(window.location.href);
+    url.searchParams.delete('reason');
+    window.history.replaceState(null, '', url.pathname + url.search);
+  }, []);
 
   async function submit(event: Event) {
     event.preventDefault();
@@ -29,8 +40,7 @@ export default function AuthSigninForm({ lang }: LangProps) {
 
     setBusy(true);
     try {
-      const { accessToken } = await api.login(email.trim(), password);
-      setAccessToken(accessToken, remember);
+      await api.login(email.trim(), password, remember);
       goToApp();
     } catch (error) {
       setFormError(errorMessage(error, t));
@@ -48,6 +58,11 @@ export default function AuthSigninForm({ lang }: LangProps) {
       </AuthHead>
 
       <AuthProviders t={t} />
+      {ended && !formError && (
+        <AuthAlert tone="error">
+          {ended === 'ended' ? t('This session was ended. Sign in again.') : t('Your session expired. Sign in again.')}
+        </AuthAlert>
+      )}
       {formError && <AuthAlert tone="error">{formError}</AuthAlert>}
 
       <form class="af-form" method="post" noValidate onSubmit={submit}>

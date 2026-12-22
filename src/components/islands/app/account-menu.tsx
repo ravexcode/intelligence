@@ -63,7 +63,7 @@ export function UserMenu({ lang, children }: LangProps & { children?: ComponentC
           <Settings size={15} /> {t('Your settings')}
         </a>
         {children}
-        <button type="button" onClick={signOut}>
+        <button type="button" onClick={() => void signOut()}>
           <LogOut size={15} /> {t('Sign out')}
         </button>
       </div>

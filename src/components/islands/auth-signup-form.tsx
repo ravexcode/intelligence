@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { appI18n, type LangProps } from '../../i18n/app';
-import { api, errorMessage, setAccessToken } from '../../lib/api';
+import { api, errorMessage } from '../../lib/api';
 import { goToApp } from '../../lib/session';
 import { AuthProviders } from './auth-providers';
 import {
@@ -34,8 +34,7 @@ export default function AuthSignupForm({ lang }: LangProps) {
     setBusy(true);
     try {
       await api.register(email.trim(), password);
-      const { accessToken } = await api.login(email.trim(), password);
-      setAccessToken(accessToken);
+      await api.login(email.trim(), password);
       goToApp();
     } catch (error) {
       setFormError(errorMessage(error, t));

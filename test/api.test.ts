@@ -1,11 +1,57 @@
-import { beforeEach, describe, expect, it } from '@jest/globals';
-import { API_URL, api, getAccessToken, resolveApiUrl, setAccessToken } from '../src/lib/api';
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import {
+  API_URL,
+  LEGACY_TOKEN_KEY,
+  api,
+  dropLegacyToken,
+  getAccessToken,
+  refreshAccessToken,
+  resolveApiUrl,
+  setAccessToken,
+  setUnauthorizedHandler,
+} from '../src/lib/api';
+import { describeUserAgent } from '../src/lib/user-agent';
+import { sortSessions } from '../src/components/islands/app/sessions';
+
+type Call = { url: string; init: RequestInit };
+const calls: Call[] = [];
+
+/** jsdom has no fetch API, so responses are plain objects with the parts the client reads. */
+const json = (status: number, body: unknown) =>
+  ({
+    ok: status >= 200 && status < 300,
+    status,
+    statusText: String(status),
+    json: async () => {
+      if (status === 204) throw new SyntaxError('No body');
+      return body;
+    },
+  }) as unknown as Response;
+
+/** Answers each request with the first handler whose path matches. */
+function mockFetch(handlers: Record<string, (call: Call) => Response | Promise<Response>>) {
+  globalThis.fetch = jest.fn(async (input: string | URL | Request, init: RequestInit = {}) => {
+    const call = { url: String(input), init };
+    calls.push(call);
+    const path = call.url.replace(API_URL, '');
+    const handler = Object.entries(handlers).find(([key]) => path === key || path.startsWith(`${key}?`))?.[1];
+    if (!handler) throw new TypeError('Failed to fetch');
+    return handler(call);
+  }) as typeof fetch;
+}
+
+const authHeader = (call: Call) => (call.init.headers as Record<string, string>).authorization;
 
 describe('api client', () => {
   beforeEach(() => {
     localStorage.clear();
     sessionStorage.clear();
     setAccessToken(null);
+    calls.length = 0;
+  });
+  afterEach(() => {
+    setUnauthorizedHandler(() => {});
+    Reflect.deleteProperty(navigator, 'locks');
   });
 
   it('falls back to the local backend when no endpoint was injected', () => {
@@ -25,31 +71,175 @@ describe('api client', () => {
     }
   });
 
-  it('persists and restores the access token', () => {
-    setAccessToken('token-123');
+  it('keeps the access token in memory only and deletes the old stored one', async () => {
+    localStorage.setItem(LEGACY_TOKEN_KEY, 'old');
+    sessionStorage.setItem(LEGACY_TOKEN_KEY, 'old');
+    dropLegacyToken();
+    expect(localStorage.getItem(LEGACY_TOKEN_KEY)).toBeNull();
+    expect(sessionStorage.getItem(LEGACY_TOKEN_KEY)).toBeNull();
 
-    expect(localStorage.getItem('subq_access_token')).toBe('token-123');
-    expect(getAccessToken()).toBe('token-123');
+    mockFetch({ '/auth/login': () => json(200, { accessToken: 'token-1', expiresIn: 900 }) });
+    await api.login('ana@example.com', 'password-1', false);
+
+    expect(getAccessToken()).toBe('token-1');
+    expect(localStorage.length).toBe(0);
+    expect(sessionStorage.length).toBe(0);
+    expect(calls[0]!.init.credentials).toBe('include');
+    expect(JSON.parse(String(calls[0]!.init.body))).toEqual({ email: 'ana@example.com', password: 'password-1', remember: false });
   });
 
-  it('keeps the token in the session when not remembered', () => {
-    setAccessToken('token-456', false);
+  it('renews an expired token once and repeats the request', async () => {
+    setAccessToken('stale');
+    mockFetch({
+      '/auth/refresh': () => json(200, { accessToken: 'fresh', expiresIn: 900 }),
+      '/workspaces': (call) =>
+        authHeader(call) === 'Bearer fresh' ? json(200, { data: [] }) : json(401, { error: { code: 'UNAUTHORIZED' } }),
+    });
 
-    expect(localStorage.getItem('subq_access_token')).toBeNull();
-    expect(sessionStorage.getItem('subq_access_token')).toBe('token-456');
-    expect(getAccessToken()).toBe('token-456');
+    await expect(api.workspaces()).resolves.toEqual({ data: [] });
+    expect(calls.map((call) => call.url.replace(API_URL, ''))).toEqual(['/workspaces', '/auth/refresh', '/workspaces']);
+    expect(calls[1]!.init.credentials).toBe('include');
+    // Data routes do not need the cookie.
+    expect(calls[0]!.init.credentials).toBeUndefined();
   });
 
-  it('clears the access token', () => {
-    setAccessToken('token-123');
-    setAccessToken(null);
+  it('shares one refresh between requests that fail together', async () => {
+    setAccessToken('stale');
+    let finish = () => {};
+    const gate = new Promise<void>((resolve) => (finish = resolve));
+    mockFetch({
+      '/auth/refresh': async () => {
+        await gate;
+        return json(200, { accessToken: 'fresh' });
+      },
+      '/workspaces': (call) =>
+        authHeader(call) === 'Bearer fresh' ? json(200, { data: [] }) : json(401, { error: { code: 'UNAUTHORIZED' } }),
+      '/auth/me': (call) =>
+        authHeader(call) === 'Bearer fresh' ? json(200, { user: { sub: 'u1' } }) : json(401, { error: { code: 'UNAUTHORIZED' } }),
+    });
 
-    expect(localStorage.getItem('subq_access_token')).toBeNull();
-    expect(sessionStorage.getItem('subq_access_token')).toBeNull();
+    const both = Promise.all([api.workspaces(), api.me()]);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    finish();
+    await both;
+    expect(calls.filter((call) => call.url.endsWith('/auth/refresh'))).toHaveLength(1);
+  });
+
+  it('renews inside the cross-tab lock', async () => {
+    const names: string[] = [];
+    Object.defineProperty(navigator, 'locks', {
+      configurable: true,
+      value: { request: (name: string, task: () => Promise<unknown>) => (names.push(name), task()) },
+    });
+    mockFetch({ '/auth/refresh': () => json(200, { accessToken: 'fresh' }) });
+
+    await expect(refreshAccessToken()).resolves.toBe('ok');
+    expect(names).toEqual(['intelligence-auth-refresh']);
+  });
+
+  it('reports why a session ended and does not retry forever', async () => {
+    const reasons: unknown[] = [];
+    setUnauthorizedHandler((reason) => reasons.push(reason));
+    setAccessToken('stale');
+    mockFetch({
+      '/auth/refresh': () => json(401, { error: { code: 'SESSION_REUSED' } }),
+      '/workspaces': () => json(401, { error: { code: 'UNAUTHORIZED' } }),
+    });
+
+    await expect(api.workspaces()).rejects.toMatchObject({ status: 401 });
+    expect(reasons).toEqual(['ended']);
+    expect(getAccessToken()).toBeNull();
+  });
+
+  it('gives no reason when there was no session to begin with', async () => {
+    const reasons: unknown[] = [];
+    setUnauthorizedHandler((reason) => reasons.push(reason));
+    mockFetch({
+      '/auth/refresh': () => json(401, { error: { code: 'SESSION_INVALID' } }),
+      '/auth/me': () => json(401, { error: { code: 'UNAUTHORIZED' } }),
+    });
+
+    await expect(api.me()).rejects.toMatchObject({ status: 401 });
+    expect(reasons).toEqual([null]);
+  });
+
+  it('treats a network failure while renewing as an error, not a sign-out', async () => {
+    const reasons: unknown[] = [];
+    setUnauthorizedHandler((reason) => reasons.push(reason));
+    setAccessToken('stale');
+    mockFetch({ '/workspaces': () => json(401, { error: { code: 'UNAUTHORIZED' } }) });
+
+    await expect(api.workspaces()).rejects.toThrow('Failed to fetch');
+    expect(reasons).toEqual([]);
+  });
+
+  it('signs out on the server and forgets the token even offline', async () => {
+    setAccessToken('token');
+    mockFetch({ '/auth/logout': () => json(204, null) });
+    await api.logout();
+    expect(calls[0]!.url).toBe(`${API_URL}/auth/logout`);
+    expect(calls[0]!.init).toMatchObject({ method: 'POST', credentials: 'include' });
+    expect(getAccessToken()).toBeNull();
+
+    setAccessToken('token');
+    mockFetch({});
+    await api.logout();
+    expect(getAccessToken()).toBeNull();
+  });
+
+  it('trades the OAuth code for a session', async () => {
+    mockFetch({ '/auth/session/exchange': () => json(200, { accessToken: 'oauth-token' }) });
+    await api.exchangeCode('code-1');
+    expect(JSON.parse(String(calls[0]!.init.body))).toEqual({ code: 'code-1' });
+    expect(getAccessToken()).toBe('oauth-token');
+  });
+
+  it('revoking every session drops the local one', async () => {
+    setAccessToken('token');
+    mockFetch({ '/auth/sessions': () => json(204, null) });
+    await api.revokeAllSessions();
+    expect(calls[0]!.init.method).toBe('DELETE');
     expect(getAccessToken()).toBeNull();
   });
 
   it('points GitHub sign-in at the backend', () => {
     expect(api.githubAuthUrl()).toBe(`${API_URL}/auth/oauth/github`);
+  });
+});
+
+describe('sessions list', () => {
+  it('names browsers and systems', () => {
+    expect(
+      describeUserAgent('Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0'),
+    ).toBe('Firefox · Linux');
+    expect(
+      describeUserAgent(
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 Edg/131.0',
+      ),
+    ).toBe('Edge · Windows');
+    expect(
+      describeUserAgent(
+        'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
+      ),
+    ).toBe('Safari · iOS');
+    expect(describeUserAgent('curl/8.5.0')).toBeNull();
+    expect(describeUserAgent(null)).toBeNull();
+  });
+
+  it('puts this device first, then the most recent', () => {
+    const row = (id: string, current: boolean, lastUsedAt: string) => ({
+      id,
+      current,
+      lastUsedAt,
+      createdAt: lastUsedAt,
+      expiresAt: lastUsedAt,
+      userAgent: null,
+    });
+    const sorted = sortSessions([
+      row('old', false, '2026-12-01T00:00:00Z'),
+      row('new', false, '2026-12-20T00:00:00Z'),
+      row('me', true, '2026-11-01T00:00:00Z'),
+    ]);
+    expect(sorted.map((item) => item.id)).toEqual(['me', 'new', 'old']);
   });
 });
