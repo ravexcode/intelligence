@@ -44,3 +44,11 @@
 .af-alert.ok svg { color: var(--success); }
 .af-spin { animation: af-spin .9s linear infinite; }
 @keyframes af-spin { to { transform: rotate(360deg); } }
+
+/* Invitations addressed to the signed-in person (/invite). */
+.iv-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.iv-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 14px; border-block-end: 1px solid var(--line); }
+.iv-list li:last-child { border-block-end: 0; }
+.iv-list li > div { display: grid; gap: 4px; min-width: 0; }
+.iv-list strong { font-weight: 500; overflow-wrap: anywhere; }
+.iv-list .btn { min-height: 44px; }

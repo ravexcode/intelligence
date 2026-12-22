@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import type { LangProps } from '../../../i18n/app';
 import { api } from '../../../lib/api';
 import { refreshSession } from '../../../lib/session';
-import { ROLE_LABELS } from './members';
+import { MembersSection, ROLE_LABELS, canManage } from './members';
 import { ErrorNote, NewWorkspaceForm, PageHead, SaveRow, Section, WithWorkspace, useAction, type Ready } from './ui';
 
 function TeamDetails({ i18n, workspace }: Ready) {
@@ -54,6 +54,13 @@ function TeamSettings(ready: Ready) {
         text={t('You’re in {name} as {role}.', { name: workspace.name, role: t(ROLE_LABELS[workspace.role]).toLowerCase() })}
       >
         <TeamDetails {...ready} />
+      </Section>
+      <Section
+        id="members"
+        title={t('Members')}
+        text={canManage(workspace.role) ? t('Invite people, change their role or remove them.') : t('People in this workspace. Owners and admins manage them.')}
+      >
+        <MembersSection i18n={i18n} />
       </Section>
       <Section id="workspace" title={t('New workspace')} text={t('Start another team with its own projects and members.')}>
         <NewWorkspaceForm i18n={i18n} />

@@ -173,6 +173,22 @@ describe('api client', () => {
     expect(reasons).toEqual([]);
   });
 
+  it('SESSION_REVOKED ends the session like SESSION_REUSED', async () => {
+    setAccessToken('stale');
+    mockFetch({ '/auth/refresh': () => json(401, { error: { code: 'SESSION_REVOKED' } }) });
+    await expect(refreshAccessToken()).resolves.toBe('ended');
+  });
+
+  it('a refused origin is a deployment error, not a sign-out', async () => {
+    const reasons: unknown[] = [];
+    setUnauthorizedHandler((reason) => reasons.push(reason));
+    setAccessToken('kept');
+    mockFetch({ '/auth/refresh': () => json(403, { error: { code: 'ORIGIN_NOT_ALLOWED' } }) });
+    await expect(refreshAccessToken()).rejects.toMatchObject({ status: 403, code: 'ORIGIN_NOT_ALLOWED' });
+    expect(getAccessToken()).toBe('kept');
+    expect(reasons).toEqual([]);
+  });
+
   it('signs out on the server and forgets the token even offline', async () => {
     setAccessToken('token');
     mockFetch({ '/auth/logout': () => json(204, null) });

@@ -52,13 +52,44 @@ export function safeNext(next: string | null, origin = window.location.origin): 
   } catch {
     return null;
   }
-  if (url.origin !== origin || !/^\/(dashboard|user|get-started)(\/|$)/.test(stripLocale(url.pathname))) return null;
+  if (url.origin !== origin || !/^\/(dashboard|user|get-started|invite)(\/|$)/.test(stripLocale(url.pathname))) return null;
   return url.pathname + url.search + url.hash;
+}
+
+const INVITATION_KEY = 'pending_invitation';
+
+/**
+ * The invitation token from an email link waits here (this tab only) while the
+ * person signs in, so it never sits in an address bar, history or `next`.
+ */
+export function keepInvitation(token: string) {
+  try {
+    sessionStorage.setItem(INVITATION_KEY, token);
+  } catch {
+    /* Storage blocked: the person opens the email link again after signing in. */
+  }
+}
+
+export function pendingInvitation(): string | null {
+  try {
+    return sessionStorage.getItem(INVITATION_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function dropInvitation() {
+  try {
+    sessionStorage.removeItem(INVITATION_KEY);
+  } catch {
+    /* Nothing stored. */
+  }
 }
 
 export function goToApp() {
   const next = safeNext(new URLSearchParams(window.location.search).get('next'));
-  window.location.replace(next ?? localized('/dashboard'));
+  // OAuth comes back without `next`; an invitation waiting in this tab still wins.
+  window.location.replace(next ?? localized(pendingInvitation() ? '/invite' : '/dashboard'));
 }
 
 let pending: Promise<Session> | undefined;
@@ -127,6 +158,21 @@ export async function addWorkspace(name: string): Promise<Workspace> {
 
 export async function createWorkspace(name: string) {
   selectWorkspace((await addWorkspace(name)).id);
+}
+
+/** After leaving the selected workspace: open whichever one is left. */
+export function leftWorkspace() {
+  localStorage.removeItem(WORKSPACE_KEY);
+  pending = undefined;
+  window.location.assign(localized('/dashboard'));
+}
+
+/** Signs out but keeps a pending invitation, so the person can sign in with the invited account. */
+export async function switchAccount() {
+  leaving = true;
+  await api.logout();
+  localStorage.removeItem(WORKSPACE_KEY);
+  window.location.replace(`${localized('/auth/signin')}?${new URLSearchParams({ next: localized('/invite') })}`);
 }
 
 /** Voluntary sign-out: the server ends the session, and the sign-in page shows no notice. */

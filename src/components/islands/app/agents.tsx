@@ -27,6 +27,7 @@ import {
   useLoad,
   type Ready,
 } from './ui';
+import { AgentsMdPanel, CompareVersions, TestCases, TestHistory, VersionList } from './agent-lab';
 
 /** Tool names come from the API in English; these are the ones the app translates. */
 export const TOOL_TEXT: Record<string, { label: string; description: string }> = {
@@ -266,7 +267,7 @@ function AgentList(ready: Ready) {
   );
 }
 
-function TestAgent({ i18n, agentId, versions }: { i18n: AppI18n; agentId: string; versions: AgentVersion[] }) {
+function TestAgent({ i18n, agentId, versions, onRan }: { i18n: AppI18n; agentId: string; versions: AgentVersion[]; onRan?: () => void }) {
   const { t, l } = i18n;
   const [version, setVersion] = useState(versions[0]?.version ?? 1);
   const [input, setInput] = useState('');
@@ -282,7 +283,10 @@ function TestAgent({ i18n, agentId, versions }: { i18n: AppI18n; agentId: string
         if (test.busy || !input.trim()) return;
         setResult(undefined);
         // The input stays in the box whatever happens.
-        void test.run(async () => setResult(await api.testAgent(agentId, version, input)));
+        void test.run(async () => {
+          setResult(await api.testAgent(agentId, version, input));
+          onRan?.();
+        });
       }}
     >
       <Field t={t} id="test-version" label={t('Version to test')}>
@@ -391,8 +395,11 @@ function NewVersion({
 }
 
 function AgentDetailView({ i18n, workspace, id }: Ready & { id: string }) {
-  const { t, l, lang } = i18n;
+  const { t, l } = i18n;
   const canEdit = workspace.role !== 'VIEWER';
+  // Bumped after each test, so the history shows it without a page reload.
+  const [runs, setRuns] = useState(0);
+  const ran = () => setRuns((count) => count + 1);
   const state = useLoad(async () => {
     const [agent, versions, tools] = await Promise.all([api.agent(id), api.agentVersions(id), api.agentTools()]);
     return { agent, versions: versions.data, tools: tools.data };
@@ -458,7 +465,7 @@ function AgentDetailView({ i18n, workspace, id }: Ready & { id: string }) {
                 <section class="ap-section" aria-labelledby="agent-test">
                   <h2 id="agent-test">{t('Test')}</h2>
                   <p class="ap-hint">{t('Runs one input against the version you choose. It uses your model provider key.')}</p>
-                  <TestAgent i18n={i18n} agentId={agent.id} versions={versions} />
+                  <TestAgent i18n={i18n} agentId={agent.id} versions={versions} onRan={ran} />
                 </section>
               )}
               {canEdit && (
@@ -468,19 +475,18 @@ function AgentDetailView({ i18n, workspace, id }: Ready & { id: string }) {
                   <NewVersion i18n={i18n} agentId={agent.id} latest={latest} tools={tools} onSaved={state.reload} />
                 </section>
               )}
+              <TestCases i18n={i18n} agentId={agent.id} versions={versions} canEdit={canEdit} onRan={ran} />
+              <TestHistory i18n={i18n} agentId={agent.id} versions={versions} refresh={runs} />
+              <section class="ap-section" aria-labelledby="agent-compare">
+                <h2 id="agent-compare">{t('Compare versions')}</h2>
+                <CompareVersions i18n={i18n} agentId={agent.id} versions={versions} canEdit={canEdit} onRan={ran} />
+              </section>
               <section class="ap-section" aria-labelledby="agent-versions">
                 <h2 id="agent-versions">{t('Versions')}</h2>
-                <ol class="ap-versions">
-                  {versions.map((item) => (
-                    <li key={item.id}>
-                      <strong>{t('Version {version}', { version: item.version })}</strong>
-                      <span>{item.model}</span>
-                      <span class="ap-hint">{formatDate(item.createdAt, lang)}</span>
-                      {item.note && <span class="ap-hint">{item.note}</span>}
-                    </li>
-                  ))}
-                </ol>
+                <p class="ap-hint">{t('Restoring copies an earlier version as a new one. Nothing is deleted.')}</p>
+                <VersionList i18n={i18n} agentId={agent.id} versions={versions} canEdit={canEdit} onRestored={state.reload} />
               </section>
+              {versions.length > 0 && <AgentsMdPanel i18n={i18n} agentId={agent.id} versions={versions} />}
             </>
           );
         }}

@@ -66,6 +66,8 @@ export type EndReason = 'expired' | 'ended';
 type AuthMessage = { type: 'token'; token: string } | { type: 'signed-out' };
 
 const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(AUTH_CHANNEL);
+// Node (unit tests) keeps the process alive for an open channel; browsers have no unref.
+(channel as { unref?: () => void } | null)?.unref?.();
 let onSignedOutElsewhere: (() => void) | undefined;
 channel?.addEventListener('message', (event: MessageEvent<AuthMessage>) => {
   if (event.data?.type === 'token') setAccessToken(event.data.token);
@@ -93,8 +95,21 @@ export const ERROR_TEXT: Record<string, string> = {
   INVALID_CREDENTIALS: 'That email and password don’t match.',
   UNAUTHORIZED: 'Your session expired. Sign in again.',
   SESSION_INVALID: 'Your session expired. Sign in again.',
+  SESSION_REVOKED: 'This session was ended. Sign in again.',
   SESSION_REUSED: 'This session was ended. Sign in again.',
+  ORIGIN_NOT_ALLOWED: 'This site isn’t allowed to use the Intelligence API. Contact support.',
   FORBIDDEN: 'You don’t have access to this action.',
+  INVALID_INVITATION: 'This invitation is invalid, expired or already used. Ask for a new one.',
+  INVITATION_EMAIL_MISMATCH: 'This invitation was sent to another email. Sign in with that account.',
+  EMAIL_NOT_VERIFIED: 'Verify your email to accept invitations.',
+  ALREADY_MEMBER: 'That person is already a member of this workspace.',
+  LAST_OWNER: 'The workspace needs at least one owner.',
+  MEMBER_NOT_FOUND: 'That person is no longer a member.',
+  INVITATION_NOT_FOUND: 'That invitation was already accepted, revoked or expired.',
+  AGENT_VERSION_NOT_FOUND: 'That version doesn’t exist.',
+  AGENT_TEST_CASE_NOT_FOUND: 'That test case was deleted.',
+  CARD_NOT_FOUND: 'This card was deleted.',
+  INVALID_ASSIGNEE: 'Assign a member or an agent of this workspace.',
   INVALID_EMAIL_TOKEN: 'This link is invalid, expired or already used.',
   EMAIL_ALREADY_VERIFIED: 'Your email is already verified.',
   WORKSPACE_SLUG_TAKEN: 'That workspace name is taken. Try another one.',
@@ -205,7 +220,9 @@ export function refreshAccessToken(): Promise<RefreshResult> {
       return 'ok';
     }
     const error = await toError(res);
-    if (res.status !== 401 && res.status !== 403) throw error;
+    // Only a 401 speaks about the session. A 403 (ORIGIN_NOT_ALLOWED) or 415 is
+    // a deployment problem: signing the person out would not fix it.
+    if (res.status !== 401) throw error;
     setAccessToken(null);
     return error.code === 'SESSION_REUSED' || error.code === 'SESSION_REVOKED' ? 'ended' : 'expired';
   }).finally(() => {
@@ -263,7 +280,18 @@ export type RegisterResponse = { id: string; email: string };
 export type WorkspaceRole = 'OWNER' | 'ADMIN' | 'MEMBER' | 'VIEWER';
 /** `description` is undefined, not null, on backends that cannot edit the workspace yet. */
 export type Workspace = { id: string; name: string; slug: string; description?: string | null; role: WorkspaceRole };
-export type Member = { id: string; email: string; role: WorkspaceRole; joinedAt: string };
+export type Member = { id: string; email: string; name?: string | null; role: WorkspaceRole; joinedAt: string };
+export type Invitation = {
+  id: string;
+  email: string;
+  role: WorkspaceRole;
+  status: 'PENDING' | 'ACCEPTED' | 'REVOKED' | 'EXPIRED';
+  expiresAt: string;
+  createdAt: string;
+  invitedById: string | null;
+};
+/** An invitation addressed to the signed-in person (`GET /invitations`). */
+export type MyInvitation = Invitation & { workspace: { id: string; name: string; slug: string } };
 
 export type NodeType = 'trigger' | 'agent' | 'condition' | 'http' | 'human_approval' | 'output';
 export type SceneElement = {
@@ -384,23 +412,36 @@ export type AgentDetail = Agent & { versionCount: number; testCaseCount: number 
 export type AgentTool = { id: string; label: string; description: string; writes: boolean };
 export type AgentTestResult = {
   id: string;
+  testCaseId?: string | null;
+  name?: string | null;
   version: number;
   status: 'SUCCEEDED' | 'FAILED';
   input: string;
   output: string | null;
   error: string | null;
+  /** null when the case has no expected text. */
+  passed?: boolean | null;
   model: string | null;
   cost: number;
   durationMs: number;
   promptTokens: number;
   completionTokens: number;
 };
-export type AgentTestResponse = { version: number; data: AgentTestResult[] };
+export type TestSummary = { total: number; succeeded: number; passed: number; failed: number; cost: number; durationMs: number };
+export type AgentTestResponse = { version: number; summary?: TestSummary; data: AgentTestResult[] };
+export type AgentCompareResponse = { a: Required<AgentTestResponse>; b: Required<AgentTestResponse> };
+export type AgentTestCase = { id: string; name: string; input: string; expected: string | null; createdAt: string };
+/** One saved test run (`GET /agents/:id/test-runs`). */
+export type AgentTestRun = AgentTestResult & { testCaseName: string | null; createdAt: string };
+export type AgentsMd = { version: number; filename: string; content: string };
 
 // Kanban: backend/src/routes/kanban.ts
 export type CardPriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
 export type BoardSummary = { id: string; name: string; description: string | null; updatedAt: string; cardCount: number };
 export type BoardColumn = { id: string; name: string; position: number };
+export type CardLinkType = 'issue' | 'pull_request' | 'run' | 'branch' | 'url';
+export type CardLink = { type: CardLinkType; url: string; label?: string };
+export type ActorType = 'USER' | 'AGENT';
 export type Card = {
   id: string;
   columnId: string;
@@ -412,9 +453,33 @@ export type Card = {
   version: number;
   updatedAt: string;
   commentCount?: number;
+  dueAt?: string | null;
+  assigneeUserId?: string | null;
+  assigneeAgentId?: string | null;
+  links?: CardLink[];
+  updatedById?: string | null;
+  updatedByType?: ActorType;
 };
-export type Board = { id: string; name: string; description: string | null; columns: BoardColumn[]; cards: Card[] };
-export type CardInput = { title?: string; description?: string | null; priority?: CardPriority };
+export type Board = {
+  id: string;
+  name: string;
+  description: string | null;
+  columns: BoardColumn[];
+  cards: Card[];
+  /** Sequence of the last board event: where the live stream resumes. */
+  lastEventSeq?: number;
+};
+export type CardInput = {
+  title?: string;
+  description?: string | null;
+  priority?: CardPriority;
+  dueAt?: string | null;
+  labels?: string[];
+  assigneeUserId?: string | null;
+  assigneeAgentId?: string | null;
+  links?: CardLink[];
+};
+export type CardComment = { id: string; cardId: string; authorId: string | null; authorType: ActorType; body: string; createdAt: string };
 
 // GitHub: backend/src/routes/github.ts
 export type GitHubStatus = {
@@ -512,6 +577,22 @@ export const api = {
   updateWorkspace: (id: string, body: { name: string; description: string | null }) =>
     send<Workspace>('PATCH', `/workspaces/${id}`, body),
   members: (workspaceId: string) => request<List<Member>>(`/workspaces/${workspaceId}/members`),
+  /** OWNER or ADMIN. Only an OWNER gives or takes the OWNER role. */
+  updateMember: (workspaceId: string, userId: string, role: WorkspaceRole) =>
+    send<Member>('PATCH', `/workspaces/${workspaceId}/members/${userId}`, { role }),
+  /** Removing yourself is leaving the workspace. */
+  removeMember: (workspaceId: string, userId: string) => send<void>('DELETE', `/workspaces/${workspaceId}/members/${userId}`),
+  invitations: (workspaceId: string) => request<List<Invitation>>(`/workspaces/${workspaceId}/invitations`),
+  /** A new invitation to the same email replaces the pending one. */
+  invite: (workspaceId: string, email: string, role: WorkspaceRole) =>
+    send<Invitation>('POST', `/workspaces/${workspaceId}/invitations`, { email, role }),
+  revokeInvitation: (workspaceId: string, invitationId: string) =>
+    send<void>('DELETE', `/workspaces/${workspaceId}/invitations/${invitationId}`),
+  /** Pending invitations for the signed-in person; empty until the email is verified. */
+  myInvitations: () => request<List<MyInvitation>>('/invitations'),
+  /** `token` comes from the email link; `invitationId` from `myInvitations`. */
+  acceptInvitation: (body: { token: string } | { invitationId: string }) =>
+    send<Workspace>('POST', '/invitations/accept', body),
   projects: (workspaceId: string) => request<List<Project>>(`/workspaces/${workspaceId}/projects`),
   createProject: (workspaceId: string, body: { name: string; description?: string }) =>
     send<Project>('POST', `/workspaces/${workspaceId}/projects`, body),
@@ -559,6 +640,22 @@ export const api = {
   saveAgentVersion: (id: string, config: AgentConfig) => send<AgentVersion>('POST', `/agents/${id}/versions`, config),
   testAgent: (id: string, version: number, input: string) =>
     send<AgentTestResponse>('POST', `/agents/${id}/playground`, { version, input }),
+  /** Without `input` the server runs the saved test cases. */
+  runTestCases: (id: string, version: number) =>
+    send<Required<AgentTestResponse>>('POST', `/agents/${id}/playground`, { version }),
+  compareAgentVersions: (id: string, versionA: number, versionB: number) =>
+    send<AgentCompareResponse>('POST', `/agents/${id}/compare`, { versionA, versionB }),
+  /** Copies an earlier version as the next one; nothing is overwritten. */
+  restoreAgentVersion: (id: string, version: number) =>
+    send<AgentVersion>('POST', `/agents/${id}/versions/${version}/restore`),
+  testCases: (id: string) => request<List<AgentTestCase>>(`/agents/${id}/test-cases`),
+  addTestCase: (id: string, body: { name: string; input: string; expected: string | null }) =>
+    send<AgentTestCase>('POST', `/agents/${id}/test-cases`, body),
+  updateTestCase: (id: string, caseId: string, body: { name: string; input: string; expected: string | null }) =>
+    send<AgentTestCase>('PATCH', `/agents/${id}/test-cases/${caseId}`, body),
+  deleteTestCase: (id: string, caseId: string) => send<void>('DELETE', `/agents/${id}/test-cases/${caseId}`),
+  testRuns: (id: string, version?: number) => request<List<AgentTestRun>>(`/agents/${id}/test-runs${query({ version })}`),
+  agentsMd: (id: string, version?: number) => request<AgentsMd>(`/agents/${id}/agents-md${query({ version })}`),
 
   boards: (workspaceId: string) => request<List<BoardSummary>>(`/workspaces/${workspaceId}/boards`),
   /** Without `columns` the server creates its default ones. */
@@ -571,6 +668,11 @@ export const api = {
     send<Card>('PATCH', `/boards/${boardId}/cards/${cardId}`, { ...body, version }),
   moveCard: (boardId: string, cardId: string, body: { columnId: string; position: number; version: number }) =>
     send<Card>('POST', `/boards/${boardId}/cards/${cardId}/move`, body),
+  comments: (boardId: string, cardId: string) => request<List<CardComment>>(`/boards/${boardId}/cards/${cardId}/comments`),
+  addComment: (boardId: string, cardId: string, body: string) =>
+    send<CardComment>('POST', `/boards/${boardId}/cards/${cardId}/comments`, { body }),
+  /** Path of the live stream; read it with `openEventStream` (lib/stream.ts). */
+  boardStreamPath: (boardId: string) => `/boards/${boardId}/stream`,
 
   github: (workspaceId: string) => request<GitHubStatus>(`/workspaces/${workspaceId}/github`),
   installGitHub: (workspaceId: string) => send<{ url: string }>('POST', `/workspaces/${workspaceId}/github/install`),

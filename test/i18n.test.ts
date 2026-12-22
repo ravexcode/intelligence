@@ -7,7 +7,8 @@ import { pagesEs } from '../src/i18n/es-pages';
 import { ERROR_TEXT } from '../src/lib/api';
 import { TOOL_TEXT } from '../src/components/islands/app/agents';
 import { SETUP_ERRORS } from '../src/components/islands/app/github';
-import { PRIORITIES } from '../src/components/islands/app/kanban';
+import { LINK_TYPES, PRIORITIES } from '../src/components/islands/app/kanban';
+import { ROLE_LABELS } from '../src/components/islands/app/members';
 import { appSections } from '../src/data/site';
 
 /** Texts the islands translate through a variable, so the literal scan below misses them. */
@@ -18,6 +19,8 @@ const extraTexts: string[] = [
   ...Object.values(TOOL_TEXT).flatMap((tool) => [tool.label, tool.description]),
   ...Object.values(SETUP_ERRORS),
   ...PRIORITIES.map((item) => item.label),
+  ...LINK_TYPES.map((item) => item.label),
+  ...Object.values(ROLE_LABELS),
 ];
 
 /** Words written the same in both languages. */

@@ -1,0 +1,15 @@
+---
+import AuthLayout from '../layouts/AuthLayout.astro';
+import InviteAccept from '../components/islands/invite-accept';
+import { useI18n } from '../i18n';
+
+const { t, locale } = useI18n(Astro.url);
+---
+
+<AuthLayout
+  title={t('Invitation')}
+  statement={t('Draw it. Run it. Stay in control.')}
+  description={t('Your workflows, runs and approvals in one workspace.')}
+>
+  <InviteAccept lang={locale} client:load />
+</AuthLayout>
