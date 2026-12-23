@@ -18,6 +18,34 @@ const invitation = (id: string, email: string, role = 'MEMBER') => ({
 });
 
 test.describe('invitations (FE1)', () => {
+  test('the link shows where it leads before signing in', async ({ page }) => {
+    await mockApi(page, { signedIn: false });
+    let asked: unknown;
+    await page.route(`${API}/invitations/preview`, (route) => {
+      asked = route.request().postDataJSON();
+      return route.fulfill({
+        json: { workspace: { name: 'Globex', slug: 'globex' }, role: 'ADMIN', email: 'a**@example.com', status: 'PENDING', expiresAt: '2099-01-01T00:00:00Z', invitedBy: { name: 'Ana' } },
+      });
+    });
+    await page.goto('/invite?token=tok_1234567890abcdef');
+    await expect(page.getByRole('heading', { name: 'Join Globex' })).toBeVisible();
+    await expect(page.getByText('a**@example.com')).toBeVisible();
+    await expect(page.getByText('admin', { exact: true })).toBeVisible();
+    await expect(page.getByText('Ana', { exact: true })).toBeVisible();
+    expect(asked).toEqual({ token: 'tok_1234567890abcdef' });
+  });
+
+  test('an expired or unknown link says so without asking to sign in', async ({ page }) => {
+    await mockApi(page, { signedIn: false });
+    await page.route(`${API}/invitations/preview`, (route) =>
+      route.fulfill({ json: { workspace: { name: 'Globex', slug: 'globex' }, role: 'MEMBER', email: 'a**@example.com', status: 'EXPIRED', expiresAt: '2026-01-01T00:00:00Z', invitedBy: null } }),
+    );
+    await page.goto('/es/invite?token=tok_1234567890abcdef');
+    await expect(page.getByRole('alert')).toHaveText('Esta invitación caducó. Pide una nueva.');
+    await expect(page.getByRole('link', { name: 'Inicia sesión para aceptar' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Ver mis invitaciones' }).click();
+    expect(await page.evaluate(() => sessionStorage.getItem('pending_invitation'))).toBeNull();
+  });
   test('signed out: the token waits in the tab, the person signs in and accepts', async ({ page }) => {
     const state = await mockApi(page, { signedIn: false });
     let accepted: unknown;

@@ -815,4 +815,11 @@ export const appEs: Record<string, string> = {
   "Runs of this version": "Ejecuciones de esta versión",
   "{calls} model calls, {tokens} tokens": "{calls} llamadas al modelo, {tokens} tokens",
   "Opened by Intelligence": "Abierto por Intelligence",
+  // Invitation preview (invite-accept.tsx)
+  "Invited by": "Invitación de",
+  "Sent to": "Enviada a",
+  "Join {name}": "Únete a {name}",
+  "This invitation expired. Ask for a new one.": "Esta invitación caducó. Pide una nueva.",
+  "This invitation was already accepted.": "Esta invitación ya se aceptó.",
+  "This invitation was withdrawn.": "Esta invitación se retiró.",
 };

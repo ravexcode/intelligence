@@ -7,6 +7,7 @@ import { pagesEs } from '../src/i18n/es-pages';
 import { ERROR_TEXT } from '../src/lib/api';
 import { TOOL_TEXT } from '../src/components/islands/app/agents';
 import { EVALUATION_STATUS } from '../src/components/islands/app/agent-lab';
+import { CLOSED_TEXT } from '../src/components/islands/invite-accept';
 import { SETUP_ERRORS } from '../src/components/islands/app/github';
 import { LINK_TYPES, PRIORITIES } from '../src/components/islands/app/kanban';
 import { ROLE_LABELS } from '../src/components/islands/app/members';
@@ -23,6 +24,7 @@ const extraTexts: string[] = [
   ...LINK_TYPES.map((item) => item.label),
   ...Object.values(ROLE_LABELS),
   ...Object.values(EVALUATION_STATUS),
+  ...Object.values(CLOSED_TEXT),
 ];
 
 /** Words written the same in both languages. */

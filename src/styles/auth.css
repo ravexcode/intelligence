@@ -52,3 +52,8 @@
 .iv-list li > div { display: grid; gap: 4px; min-width: 0; }
 .iv-list strong { font-weight: 500; overflow-wrap: anywhere; }
 .iv-list .btn { min-height: 44px; }
+.iv-preview { display: grid; gap: 8px; margin: 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r-sm); }
+.iv-preview div { display: flex; justify-content: space-between; gap: 12px; }
+.iv-preview dt { color: var(--text-dim); }
+.iv-preview dd { margin: 0; text-align: end; overflow-wrap: anywhere; }
+.iv-preview strong { font-weight: 500; }
