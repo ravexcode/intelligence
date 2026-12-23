@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ArrowLeft, Play, Plus, Trash2 } from 'lucide-preact';
-import { api, type ApiError, type CompileProblem, type NodeType, type Scene, type WorkflowDetail } from '../../../lib/api';
+import { api, compileProblems, type CompileProblem, type NodeType, type Scene, type WorkflowDetail } from '../../../lib/api';
 import {
   NODE_HEIGHT,
   NODE_WIDTH,
@@ -28,6 +28,7 @@ const PROBLEMS: Record<string, string> = {
   CYCLE: 'The steps form a loop. A workflow must move forward.',
   INVALID_CONFIG: 'Complete the fields of this step.',
   UNKNOWN_NODE_TYPE: 'This step type isn’t supported.',
+  UNSUPPORTED_TRIGGER: 'Only manual starts are available for now. Scheduled and webhook starts are coming.',
 };
 
 const NEW_CONFIG: Record<NodeType, Record<string, unknown>> = {
@@ -130,6 +131,8 @@ function Editor({ i18n, workspace, workflow, reload }: Ready & { workflow: Workf
   const { busy, error, run } = useAction(i18n);
   const [adding, setAdding] = useState<NodeType>('agent');
   const file = useRef<HTMLInputElement>(null);
+  // Saved agents a step can pin; a failed read only hides the choice.
+  const agents = useLoad(() => api.agents(workspace.id).then(({ data }) => data), [workspace.id]);
   // Remounts the canvas, so it fits the imported drawing.
   const [imports, setImports] = useState(0);
 
@@ -226,8 +229,8 @@ function Editor({ i18n, workspace, workflow, reload }: Ready & { workflow: Workf
       await api.saveDraft(workflow.id, next);
       setProblems([]);
     } catch (reason) {
-      const { code, details } = reason as ApiError;
-      if (code !== 'WORKFLOW_INVALID' || !details) throw reason;
+      const details = compileProblems(reason);
+      if (!details) throw reason;
       markSaved(next);
       setProblems(details);
       setNotice(t('Draft saved. Fix the marked steps before publishing.'));
@@ -240,7 +243,17 @@ function Editor({ i18n, workspace, workflow, reload }: Ready & { workflow: Workf
 
   const publish = async () => {
     if (!(await save())) return;
-    const { version } = await api.publish(workflow.id);
+    let version: number;
+    try {
+      ({ version } = await api.publish(workflow.id));
+    } catch (reason) {
+      // Publishing also checks what the draft cannot, such as the pinned agent versions.
+      const details = compileProblems(reason);
+      if (!details) throw reason;
+      setProblems(details);
+      setNotice(t('Not published. Fix the marked steps first.'));
+      return;
+    }
     setNotice(t('Version {version} published.', { version }));
     await reload();
   };
@@ -391,7 +404,7 @@ function Editor({ i18n, workspace, workflow, reload }: Ready & { workflow: Workf
                     onInput={(event) => patch(step.id, { name: event.currentTarget.value })}
                   />
                 </div>
-                <StepFields i18n={i18n} step={step} onChange={(change) => patch(step.id, change)} />
+                <StepFields i18n={i18n} step={step} agents={agents.data ?? []} onChange={(change) => patch(step.id, change)} />
                 <StepConnections i18n={i18n} step={step} steps={steps} onChange={(change) => patch(step.id, change)} />
               </li>
             ))}

@@ -1,6 +1,8 @@
 import type { AppI18n } from '../../../i18n/app';
+import { api, type Agent } from '../../../lib/api';
 import type { Connection, Step } from '../../../lib/scene';
 import { NODE_LABELS } from './node-types';
+import { useLoad } from './ui';
 
 type Change = (patch: Partial<Step>) => void;
 interface Props {
@@ -9,8 +11,81 @@ interface Props {
   onChange: Change;
 }
 
+/**
+ * Pins an agent step to one saved agent version (AG-2). A pinned step takes
+ * instructions, model and limits from that version; a new version of the agent
+ * changes nothing until someone pins it here and publishes again.
+ */
+function AgentPin({ i18n: { t }, step, agents, set }: { i18n: AppI18n; step: Step; agents: Agent[]; set: (config: Record<string, unknown>) => void }) {
+  const agentId = typeof step.config.agentId === 'string' ? step.config.agentId : '';
+  const pinned = typeof step.config.agentVersion === 'number' ? step.config.agentVersion : 0;
+  const versions = useLoad(() => (agentId ? api.agentVersions(agentId).then(({ data }) => data) : Promise.resolve([])), [agentId]);
+  const id = `${step.id}-agent`;
+  const known = agents.some((agent) => agent.id === agentId);
+  const choose = (next: string) => {
+    const config = { ...step.config };
+    delete config.agentId;
+    delete config.agentVersion;
+    if (next) {
+      const agent = agents.find((item) => item.id === next);
+      config.agentId = next;
+      if (agent?.latestVersion) config.agentVersion = agent.latestVersion.version;
+      delete config.model; // The pinned version brings its own model.
+      if (config.prompt === '') delete config.prompt; // Optional when pinned; an empty one is invalid.
+    }
+    set(config);
+  };
+  return (
+    <>
+      <div class="field">
+        <label class="label" for={id}>
+          {t('Saved agent')}
+        </label>
+        <select id={id} class="select" value={agentId} onChange={(event) => choose(event.currentTarget.value)}>
+          <option value="">{t('None: write the instructions here')}</option>
+          {agentId && !known && <option value={agentId}>{t('Agent not found')}</option>}
+          {agents.map((agent) => (
+            <option key={agent.id} value={agent.id}>
+              {agent.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      {agentId && (
+        <div class="field">
+          <label class="label" for={`${id}-version`}>
+            {t('Pinned version')}
+          </label>
+          <select
+            id={`${id}-version`}
+            class="select"
+            required
+            value={pinned || ''}
+            aria-describedby={`${id}-version-hint`}
+            onChange={(event) => set({ ...step.config, agentVersion: Number(event.currentTarget.value) })}
+          >
+            {!pinned && <option value="">{t('Choose a version')}</option>}
+            {versions.data?.map((item) => (
+              <option key={item.id} value={item.version}>
+                {t('Version {version}', { version: item.version })} · {item.model}
+              </option>
+            ))}
+            {pinned > 0 && versions.data && !versions.data.some((item) => item.version === pinned) && (
+              <option value={pinned}>{t('Version {version}', { version: pinned })}</option>
+            )}
+          </select>
+          <p class="ap-hint" id={`${id}-version-hint`}>
+            {versions.error ? t('Couldn’t load the versions of this agent.') : t('New versions of the agent don’t change this step until you pin them and publish.')}
+          </p>
+        </div>
+      )}
+    </>
+  );
+}
+
 /** Fields for the configuration of one step, following the backend schemas. */
-export function StepFields({ i18n: { t }, step, onChange }: Props) {
+export function StepFields({ i18n, step, onChange, agents = [] }: Props & { agents?: Agent[] }) {
+  const { t } = i18n;
   const text = (key: string) => (typeof step.config[key] === 'string' ? (step.config[key] as string) : '');
   const set = (key: string, value: unknown) => {
     const config = { ...step.config, [key]: value };
@@ -18,14 +93,14 @@ export function StepFields({ i18n: { t }, step, onChange }: Props) {
     onChange({ config });
   };
   const id = (name: string) => `${step.id}-${name}`;
-  const field = (key: string, label: string, options: { multiline?: boolean; hint?: string; placeholder?: string; type?: 'text' | 'url' } = {}) => {
+  const field = (key: string, label: string, options: { multiline?: boolean; hint?: string; placeholder?: string; type?: 'text' | 'url'; optional?: boolean } = {}) => {
     const props = {
       id: id(key),
       value: text(key),
       placeholder: options.placeholder,
-      required: true,
+      required: !options.optional,
       'aria-describedby': options.hint ? id(`${key}-hint`) : undefined,
-      onInput: (event: { currentTarget: { value: string } }) => set(key, event.currentTarget.value),
+      onInput: (event: { currentTarget: { value: string } }) => set(key, options.optional && !event.currentTarget.value ? undefined : event.currentTarget.value),
     };
     return (
       <div class="field">
@@ -53,22 +128,38 @@ export function StepFields({ i18n: { t }, step, onChange }: Props) {
       ) : (
         <p class="ap-hint">{t('Starts when someone chooses Run.')}</p>
       );
-    case 'agent':
+    case 'agent': {
+      const pinned = typeof step.config.agentId === 'string' && step.config.agentId !== '';
       return (
         <>
-          {field('prompt', t('Instructions'), {
-            multiline: true,
-            hint: t('Use {a} for the previous result and {b} for a value of the run input.', {
-              a: '{{last}}',
-              b: '{{input.name}}',
-            }),
-          })}
-          {field('model', t('Model'), {
-            placeholder: 'subq-savant',
-            hint: t('The model id of a provider you added in Settings.'),
-          })}
+          <AgentPin i18n={i18n} step={step} agents={agents} set={(config) => onChange({ config })} />
+          {pinned
+            ? field('prompt', t('Message to the agent (optional)'), {
+                multiline: true,
+                optional: true,
+                hint: t('By default the agent gets the previous result. Use {a} and {b} to write your own message.', {
+                  a: '{{last}}',
+                  b: '{{input.name}}',
+                }),
+              })
+            : (
+              <>
+                {field('prompt', t('Instructions'), {
+                  multiline: true,
+                  hint: t('Use {a} for the previous result and {b} for a value of the run input.', {
+                    a: '{{last}}',
+                    b: '{{input.name}}',
+                  }),
+                })}
+                {field('model', t('Model'), {
+                  placeholder: 'subq-savant',
+                  hint: t('The model id of a provider you added in Settings.'),
+                })}
+              </>
+            )}
         </>
       );
+    }
     case 'condition':
       return field('expression', t('Condition'), {
         placeholder: 'last contains "bug"',
