@@ -36,7 +36,14 @@ const REFRESH_LOCK = 'intelligence-auth-refresh';
 const AUTH_CHANNEL = 'intelligence-auth';
 
 export type CompileProblem = { sourceElementId: string; code: string; message: string };
-export type ApiError = { message: string; status: number; code?: string; details?: CompileProblem[] };
+/** `details` is a list of compile problems for WORKFLOW_INVALID, an object for some 409s. */
+export type ApiError = { message: string; status: number; code?: string; details?: unknown };
+
+/** Compile problems of a WORKFLOW_INVALID error, or null for any other error. */
+export function compileProblems(error: unknown): CompileProblem[] | null {
+  const { code, details } = (error ?? {}) as ApiError;
+  return code === 'WORKFLOW_INVALID' && Array.isArray(details) ? (details as CompileProblem[]) : null;
+}
 
 let accessToken: string | null = null;
 /** When the token in memory was set, so a tab waiting for the lock can reuse a fresh one. */
@@ -157,6 +164,24 @@ export const ERROR_TEXT: Record<string, string> = {
   COLUMN_NOT_EMPTY: 'Move or delete the cards before deleting the column.',
   GITHUB_NOT_CONFIGURED: 'GitHub is unavailable',
   GITHUB_NOT_CONNECTED: 'GitHub isn’t connected to this workspace.',
+  WORKSPACE_BUDGET_EXCEEDED: 'This workspace used its monthly budget. An owner or admin can raise it in Team settings.',
+  RUN_NOT_RETRYABLE: 'Only a failed or cancelled run can be retried.',
+  QUEUE_UNAVAILABLE: 'The run queue isn’t configured on this server.',
+  INTEGRATION_EXISTS: 'There is already an integration with that name.',
+  INTEGRATION_NOT_FOUND: 'That integration was deleted.',
+  USER_SECRET_NOT_FOUND: 'That personal key no longer exists.',
+  AGENT_EVALUATION_NOT_FOUND: 'That evaluation no longer exists.',
+  AGENTS_MD_CONFIRMATION_REQUIRED: 'The repository already has an AGENTS.md. Review the changes and confirm.',
+  AGENTS_MD_CHANGED: 'The AGENTS.md in the repository changed. Review the changes again.',
+  AGENTS_MD_SECRET: 'The file contains a secret that couldn’t be removed. Delete it and try again.',
+  REPOSITORY_NOT_FOUND: 'That repository isn’t connected to this workspace.',
+  GITHUB_INSTALLATION_INACTIVE: 'The GitHub connection isn’t active. Reconnect GitHub and try again.',
+  GITHUB_BRANCH_NOT_ALLOWED: 'Intelligence only writes to its own branches, never to the default branch.',
+  ERD_SCHEMA_NOT_FOUND: 'That schema was deleted.',
+  ERD_VERSION_CONFLICT: 'Someone saved this schema first. Reload it and try again.',
+  ERD_INVALID: 'The schema has problems. Fix them and try again.',
+  PRISMA_PARSE_ERROR: 'Schema couldn’t be imported',
+  PROJECT_NOT_FOUND: 'That project doesn’t exist in this workspace.',
 };
 
 /** Field names a VALIDATION_ERROR points at (`config.model` becomes `model`). */
@@ -195,7 +220,7 @@ export function setUnauthorizedHandler(handler: (reason: EndReason | null) => vo
 }
 
 async function toError(res: Response): Promise<ApiError> {
-  let body: { error?: string | { code?: string; message?: string; details?: CompileProblem[] }; message?: string } = {};
+  let body: { error?: string | { code?: string; message?: string; details?: unknown }; message?: string } = {};
   try {
     body = await res.json();
   } catch {
@@ -325,6 +350,15 @@ export type Invitation = {
 };
 /** An invitation addressed to the signed-in person (`GET /invitations`). */
 export type MyInvitation = Invitation & { workspace: { id: string; name: string; slug: string } };
+/** Public preview of an emailed invitation (`POST /invitations/preview`); the email comes masked. */
+export type InvitationPreview = {
+  workspace: { name: string; slug: string };
+  role: WorkspaceRole;
+  email: string;
+  status: Invitation['status'];
+  expiresAt: string;
+  invitedBy: { name: string } | null;
+};
 
 export type NodeType = 'trigger' | 'agent' | 'condition' | 'http' | 'human_approval' | 'output';
 export type SceneElement = {
@@ -358,7 +392,7 @@ export type WorkflowDetail = {
 };
 
 export type RunStatus = 'QUEUED' | 'RUNNING' | 'SUCCEEDED' | 'FAILED' | 'CANCELLED' | 'WAITING_APPROVAL';
-export type WorkflowRef = { id: string; name: string; version?: number };
+export type WorkflowRef = { id: string; name: string; version?: number; versionId?: string };
 export type RunSummary = {
   id: string;
   status: RunStatus;
@@ -368,7 +402,11 @@ export type RunSummary = {
   finishedAt: string | null;
   createdAt: string;
   workflow: WorkflowRef;
+  /** The run this one retries (`POST /runs/:id/retry`). */
+  retryOfId?: string | null;
 };
+/** Model calls of one step, from `UsageRecord.stepId`. */
+export type StepUsage = { calls: number; promptTokens: number; completionTokens: number; cost: string };
 export type RunStep = {
   id: string;
   nodeId: string;
@@ -379,6 +417,7 @@ export type RunStep = {
   error: { code?: string; message?: string } | null;
   startedAt: string | null;
   finishedAt: string | null;
+  usage?: StepUsage | null;
 };
 export type RunDetail = RunSummary & {
   input: unknown;
@@ -388,6 +427,18 @@ export type RunDetail = RunSummary & {
   steps: RunStep[];
   events: { id: string; seq: number; type: string; createdAt: string }[];
   approvals: { id: string; status: 'PENDING' | 'APPROVED' | 'REJECTED'; stepId: string | null }[];
+};
+export type RunQuery = { limit?: number; cursor?: string; status?: string; workflowId?: string; versionId?: string };
+/** A queue job that used up its attempts (RUN-8). */
+export type FailedJob = {
+  queue: string;
+  jobId: string;
+  name: string;
+  runId: string | null;
+  attemptsMade: number;
+  failedReason: string | null;
+  failedAt: string | null;
+  createdAt: string | null;
 };
 export type Approval = {
   id: string;
@@ -400,11 +451,43 @@ export type Approval = {
   runStatus: RunStatus;
   workflow: WorkflowRef;
 };
+type UsageTotals = { calls: number; promptTokens: number; completionTokens: number; cost: string };
 export type Usage = {
   since: string;
-  models: { provider: string; model: string; calls: number; promptTokens: number; completionTokens: number; cost: string }[];
+  until?: string;
+  models: ({ provider: string; model: string } & UsageTotals)[];
+  /** `projectId`/`agentId` null: usage without a project or a saved agent. */
+  projects?: ({ projectId: string | null; name: string | null } & UsageTotals)[];
+  agents?: ({ agentId: string | null; name: string | null } & UsageTotals)[];
   runs: { status: RunStatus; count: number }[];
 };
+/** Monthly spending limit of a workspace (`/workspaces/:id/limits`). Amounts are USD strings. */
+export type WorkspaceLimits = {
+  monthlyBudget: string | null;
+  hardStop: boolean;
+  alertThresholds: number[];
+  period: { start: string; end: string };
+  spent: string;
+  remaining: string | null;
+  exhausted: boolean;
+  updatedAt: string | null;
+  alerts: { threshold: number; spent: string; monthlyBudget: string; createdAt: string }[];
+};
+export type LimitsInput = { monthlyBudget: string | null; hardStop?: boolean; alertThresholds?: number[] };
+export type IntegrationKind = 'LLM_PROVIDER' | 'DATABASE';
+/** A workspace credential. The secret never comes back; `hint` is a masked preview. */
+export type Integration = {
+  id: string;
+  kind: IntegrationKind;
+  provider: string | null;
+  name: string;
+  hint: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+export type IntegrationInput =
+  | { kind: 'LLM_PROVIDER'; provider: string; name: string; apiKey?: string; baseUrl?: string }
+  | { kind: 'DATABASE'; provider?: string; name: string; connectionString: string };
 export type ProviderInfo = {
   id: string;
   label: string;
@@ -431,6 +514,8 @@ export type AgentVersion = Required<Omit<AgentConfig, 'note'>> & {
   id: string;
   version: number;
   note: string | null;
+  /** Set when this version is a copy of an earlier one (`/versions/:v/restore`). */
+  restoredFrom?: number | null;
   createdAt: string;
 };
 export type Agent = {
@@ -467,6 +552,83 @@ export type AgentTestCase = { id: string; name: string; input: string; expected:
 /** One saved test run (`GET /agents/:id/test-runs`). */
 export type AgentTestRun = AgentTestResult & { testCaseName: string | null; createdAt: string };
 export type AgentsMd = { version: number; filename: string; content: string };
+/** Test cases or a comparison that runs in the background (`/agents/:id/evaluations`). */
+export type AgentEvaluationStatus = 'QUEUED' | 'RUNNING' | 'SUCCEEDED' | 'FAILED';
+export type AgentEvaluation = {
+  id: string;
+  agentId: string;
+  kind: 'TEST_CASES' | 'COMPARE';
+  status: AgentEvaluationStatus;
+  error: string | null;
+  attempts: number;
+  startedAt: string | null;
+  finishedAt: string | null;
+  createdAt: string;
+  /** Only in `GET /evaluations/:id`, once it succeeded. */
+  result?: Required<AgentTestResponse> | AgentCompareResponse | null;
+};
+export type EvaluationInput =
+  | { kind: 'test_cases'; version?: number; testCaseIds?: string[] }
+  | { kind: 'compare'; versionA: number; versionB: number; testCaseIds?: string[] };
+/** AGENTS.md built for a connected repository: detected stack and commands, diff against the current file. */
+export type RepositoryAgentsMd = AgentsMd & {
+  repository: { id: string; fullName: string };
+  detected: { stack: string[]; commands: Record<string, string>; sources: string[] };
+  existing: { sha: string } | null;
+  diff: string | null;
+  changed: boolean;
+};
+export type AgentsMdPullRequest =
+  | { status: 'unchanged'; redacted: boolean }
+  | { status: 'opened'; redacted: boolean; branch: string; pullRequest: { number: number; url: string } };
+/** Body of the 409 the server sends when the repository already has an AGENTS.md. */
+export type AgentsMdConflict = { existingSha: string; diff: string };
+
+// ERD: backend/src/routes/erd.ts and src/erd/types.ts
+export type ErdColumn = {
+  name: string;
+  type: string;
+  nullable?: boolean;
+  list?: boolean;
+  primaryKey?: boolean;
+  unique?: boolean;
+  default?: string | null;
+  updatedAt?: boolean;
+  dbName?: string | null;
+  dbType?: string | null;
+};
+export type ErdIndex = { columns: string[]; unique?: boolean; name?: string | null };
+export type ErdTable = {
+  name: string;
+  dbName?: string | null;
+  columns: ErdColumn[];
+  primaryKey?: string[] | null;
+  indexes?: ErdIndex[];
+  position?: { x: number; y: number } | null;
+};
+export type ErdRelation = {
+  name?: string | null;
+  fromTable: string;
+  fromColumns: string[];
+  toTable: string;
+  toColumns: string[];
+  onDelete?: string | null;
+  onUpdate?: string | null;
+};
+export type ErdEnum = { name: string; dbName?: string | null; values: string[] };
+export type ErdDocument = { tables: ErdTable[]; enums: ErdEnum[]; relations: ErdRelation[] };
+export type ErdSchemaSummary = {
+  id: string;
+  projectId: string | null;
+  name: string;
+  /** Optimistic lock: every write sends it, a stale one gets 409 ERD_VERSION_CONFLICT. */
+  version: number;
+  tableCount: number;
+  createdAt: string;
+  updatedAt: string;
+};
+export type ErdSchema = ErdSchemaSummary & { document: ErdDocument };
+export type ErdIssue = { path: string; message: string };
 
 // Kanban: backend/src/routes/kanban.ts
 export type CardPriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
@@ -537,6 +699,9 @@ export type Issue = {
   state: string;
   isPullRequest: boolean;
   merged: boolean | null;
+  /** Pull requests only: source and target branch. */
+  headRef?: string | null;
+  baseRef?: string | null;
   authorLogin: string | null;
   labels: string[];
   htmlUrl: string;
@@ -646,13 +811,31 @@ export const api = {
     send<void>('DELETE', `/workspaces/${workspaceId}/invitations/${invitationId}`),
   /** Pending invitations for the signed-in person; empty until the email is verified. */
   myInvitations: () => request<List<MyInvitation>>('/invitations'),
+  /** Public: where an emailed link leads (workspace, role, masked email) before signing in. */
+  invitationPreview: (token: string) => send<InvitationPreview>('POST', '/invitations/preview', { token }),
   /** `token` comes from the email link; `invitationId` from `myInvitations`. */
   acceptInvitation: (body: { token: string } | { invitationId: string }) =>
     send<Workspace>('POST', '/invitations/accept', body),
   projects: (workspaceId: string) => request<List<Project>>(`/workspaces/${workspaceId}/projects`),
   createProject: (workspaceId: string, body: { name: string; description?: string }) =>
     send<Project>('POST', `/workspaces/${workspaceId}/projects`, body),
-  usage: (workspaceId: string) => request<Usage>(`/workspaces/${workspaceId}/usage`),
+  /** This month by default; `from`/`to` are ISO dates, at most 366 days apart. */
+  usage: (workspaceId: string, range: { from?: string; to?: string } = {}) =>
+    request<Usage>(`/workspaces/${workspaceId}/usage${query(range)}`),
+  /** OWNER or ADMIN. */
+  limits: (workspaceId: string) => request<WorkspaceLimits>(`/workspaces/${workspaceId}/limits`),
+  updateLimits: (workspaceId: string, body: LimitsInput) => send<WorkspaceLimits>('PUT', `/workspaces/${workspaceId}/limits`, body),
+  /** Any member reads the list; OWNER or ADMIN change it. */
+  integrations: (workspaceId: string, kind?: IntegrationKind) =>
+    request<List<Integration>>(`/workspaces/${workspaceId}/integrations${query({ kind })}`),
+  addIntegration: (workspaceId: string, body: IntegrationInput) =>
+    send<Integration>('POST', `/workspaces/${workspaceId}/integrations`, body),
+  /** Copies one of your personal keys or connections into the workspace. */
+  importIntegration: (workspaceId: string, userSecretId: string, name?: string) =>
+    send<Integration>('POST', `/workspaces/${workspaceId}/integrations/import`, { userSecretId, ...(name ? { name } : {}) }),
+  updateIntegration: (workspaceId: string, id: string, body: { apiKey?: string; baseUrl?: string; connectionString?: string }) =>
+    send<Integration>('PATCH', `/workspaces/${workspaceId}/integrations/${id}`, body),
+  deleteIntegration: (workspaceId: string, id: string) => send<void>('DELETE', `/workspaces/${workspaceId}/integrations/${id}`),
 
   workflows: (workspaceId: string) => request<List<WorkflowSummary>>(`/workspaces/${workspaceId}/workflows`),
   createWorkflow: (workspaceId: string, name: string, projectId?: string) =>
@@ -663,13 +846,19 @@ export const api = {
   startRun: (id: string, body: { input?: Record<string, unknown>; budget?: number }) =>
     send<{ runId: string }>('POST', `/workflows/${id}/runs`, body),
 
-  runs: (workspaceId: string, query: { limit?: number; cursor?: string; status?: string } = {}) => {
+  runs: (workspaceId: string, query: RunQuery = {}) => {
     const params = new URLSearchParams();
     for (const [key, value] of Object.entries(query)) if (value) params.set(key, String(value));
     return request<List<RunSummary>>(`/workspaces/${workspaceId}/runs?${params}`);
   },
   run: (id: string) => request<RunDetail>(`/runs/${id}?stepsLimit=100&eventsLimit=100`),
   cancelRun: (id: string) => send<unknown>('POST', `/runs/${id}/cancel`),
+  /** A new run with the same version, input and budget; the original stays as it was. */
+  retryRun: (id: string) => send<{ runId: string; retryOfId: string }>('POST', `/runs/${id}/retry`),
+  /** Path of the run's live events; read it with `openEventStream` (lib/stream.ts). */
+  runStreamPath: (id: string) => `/runs/${id}/events`,
+  /** OWNER or ADMIN. 503 QUEUE_UNAVAILABLE when the server has no queue. */
+  failedJobs: (workspaceId: string, limit = 50) => request<List<FailedJob>>(`/workspaces/${workspaceId}/failed-jobs${query({ limit })}`),
 
   approvals: (workspaceId: string, status?: string) =>
     request<List<Approval>>(`/workspaces/${workspaceId}/approvals${status ? `?status=${status}` : ''}`),
@@ -696,11 +885,10 @@ export const api = {
   saveAgentVersion: (id: string, config: AgentConfig) => send<AgentVersion>('POST', `/agents/${id}/versions`, config),
   testAgent: (id: string, version: number, input: string) =>
     send<AgentTestResponse>('POST', `/agents/${id}/playground`, { version, input }),
-  /** Without `input` the server runs the saved test cases. */
-  runTestCases: (id: string, version: number) =>
-    send<Required<AgentTestResponse>>('POST', `/agents/${id}/playground`, { version }),
-  compareAgentVersions: (id: string, versionA: number, versionB: number) =>
-    send<AgentCompareResponse>('POST', `/agents/${id}/compare`, { versionA, versionB }),
+  /** Saved test cases or a comparison run in the background: 202, then poll `evaluation`. */
+  startEvaluation: (id: string, body: EvaluationInput) => send<AgentEvaluation>('POST', `/agents/${id}/evaluations`, body),
+  evaluations: (id: string) => request<List<AgentEvaluation>>(`/agents/${id}/evaluations`),
+  evaluation: (id: string, evaluationId: string) => request<AgentEvaluation>(`/agents/${id}/evaluations/${evaluationId}`),
   /** Copies an earlier version as the next one; nothing is overwritten. */
   restoreAgentVersion: (id: string, version: number) =>
     send<AgentVersion>('POST', `/agents/${id}/versions/${version}/restore`),
@@ -712,6 +900,30 @@ export const api = {
   deleteTestCase: (id: string, caseId: string) => send<void>('DELETE', `/agents/${id}/test-cases/${caseId}`),
   testRuns: (id: string, version?: number) => request<List<AgentTestRun>>(`/agents/${id}/test-runs${query({ version })}`),
   agentsMd: (id: string, version?: number) => request<AgentsMd>(`/agents/${id}/agents-md${query({ version })}`),
+  /** Read only: detects the stack of the repository and diffs against its AGENTS.md. */
+  agentsMdForRepository: (id: string, repositoryId: string, version?: number) =>
+    send<RepositoryAgentsMd>('POST', `/agents/${id}/agents-md/repository`, { repositoryId, ...(version ? { version } : {}) }),
+  /**
+   * Opens a pull request on an `intelligence/agents-md-*` branch. Replacing an
+   * existing file needs `expectedSha`, the one the person saw in the diff.
+   */
+  agentsMdPullRequest: (id: string, body: { repositoryId: string; version?: number; content?: string; expectedSha?: string }) =>
+    send<AgentsMdPullRequest>('POST', `/agents/${id}/agents-md/pull-request`, body),
+
+  erdSchemas: (workspaceId: string) => request<List<ErdSchemaSummary>>(`/workspaces/${workspaceId}/erd-schemas`),
+  /** Empty, or parsed from a `schema.prisma` (`prismaSchema`). */
+  createErdSchema: (workspaceId: string, body: { name: string; projectId?: string; prismaSchema?: string }) =>
+    send<ErdSchema>('POST', `/workspaces/${workspaceId}/erd-schemas`, body),
+  erdSchema: (id: string) => request<ErdSchema>(`/erd-schemas/${id}`),
+  updateErdSchema: (id: string, version: number, body: { name?: string; projectId?: string | null; document?: ErdDocument }) =>
+    send<ErdSchema>('PATCH', `/erd-schemas/${id}`, { ...body, version }),
+  /** OWNER or ADMIN. */
+  deleteErdSchema: (id: string) => send<void>('DELETE', `/erd-schemas/${id}`),
+  /** Replaces the document; tables that still exist keep their position. */
+  importPrisma: (id: string, version: number, source: string) =>
+    send<ErdSchema>('POST', `/erd-schemas/${id}/import/prisma`, { source, version }),
+  exportPrisma: (id: string) => request<{ version: number; source: string }>(`/erd-schemas/${id}/export/prisma`),
+  erdIssues: (id: string) => request<List<ErdIssue>>(`/erd-schemas/${id}/issues`),
 
   boards: (workspaceId: string) => request<List<BoardSummary>>(`/workspaces/${workspaceId}/boards`),
   /** Without `columns` the server creates its default ones. */

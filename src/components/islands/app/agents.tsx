@@ -27,7 +27,7 @@ import {
   useLoad,
   type Ready,
 } from './ui';
-import { AgentsMdPanel, CompareVersions, TestCases, TestHistory, VersionList } from './agent-lab';
+import { AgentsMdPanel, CompareVersions, RepositoryAgentsMdPanel, TestCases, TestHistory, VersionList } from './agent-lab';
 
 /** Tool names come from the API in English; these are the ones the app translates. */
 export const TOOL_TEXT: Record<string, { label: string; description: string }> = {
@@ -487,6 +487,13 @@ function AgentDetailView({ i18n, workspace, id }: Ready & { id: string }) {
                 <VersionList i18n={i18n} agentId={agent.id} versions={versions} canEdit={canEdit} onRestored={state.reload} />
               </section>
               {versions.length > 0 && <AgentsMdPanel i18n={i18n} agentId={agent.id} versions={versions} />}
+              {versions.length > 0 && (
+                <section class="ap-section" aria-labelledby="agent-md-repo">
+                  <h2 id="agent-md-repo">{t('AGENTS.md for a repository')}</h2>
+                  <p class="ap-hint">{t('Reads the stack and commands of a connected repository and proposes the file as a pull request.')}</p>
+                  <RepositoryAgentsMdPanel i18n={i18n} agentId={agent.id} versions={versions} workspaceId={workspace.id} canEdit={canEdit} />
+                </section>
+              )}
             </>
           );
         }}

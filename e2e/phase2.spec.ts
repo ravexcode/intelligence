@@ -192,7 +192,7 @@ test.describe('agents phase 2 (FE2)', () => {
     const sent: unknown[] = [];
     await page.route(`${API}/agents/a1/versions`, (route) => route.fulfill({ json: { data: versions } }));
     await page.route(`${API}/agents/a1/versions/1/restore`, (route) => {
-      const restored = version(3, { note: 'Restaurada desde la versión 1' });
+      const restored = version(3, { note: 'Restaurada desde la versión 1', restoredFrom: 1 });
       versions.unshift(restored);
       return route.fulfill({ status: 201, json: restored });
     });
@@ -222,13 +222,29 @@ test.describe('agents phase 2 (FE2)', () => {
       completionTokens: 1,
     });
     const summary = (passed: boolean) => ({ total: 1, succeeded: 1, passed: passed ? 1 : 0, failed: passed ? 0 : 1, cost: 0.001, durationMs: 900 });
-    await page.route(`${API}/agents/a1/playground`, (route) => {
-      sent.push(route.request().postDataJSON());
-      return route.fulfill({ json: { version: 2, summary: summary(true), data: [result(2, true)] } });
+    // Background evaluations: POST answers 202 QUEUED, the first read says RUNNING, the next one has the result.
+    const evaluations = new Map<string, { kind: string; reads: number; result: unknown }>();
+    await page.route(`${API}/agents/a1/evaluations`, (route) => {
+      if (route.request().method() !== 'POST') return route.fulfill({ json: { data: [] } });
+      const body = route.request().postDataJSON();
+      sent.push(body);
+      const id = `e${evaluations.size + 1}`;
+      const kind = body.kind === 'compare' ? 'COMPARE' : 'TEST_CASES';
+      const outcome =
+        kind === 'COMPARE'
+          ? { a: { version: 1, summary: summary(false), data: [result(1, false)] }, b: { version: 2, summary: summary(true), data: [result(2, true)] } }
+          : { version: 2, summary: summary(true), data: [result(2, true)] };
+      evaluations.set(id, { kind, reads: 0, result: outcome });
+      return route.fulfill({ status: 202, json: { id, agentId: 'a1', kind, status: 'QUEUED', error: null, attempts: 0, startedAt: null, finishedAt: null, createdAt: '2026-12-22T10:00:00Z' } });
     });
-    await page.route(`${API}/agents/a1/compare`, (route) => {
-      sent.push(route.request().postDataJSON());
-      return route.fulfill({ json: { a: { version: 1, summary: summary(false), data: [result(1, false)] }, b: { version: 2, summary: summary(true), data: [result(2, true)] } } });
+    await page.route(`${API}/agents/a1/evaluations/*`, (route) => {
+      const id = new URL(route.request().url()).pathname.split('/').pop()!;
+      const item = evaluations.get(id)!;
+      item.reads++;
+      const done = item.reads > 1;
+      return route.fulfill({
+        json: { id, agentId: 'a1', kind: item.kind, status: done ? 'SUCCEEDED' : 'RUNNING', error: null, attempts: 1, startedAt: '2026-12-22T10:00:01Z', finishedAt: done ? '2026-12-22T10:00:03Z' : null, createdAt: '2026-12-22T10:00:00Z', result: done ? item.result : null },
+      });
     });
     await page.route(`${API}/agents/a1/test-runs*`, (route) => {
       const url = new URL(route.request().url());
@@ -283,8 +299,56 @@ test.describe('agents phase 2 (FE2)', () => {
 
     expect(sent).toEqual([
       { name: 'Question', input: 'How do I log in?', expected: null },
-      { version: 2 },
-      { versionA: 1, versionB: 2 },
+      { kind: 'test_cases', version: 2 },
+      { kind: 'compare', versionA: 1, versionB: 2 },
+    ]);
+  });
+
+  test('AGENTS.md for a repository: read it, confirm the diff and open a pull request', async ({ page }) => {
+    await mockLab(page);
+    await page.route(`${API}/workspaces/w1/repositories`, (route) =>
+      route.fulfill({ json: { data: [{ id: 'r1', fullName: 'acme/api', private: true, defaultBranch: 'main', htmlUrl: 'https://github.com/acme/api', issueCount: 0 }] } }),
+    );
+    const sha = 'a'.repeat(40);
+    const newSha = 'b'.repeat(40);
+    await page.route(`${API}/agents/a1/agents-md/repository`, (route) =>
+      route.fulfill({
+        json: {
+          version: 2,
+          filename: 'AGENTS.md',
+          repository: { id: 'r1', fullName: 'acme/api' },
+          content: '# AGENTS.md\n\nStack: Astro\nRun: bun test',
+          detected: { stack: ['Astro', 'TypeScript'], commands: { test: 'bun test' }, sources: ['package.json', 'bun.lock'] },
+          existing: { sha },
+          diff: '--- a/AGENTS.md\n+++ b/AGENTS.md\n@@ -1,2 +1,4 @@\n # AGENTS.md\n-Old rules\n+\n+Stack: Astro\n+Run: bun test',
+          changed: true,
+        },
+      }),
+    );
+    const prs: unknown[] = [];
+    await page.route(`${API}/agents/a1/agents-md/pull-request`, (route) => {
+      const body = route.request().postDataJSON();
+      prs.push(body);
+      // The file changed on GitHub after the preview: the first try gets 409 with the new diff.
+      if (body.expectedSha === sha) {
+        return route.fulfill({ status: 409, json: { error: { code: 'AGENTS_MD_CHANGED', message: 'x', details: { existingSha: newSha, diff: '@@ -1 +1,3 @@\n-Someone else\n+Stack: Astro' } } } });
+      }
+      return route.fulfill({ status: 201, json: { status: 'opened', redacted: false, branch: 'intelligence/agents-md-1', pullRequest: { number: 7, url: 'https://github.com/acme/api/pull/7' } } });
+    });
+    await page.goto('/dashboard/agents?id=a1');
+    const region = page.getByRole('region', { name: 'AGENTS.md for a repository' });
+    await region.getByRole('button', { name: 'Read repository' }).click();
+    await expect(region.getByText('Astro, TypeScript')).toBeVisible();
+    await expect(region.getByText('- Old rules')).toBeVisible();
+    await region.getByRole('button', { name: 'Confirm and open pull request' }).click();
+    await expect(region.getByRole('alert')).toContainText('The AGENTS.md in the repository changed.');
+    await expect(region.getByText('- Someone else')).toBeVisible();
+    await region.getByRole('button', { name: 'Confirm and open pull request' }).click();
+    await expect(region.getByText('Pull request #7 opened on intelligence/agents-md-1.')).toBeVisible();
+    await expect(region.getByRole('link', { name: /Open on GitHub/ })).toHaveAttribute('href', 'https://github.com/acme/api/pull/7');
+    expect(prs).toEqual([
+      { repositoryId: 'r1', version: 2, expectedSha: sha },
+      { repositoryId: 'r1', version: 2, expectedSha: newSha },
     ]);
   });
 

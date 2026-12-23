@@ -40,3 +40,25 @@ export function diffLines(before: string, after: string): DiffLine[] {
 }
 
 export const hasChanges = (lines: DiffLine[]) => lines.some((line) => line.kind !== 'same');
+
+/**
+ * Reads a unified diff written by the server (`--- a/`, `+++ b/`, `@@` hunks).
+ * File headers are dropped; each hunk header becomes a `same` line, so the
+ * gap between hunks stays visible.
+ */
+export function parseUnifiedDiff(diff: string): DiffLine[] {
+  const out: DiffLine[] = [];
+  let inHunk = false;
+  for (const line of diff.replace(/\r\n?/g, '\n').split('\n')) {
+    // Headers only come before the first hunk; later, "--- x" is a removed "-- x".
+    if (!inHunk && (line.startsWith('--- ') || line.startsWith('+++ '))) continue;
+    if (line.startsWith('@@')) {
+      inHunk = true;
+      out.push({ kind: 'same', text: line });
+    } else if (line.startsWith('+')) out.push({ kind: 'added', text: line.slice(1) });
+    else if (line.startsWith('-')) out.push({ kind: 'removed', text: line.slice(1) });
+    else if (line.startsWith(' ')) out.push({ kind: 'same', text: line.slice(1) });
+    else if (line.startsWith('\\')) continue; // "\ No newline at end of file"
+  }
+  return out;
+}

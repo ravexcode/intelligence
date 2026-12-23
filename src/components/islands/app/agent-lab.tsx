@@ -1,20 +1,92 @@
-import { useEffect, useState } from 'preact/hooks';
-import { Download, RotateCcw } from 'lucide-preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { Download, ExternalLink, GitPullRequest, RotateCcw } from 'lucide-preact';
 import type { AppI18n } from '../../../i18n/app';
 import {
   api,
+  errorMessage,
   type AgentCompareResponse,
+  type AgentEvaluation,
+  type AgentsMdConflict,
+  type AgentsMdPullRequest,
   type AgentTestCase,
   type AgentTestResponse,
   type AgentTestResult,
   type AgentVersion,
+  type ApiError,
+  type EvaluationInput,
+  type RepositoryAgentsMd,
 } from '../../../lib/api';
-import { diffLines, hasChanges, type DiffLine } from '../../../lib/diff';
+import { diffLines, hasChanges, parseUnifiedDiff, type DiffLine } from '../../../lib/diff';
+import { EvaluationFailed, EvaluationTimeout, compareResult, isFinished, testResult, waitForEvaluation } from '../../../lib/evaluation';
 import { Block, ErrorNote, Field, Status, formatCost, formatDate, useAction, useLoad } from './ui';
 
 /** Agent phase 2: test cases, history, comparing and restoring versions, AGENTS.md. */
 
 type Base = { i18n: AppI18n; agentId: string; versions: AgentVersion[] };
+
+export const EVALUATION_STATUS: Record<AgentEvaluation['status'], string> = {
+  QUEUED: 'Queued. It starts when a worker picks it up.',
+  RUNNING: 'Running in the background. You can leave this page.',
+  SUCCEEDED: 'Finished.',
+  FAILED: 'The evaluation failed.',
+};
+
+/**
+ * One background evaluation of a kind: starts it, follows it, and on load
+ * picks up one that is still running, so a reload does not lose it.
+ */
+function useEvaluation(i18n: AppI18n, agentId: string, kind: AgentEvaluation['kind'], onDone: () => void) {
+  const { t } = i18n;
+  const [current, setCurrent] = useState<AgentEvaluation>();
+  const [error, setError] = useState('');
+  const controller = useRef<AbortController>(undefined);
+
+  const follow = async (evaluation: AgentEvaluation) => {
+    controller.current?.abort();
+    const own = new AbortController();
+    controller.current = own;
+    setError('');
+    try {
+      setCurrent(await waitForEvaluation(agentId, evaluation, { signal: own.signal, onUpdate: (next) => !own.signal.aborted && setCurrent(next) }));
+      onDone();
+    } catch (cause) {
+      if (own.signal.aborted) return;
+      if (cause instanceof EvaluationFailed) setError(t('The evaluation failed: {reason}', { reason: cause.evaluation.error ?? '–' }));
+      else if (cause instanceof EvaluationTimeout) setError(t('It’s taking longer than expected. The result will appear in the test history.'));
+      else setError(errorMessage(cause, t));
+    }
+  };
+
+  useEffect(() => {
+    let alive = true;
+    api.evaluations(agentId).then(
+      ({ data }) => {
+        const pending = data.find((item) => item.kind === kind && !isFinished(item));
+        if (alive && pending) void follow(pending);
+      },
+      () => {
+        /* Resuming is a convenience; the history still shows finished results. */
+      },
+    );
+    return () => {
+      alive = false;
+      controller.current?.abort();
+    };
+  }, [agentId, kind]);
+
+  const start = async (input: EvaluationInput) => {
+    setError('');
+    setCurrent(undefined);
+    try {
+      await follow(await api.startEvaluation(agentId, input));
+    } catch (cause) {
+      setError(errorMessage(cause, t));
+    }
+  };
+
+  const busy = current !== undefined && !isFinished(current) && error === '';
+  return { current, error, busy, start, status: current && busy ? t(EVALUATION_STATUS[current.status]) : '' };
+}
 
 export function DiffView({ i18n, lines, label }: { i18n: AppI18n; lines: DiffLine[]; label: string }) {
   const { t } = i18n;
@@ -135,12 +207,12 @@ export function TestCases({ i18n, agentId, versions, canEdit, onRan }: Base & { 
   const { t } = i18n;
   const state = useLoad(() => api.testCases(agentId).then(({ data }) => data), [agentId]);
   const save = useAction(i18n);
-  const run = useAction(i18n);
+  const evaluation = useEvaluation(i18n, agentId, 'TEST_CASES', onRan);
   const [editing, setEditing] = useState('');
   const [deleting, setDeleting] = useState('');
   const [version, setVersion] = useState(versions[0]?.version ?? 1);
-  const [result, setResult] = useState<Required<AgentTestResponse>>();
   const [status, setStatus] = useState('');
+  const result = evaluation.current ? testResult(evaluation.current) : null;
 
   const change = (task: () => Promise<unknown>, done: string) =>
     void save.run(async () => {
@@ -222,22 +294,19 @@ export function TestCases({ i18n, agentId, versions, canEdit, onRan }: Base & { 
               class="ap-inline-form ag-run"
               onSubmit={(event) => {
                 event.preventDefault();
-                if (run.busy) return;
-                setResult(undefined);
-                void run.run(async () => {
-                  setResult(await api.runTestCases(agentId, version));
-                  onRan();
-                });
+                if (evaluation.busy) return;
+                void evaluation.start({ kind: 'test_cases', version });
               }}
             >
-              <VersionSelect i18n={i18n} id="cases-version" label={t('Version to run')} versions={versions} value={version} onChange={setVersion} disabled={run.busy} />
-              <button class="btn btn-accent" disabled={run.busy}>
-                {run.busy ? t('Running {count} cases…', { count: cases.length }) : t('Run all cases')}
+              <VersionSelect i18n={i18n} id="cases-version" label={t('Version to run')} versions={versions} value={version} onChange={setVersion} disabled={evaluation.busy} />
+              <button class="btn btn-accent" disabled={evaluation.busy}>
+                {evaluation.busy ? t('Running {count} cases…', { count: cases.length }) : t('Run all cases')}
               </button>
-              {run.error && <ErrorNote i18n={i18n} error={run.error} />}
+              {evaluation.error && <ErrorNote i18n={i18n} error={evaluation.error} />}
             </form>
           )}
           <div aria-live="polite">
+            {evaluation.status && <p class="ap-hint">{evaluation.status}</p>}
             {result && (
               <div class="ap-test-result">
                 <Summary i18n={i18n} response={result} />
@@ -367,11 +436,13 @@ export function CompareVersions({ i18n, agentId, versions, canEdit, onRan }: Bas
   const { t } = i18n;
   const [a, setA] = useState(versions[1]?.version ?? versions[0]?.version ?? 1);
   const [b, setB] = useState(versions[0]?.version ?? 1);
-  const [result, setResult] = useState<AgentCompareResponse>();
-  const run = useAction(i18n);
+  const evaluation = useEvaluation(i18n, agentId, 'COMPARE', onRan);
+  const finished = evaluation.current ? compareResult(evaluation.current) : null;
+  // A comparison of other versions (picked up after a reload) is not shown under this pair.
+  const result: AgentCompareResponse | null = finished && finished.a.version === a && finished.b.version === b ? finished : null;
+  const run = { busy: evaluation.busy };
   const va = versions.find((item) => item.version === a);
   const vb = versions.find((item) => item.version === b);
-  useEffect(() => setResult(undefined), [a, b]);
   if (versions.length < 2) return <p class="ap-none">{t('Save a second version to compare.')}</p>;
   const changes = va && vb ? configChanges(t, va, vb) : [];
   const byCase = (list: AgentTestResult[]) => new Map(list.map((item) => [item.testCaseId ?? item.id, item]));
@@ -417,16 +488,14 @@ export function CompareVersions({ i18n, agentId, versions, canEdit, onRan }: Bas
             <DiffView i18n={i18n} lines={diffLines(va.instructions, vb.instructions)} label={t('Instruction changes')} />
             {canEdit && (
               <div class="ap-actions ag-run">
-                <button type="button" class="btn btn-accent" disabled={run.busy} onClick={() => void run.run(async () => {
-                  setResult(await api.compareAgentVersions(agentId, a, b));
-                  onRan();
-                })}>
+                <button type="button" class="btn btn-accent" disabled={run.busy} onClick={() => void evaluation.start({ kind: 'compare', versionA: a, versionB: b })}>
                   {run.busy ? t('Running test cases on both…') : t('Run test cases on both')}
                 </button>
               </div>
             )}
-            {run.error && <ErrorNote i18n={i18n} error={run.error} />}
+            {evaluation.error && <ErrorNote i18n={i18n} error={evaluation.error} />}
             <div aria-live="polite">
+              {evaluation.status && <p class="ap-hint">{evaluation.status}</p>}
               {result && (
                 <div class="ap-test-result">
                   <div class="ag-compare">
@@ -480,10 +549,15 @@ export function VersionList({ i18n, agentId, versions, canEdit, onRestored }: Ba
   const [busy, setBusy] = useState(0);
   const [status, setStatus] = useState('');
   const latest = versions[0]?.version;
-  /** The server writes this note in Spanish; show it in the page language. */
-  const note = (text: string) => {
-    const restored = /^Restaurada desde la versión (\d+)$/.exec(text);
-    return restored ? t('Restored from version {version}', { version: restored[1]! }) : text;
+  /**
+   * `restoredFrom` comes from the server. Older versions only have the
+   * Spanish note the server used to write, so that one is still recognised.
+   */
+  const note = (item: AgentVersion) => {
+    const legacy = item.note ? /^Restaurada desde la versión (\d+)$/.exec(item.note) : null;
+    const from = item.restoredFrom ?? (legacy ? Number(legacy[1]) : null);
+    if (from) return t('Restored from version {version}', { version: from });
+    return item.note;
   };
   return (
     <>
@@ -494,7 +568,7 @@ export function VersionList({ i18n, agentId, versions, canEdit, onRestored }: Ba
             {item.version === latest && <span class="ap-pill accent">{t('Latest')}</span>}
             <span>{item.model}</span>
             <span class="ap-hint">{formatDate(item.createdAt, lang)}</span>
-            {item.note && <span class="ap-hint">{note(item.note)}</span>}
+            {note(item) && <span class="ap-hint">{note(item)}</span>}
             {canEdit && item.version !== latest && (
               <button
                 type="button"
@@ -597,9 +671,173 @@ export function AgentsMdPanel({ i18n, agentId, versions }: Base) {
           />
           {fileError && <ErrorNote i18n={i18n} error={fileError} />}
           {current && <DiffView i18n={i18n} lines={diffLines(current.text, text)} label={t('Changes from {file}', { file: current.name })} />}
-          <p class="ap-hint">{t('Opening a pull request with this file needs GitHub write access, which isn’t available yet.')}</p>
         </>
       )}
     </Block>
+  );
+}
+
+/** 409 from the pull request endpoint: the repository has (or changed) its AGENTS.md. */
+export function agentsMdConflict(error: unknown): AgentsMdConflict | null {
+  const { status, code, details } = (error ?? {}) as ApiError;
+  if (status !== 409 || (code !== 'AGENTS_MD_CONFIRMATION_REQUIRED' && code !== 'AGENTS_MD_CHANGED')) return null;
+  const value = details as Partial<AgentsMdConflict> | undefined;
+  return value && typeof value.existingSha === 'string' && typeof value.diff === 'string' ? (value as AgentsMdConflict) : null;
+}
+
+/**
+ * AGENTS.md for one connected repository (C32): the server reads its stack
+ * and commands, diffs against the file it already has and opens a pull request
+ * on an `intelligence/agents-md-*` branch. Replacing a file needs the person to
+ * confirm the diff they saw (`expectedSha`).
+ */
+export function RepositoryAgentsMdPanel({ i18n, agentId, versions, workspaceId, canEdit }: Base & { workspaceId: string; canEdit: boolean }) {
+  const { t, l } = i18n;
+  const repos = useLoad(() => api.repositories(workspaceId).then(({ data }) => data), [workspaceId]);
+  const [repositoryId, setRepositoryId] = useState('');
+  const [version, setVersion] = useState(versions[0]?.version ?? 1);
+  const [preview, setPreview] = useState<RepositoryAgentsMd>();
+  const [content, setContent] = useState('');
+  /** Sha and diff the person confirmed; set from the preview or from a 409. */
+  const [confirm, setConfirm] = useState<AgentsMdConflict | null>(null);
+  const [opened, setOpened] = useState<AgentsMdPullRequest>();
+  const check = useAction(i18n);
+  const open = useAction(i18n);
+
+  const repoId = repositoryId || repos.data?.[0]?.id || '';
+  useEffect(() => {
+    setPreview(undefined);
+    setOpened(undefined);
+    setConfirm(null);
+  }, [repoId, version]);
+
+  if (repos.error) return <ErrorNote i18n={i18n} error={repos.error} retry={repos.reload} />;
+  if (!repos.data) return null;
+  if (repos.data.length === 0) {
+    return (
+      <p class="ap-none">
+        {t('Connect a GitHub repository to build an AGENTS.md for it.')} <a href={l('/dashboard/repositories')}>{t('Repositories')}</a>
+      </p>
+    );
+  }
+
+  const inspect = () =>
+    void check.run(async () => {
+      const result = await api.agentsMdForRepository(agentId, repoId, version);
+      setPreview(result);
+      setContent(result.content);
+      setOpened(undefined);
+      setConfirm(result.existing && result.diff !== null ? { existingSha: result.existing.sha, diff: result.diff } : null);
+    });
+
+  const submit = () =>
+    void open.run(async () => {
+      if (!preview) return;
+      try {
+        setOpened(
+          await api.agentsMdPullRequest(agentId, {
+            repositoryId: repoId,
+            version,
+            ...(content !== preview.content ? { content } : {}),
+            ...(confirm ? { expectedSha: confirm.existingSha } : {}),
+          }),
+        );
+      } catch (cause) {
+        const conflict = agentsMdConflict(cause);
+        // Show the new diff; the next click confirms this one.
+        if (conflict) setConfirm(conflict);
+        throw cause;
+      }
+    });
+
+  const replaces = preview?.existing !== null && preview !== undefined;
+  return (
+    <>
+      <div class="ap-inline-form">
+        <Field t={t} id="md-repo" label={t('Repository')}>
+          <select id="md-repo" class="select" value={repoId} disabled={check.busy || open.busy} onChange={(event) => setRepositoryId(event.currentTarget.value)}>
+            {repos.data.map((repo) => (
+              <option key={repo.id} value={repo.id}>
+                {repo.fullName}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <VersionSelect i18n={i18n} id="md-repo-version" label={t('Version')} versions={versions} value={version} onChange={setVersion} disabled={check.busy || open.busy} />
+        <button type="button" class="btn btn-ghost" disabled={check.busy || !repoId} onClick={inspect}>
+          {check.busy ? t('Reading the repository…') : t('Read repository')}
+        </button>
+      </div>
+      {check.error && <ErrorNote i18n={i18n} error={check.error} />}
+      {preview && (
+        <div aria-live="polite">
+          <dl class="ap-facts">
+            <div>
+              <dt>{t('Stack')}</dt>
+              <dd>{preview.detected.stack.join(', ') || t('Not detected')}</dd>
+            </div>
+            <div>
+              <dt>{t('Read from')}</dt>
+              <dd>{preview.detected.sources.join(', ') || '–'}</dd>
+            </div>
+            <div>
+              <dt>AGENTS.md</dt>
+              <dd>{replaces ? t('Already in the repository') : t('Not in the repository yet')}</dd>
+            </div>
+          </dl>
+          {Object.keys(preview.detected.commands).length > 0 && (
+            <>
+              <h3 class="ap-kicker">{t('Commands')}</h3>
+              <ul class="ap-pills">
+                {Object.entries(preview.detected.commands).map(([name, command]) => (
+                  <li key={name} class="ap-pill">
+                    {name}: <code>{command}</code>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          <Field t={t} id="agents-md-repo" label={t('Content for {repo}', { repo: preview.repository.fullName })}>
+            <textarea id="agents-md-repo" class="textarea ag-md" rows={12} spellcheck={false} value={content} disabled={open.busy} onInput={(event) => setContent(event.currentTarget.value)} />
+          </Field>
+          {confirm && (
+            <>
+              <h3 class="ap-kicker">{t('Changes to the AGENTS.md in the repository')}</h3>
+              {content !== preview.content && <p class="ap-hint">{t('This diff is the generated file. Your edits are sent as they are.')}</p>}
+              <DiffView i18n={i18n} lines={parseUnifiedDiff(confirm.diff)} label={t('Changes to the AGENTS.md in the repository')} />
+            </>
+          )}
+          {!preview.changed && content === preview.content ? (
+            <p class="ap-none">{t('The repository already has this AGENTS.md.')}</p>
+          ) : canEdit ? (
+            <div class="ap-actions ag-md-actions">
+              <button type="button" class="btn btn-accent" disabled={open.busy || !content.trim()} onClick={submit}>
+                <GitPullRequest size={15} />{' '}
+                {open.busy ? t('Opening pull request…') : confirm ? t('Confirm and open pull request') : t('Open pull request')}
+              </button>
+              <span class="ap-hint">{t('A person reviews and merges it. Intelligence never writes to the default branch.')}</span>
+            </div>
+          ) : (
+            <p class="ap-hint">{t('Editors open pull requests. You can read the preview.')}</p>
+          )}
+          {open.error && <ErrorNote i18n={i18n} error={open.error} />}
+          {opened && (
+            <p class="ap-hint" role="status">
+              {opened.status === 'opened' ? (
+                <>
+                  {t('Pull request #{number} opened on {branch}.', { number: opened.pullRequest.number, branch: opened.branch })}{' '}
+                  <a href={opened.pullRequest.url} target="_blank" rel="noopener noreferrer">
+                    {t('Open on GitHub')} <ExternalLink size={13} />
+                  </a>
+                </>
+              ) : (
+                t('Nothing to change: the repository already has this AGENTS.md.')
+              )}
+              {opened.redacted && <> {t('Secrets were removed from the file before sending it.')}</>}
+            </p>
+          )}
+        </div>
+      )}
+    </>
   );
 }
