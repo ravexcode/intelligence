@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Download, Upload } from 'lucide-preact';
 import type { AppI18n, LangProps } from '../../../i18n/app';
-import { api, detailList, type ApiError, type ErdColumn, type ErdDocument, type ErdIssue, type ErdRelation, type ErdSchema, type ErdTable } from '../../../lib/api';
+import { api, detailList, type ApiError, type ErdColumn, type ErdDocument, type ErdIssue, type ErdRelation, type ErdSchema, type ErdTable, type Integration } from '../../../lib/api';
+import { AssistantSection, IntrospectSection, MigrationsSection, VersionsSection } from './erd-lab';
 import { BackLink, Empty, ErrorNote, Field, LoadState, PageHead, WithWorkspace, formatDate, useAction, useLoad, type Ready } from './ui';
 
 /**
  * Database ERD (FEATURES §10, backend/src/routes/erd.ts): schemas per
- * workspace, imported from and exported to `schema.prisma`. The server only
- * stores the document; nothing here touches a database or proposes SQL.
+ * workspace, imported from and exported to `schema.prisma`. Versions, SQL,
+ * introspection, migrations and the assistant live in erd-lab.tsx; only an
+ * approved migration ever touches a database.
  */
 
 /** Largest `schema.prisma` the server takes (characters). */
@@ -268,9 +270,18 @@ function SchemaDetail({ i18n, workspace, id }: Ready & { id: string }) {
   const canEdit = workspace.role !== 'VIEWER';
   const canDelete = workspace.role === 'OWNER' || workspace.role === 'ADMIN';
   const state = useLoad(async () => {
-    const [schema, issues] = await Promise.all([api.erdSchema(id), api.erdIssues(id).then(({ data }) => data, () => [] as ErdIssue[])]);
+    // `lint` adds foreign key indexes and relation checks; older servers only have `issues`.
+    const [schema, issues] = await Promise.all([
+      api.erdSchema(id),
+      api.erdLint(id).then(
+        ({ data }) => data,
+        () => api.erdIssues(id).then(({ data }) => data, () => [] as ErdIssue[]),
+      ),
+    ]);
     return { schema, issues };
   }, [id]);
+  // Workspace databases for introspection and migrations; a failed read only hides those forms.
+  const databases = useLoad(() => api.integrations(workspace.id, 'DATABASE').then(({ data }) => data, () => [] as Integration[]), [workspace.id]);
   const [filter, setFilter] = useState('');
 
   return (
@@ -346,6 +357,10 @@ function SchemaDetail({ i18n, workspace, id }: Ready & { id: string }) {
                   </ul>
                 </section>
               )}
+              <VersionsSection i18n={i18n} schema={schema} />
+              {canEdit && <IntrospectSection i18n={i18n} schema={schema} databases={databases.data ?? []} onSaved={state.reload} />}
+              <MigrationsSection i18n={i18n} schema={schema} databases={databases.data ?? []} role={workspace.role} />
+              {canEdit && <AssistantSection i18n={i18n} schema={schema} onSaved={state.reload} />}
               {canEdit && (
                 <section class="ap-section" aria-labelledby="erd-manage">
                   <h2 id="erd-manage">{t('Manage')}</h2>

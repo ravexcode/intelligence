@@ -1,0 +1,23 @@
+import { describe, expect, it } from '@jest/globals';
+import { allConfirmed, changeText } from '../src/components/islands/app/erd-lab';
+import { createTranslate } from '../src/i18n/core';
+import { appEs } from '../src/i18n/es-app';
+
+const en = createTranslate('en', {});
+const es = createTranslate('es', appEs);
+
+describe('ERD changes', () => {
+  it('describes changes from their kind, not the Spanish server reason', () => {
+    expect(changeText(en, { kind: 'drop_column', table: 'User', column: 'email', destructive: true, reason: 'Borra la columna' })).toBe('Drop column User.email');
+    expect(changeText(en, { kind: 'create_table', table: { name: 'Card' }, destructive: false })).toBe('Create table Card');
+    expect(changeText(es, { kind: 'drop_table', table: 'User', destructive: true })).toBe('Borrar la tabla User');
+    expect(changeText(en, { kind: 'add_enum_value', enum: 'Role', value: 'OWNER', destructive: false })).toBe('Add OWNER to enum Role');
+    expect(changeText(en, { kind: 'something_new', destructive: false })).toBe('something_new');
+  });
+
+  it('approves a destructive migration only when every name is confirmed', () => {
+    expect(allConfirmed(['User', 'Role'], new Set(['User']))).toBe(false);
+    expect(allConfirmed(['User', 'Role'], new Set(['Role', 'User']))).toBe(true);
+    expect(allConfirmed([], new Set())).toBe(true);
+  });
+});

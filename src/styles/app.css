@@ -467,3 +467,14 @@ a.ap-pill.accent:hover { background: var(--surface-3); }
 .tr-secret h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--fs-lg); font-weight: 500; }
 .tr-secret p { margin: 0; }
 .tr-secret code { color: var(--text); }
+.erd-result { display: grid; gap: 12px; margin-block-start: 20px; }
+.erd-result > * { margin: 0; }
+.erd-changes li.destructive { color: var(--text); }
+.erd-changes .ap-pill { color: var(--text); border-color: var(--line-strong); }
+.erd-warn { display: flex; align-items: flex-start; gap: 8px; }
+.erd-warn svg { flex: none; margin-block-start: 3px; }
+.erd-migration .ap-output { margin-block: 8px; }
+.erd-approve { display: grid; gap: 12px; margin-block-start: 12px; }
+.erd-confirm { display: grid; gap: 8px; margin: 0; padding: 12px 16px; border: 1px solid var(--line-strong); border-radius: var(--r-md); }
+.erd-confirm legend { padding-inline: 4px; color: var(--text); }
+#erd-assistant { display: flex; align-items: center; gap: 8px; }
