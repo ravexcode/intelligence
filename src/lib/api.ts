@@ -420,6 +420,7 @@ export type RunStep = {
   usage?: StepUsage | null;
 };
 export type RunDetail = RunSummary & {
+  workflowVersionId?: string;
   input: unknown;
   output: unknown;
   error: { code?: string; message?: string } | null;

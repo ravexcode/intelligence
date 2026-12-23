@@ -282,6 +282,12 @@ function IssueList({ i18n, workspace, synced }: Ready & { synced: number }) {
                     <span class={`ap-status ${state === 'open' ? 'live' : state === 'merged' ? 'done' : 'idle'}`}>
                       {state === 'open' ? t('Open') : state === 'merged' ? t('Merged') : t('Closed')}
                     </span>
+                    {issue.isPullRequest && issue.headRef && (
+                      <span class="ap-branch" title={t('Branch')}>
+                        <code>{issue.headRef}</code> → <code>{issue.baseRef ?? '–'}</code>
+                        {issue.headRef.startsWith('intelligence/') && <> <span class="ap-pill accent">{t('Opened by Intelligence')}</span></>}
+                      </span>
+                    )}
                     {issue.githubUpdatedAt && <span>{t('Updated {date}', { date: formatDate(issue.githubUpdatedAt, lang) })}</span>}
                   </p>
                 </div>
