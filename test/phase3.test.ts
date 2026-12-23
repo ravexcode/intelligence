@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import type { InvitationPreview } from '../src/lib/api';
 import { previewState } from '../src/components/islands/invite-accept';
-import { budgetShare, parseBudget, parseThresholds } from '../src/components/islands/app/workspace-settings';
+import { budgetShare, isLimits, parseBudget, parseThresholds } from '../src/components/islands/app/workspace-settings';
 import { columnType, documentStats, erdIssuesFromError, importDetail, primaryKeyOf, relationLabel } from '../src/components/islands/app/erd';
 import { canRetry } from '../src/components/islands/app/runs';
 
@@ -58,6 +58,12 @@ describe('workspace limits', () => {
     expect(budgetShare({ monthlyBudget: '10', spent: '2.5' })).toBe(25);
     expect(budgetShare({ monthlyBudget: '10', spent: '30' })).toBe(100);
     expect(budgetShare({ monthlyBudget: '0', spent: '0' })).toBe(100);
+  });
+
+  it('accepts only a real limits body', () => {
+    expect(isLimits({ data: [] })).toBe(false);
+    expect(isLimits(null)).toBe(false);
+    expect(isLimits({ monthlyBudget: null, hardStop: true, alertThresholds: [50], period: { start: 'x', end: 'y' }, spent: '0', remaining: null, exhausted: false, updatedAt: null, alerts: [] })).toBe(true);
   });
 });
 

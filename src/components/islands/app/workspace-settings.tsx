@@ -33,6 +33,12 @@ export function budgetShare(limits: Pick<WorkspaceLimits, 'monthlyBudget' | 'spe
   return Math.min(100, Math.round((Number(limits.spent) / budget) * 100));
 }
 
+/** A server without `/limits` (or a proxy page) must not break Team settings or Usage. */
+export const isLimits = (value: unknown): value is WorkspaceLimits => {
+  const limits = value as Partial<WorkspaceLimits> | null;
+  return typeof limits?.spent === 'string' && Array.isArray(limits.alertThresholds) && Array.isArray(limits.alerts) && typeof limits.period?.start === 'string';
+};
+
 /** Spent against the budget this month. Shared by Team settings and Usage. */
 export function BudgetMeter({ i18n, limits }: { i18n: AppI18n; limits: WorkspaceLimits }) {
   const { t, lang } = i18n;
@@ -68,7 +74,10 @@ export function BudgetMeter({ i18n, limits }: { i18n: AppI18n; limits: Workspace
 
 export function LimitsSection({ i18n, workspaceId }: { i18n: AppI18n; workspaceId: string }) {
   const { t, lang } = i18n;
-  const state = useLoad(() => api.limits(workspaceId), [workspaceId]);
+  const state = useLoad(() => api.limits(workspaceId).then((value) => {
+    if (!isLimits(value)) throw new Error(t('Couldn’t load this section.'));
+    return value;
+  }), [workspaceId]);
   const save = useAction(i18n);
   const [invalid, setInvalid] = useState<'' | 'budget' | 'thresholds'>('');
   const [saved, setSaved] = useState('');

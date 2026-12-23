@@ -2,7 +2,7 @@ import type { LangProps } from '../../../i18n/app';
 import { api, type Usage as UsageReport, type WorkspaceLimits } from '../../../lib/api';
 import { ModelMeters } from './meters';
 import { Empty, LoadStatus, PageHead, Status, WithWorkspace, formatCost, useLoad, type Ready } from './ui';
-import { BudgetMeter, canManageWorkspace } from './workspace-settings';
+import { BudgetMeter, canManageWorkspace, isLimits } from './workspace-settings';
 
 function Usage({ i18n, workspace }: Ready) {
   const { t } = i18n;
@@ -17,7 +17,7 @@ function Usage({ i18n, workspace }: Ready) {
       </>
     );
   }
-  return <UsageData i18n={i18n} data={state.data} limits={limits.data ?? null} />;
+  return <UsageData i18n={i18n} data={state.data} limits={isLimits(limits.data) ? limits.data : null} />;
 }
 
 type Totals = { calls: number; promptTokens: number; completionTokens: number; cost: string };
