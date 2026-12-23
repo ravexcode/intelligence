@@ -19,7 +19,7 @@ import { StepConnections, StepFields } from './step-fields';
 import { ErrorNote, Loading, PageHead, useAction, useLoad, type Ready } from './ui';
 import { WorkflowCanvas, edgeKey } from './workflow-canvas';
 
-const PROBLEMS: Record<string, string> = {
+export const PROBLEMS: Record<string, string> = {
   MISSING_TRIGGER: 'Add a Start step.',
   MULTIPLE_TRIGGERS: 'Keep only one Start step.',
   MISSING_OUTPUT: 'Add an Output step.',
@@ -28,7 +28,8 @@ const PROBLEMS: Record<string, string> = {
   CYCLE: 'The steps form a loop. A workflow must move forward.',
   INVALID_CONFIG: 'Complete the fields of this step.',
   UNKNOWN_NODE_TYPE: 'This step type isn’t supported.',
-  UNSUPPORTED_TRIGGER: 'Only manual starts are available for now. Scheduled and webhook starts are coming.',
+  UNSUPPORTED_TRIGGER: 'Choose how this workflow starts: manual, on a schedule or from a webhook.',
+  INVALID_CRON: 'Write a valid schedule: five cron fields in UTC, for example 0 9 * * 1-5.',
 };
 
 const NEW_CONFIG: Record<NodeType, Record<string, unknown>> = {

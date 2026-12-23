@@ -36,13 +36,38 @@ const REFRESH_LOCK = 'intelligence-auth-refresh';
 const AUTH_CHANNEL = 'intelligence-auth';
 
 export type CompileProblem = { sourceElementId: string; code: string; message: string };
-/** `details` is a list of compile problems for WORKFLOW_INVALID, an object for some 409s. */
-export type ApiError = { message: string; status: number; code?: string; details?: unknown };
+/**
+ * `details` is a list for WORKFLOW_INVALID, VALIDATION_ERROR and ERD_INVALID and
+ * an object for other codes (RATE_LIMITED, SCHEMA_DRIFT, CONFIRMATION_MISMATCH).
+ * `requestId` identifies the request in the server logs; people quote it to support.
+ */
+export type ApiError = { message: string; status: number; code?: string; details?: unknown; requestId?: string };
 
 /** Compile problems of a WORKFLOW_INVALID error, or null for any other error. */
 export function compileProblems(error: unknown): CompileProblem[] | null {
   const { code, details } = (error ?? {}) as ApiError;
   return code === 'WORKFLOW_INVALID' && Array.isArray(details) ? (details as CompileProblem[]) : null;
+}
+
+/** Who hit a 429 RATE_LIMITED: the person (`user`) or the whole workspace. */
+export function rateLimitScope(error: unknown): 'user' | 'workspace' | null {
+  const { code, details } = (error ?? {}) as ApiError;
+  if (code !== 'RATE_LIMITED' || !details || typeof details !== 'object') return null;
+  const scope = (details as { scope?: unknown }).scope;
+  return scope === 'user' || scope === 'workspace' ? scope : null;
+}
+
+/** `details` when it is a list (VALIDATION_ERROR, ERD_INVALID); older servers put that list as JSON in `message`. */
+export function detailList(error: unknown, code: string): unknown[] | null {
+  const { code: actual, details, message } = (error ?? {}) as ApiError;
+  if (actual !== code) return null;
+  if (Array.isArray(details)) return details;
+  try {
+    const parsed: unknown = JSON.parse(message);
+    return Array.isArray(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
 }
 
 let accessToken: string | null = null;
@@ -182,29 +207,72 @@ export const ERROR_TEXT: Record<string, string> = {
   ERD_INVALID: 'The schema has problems. Fix them and try again.',
   PRISMA_PARSE_ERROR: 'Schema couldn’t be imported',
   PROJECT_NOT_FOUND: 'That project doesn’t exist in this workspace.',
+  PROJECT_REQUIRED: 'Create a project first, or choose one.',
+  CONFIRMATION_MISMATCH: 'The confirmation text doesn’t match. Type it exactly as shown.',
+  WORKSPACE_DELETION_PENDING: 'This workspace is already scheduled for deletion.',
+  WORKSPACE_DELETION_NOT_PENDING: 'This workspace isn’t scheduled for deletion.',
+  STORAGE_NOT_CONFIGURED: 'File storage isn’t configured on this server.',
+  ARTIFACT_NOT_FOUND: 'That file was deleted or expired.',
+  ARTIFACT_TOO_LARGE: 'That file is too large to store.',
+  NO_WEBHOOK_TRIGGER: 'The published version doesn’t start from a webhook.',
+  PLAN_NOT_FOUND: 'That plan was deleted.',
+  PLAN_NOT_WAITING: 'This plan isn’t waiting for answers.',
+  PLAN_NOT_READY: 'This plan isn’t ready to approve yet.',
+  PLAN_NOT_PENDING: 'This plan was already decided.',
+  PLAN_ALREADY_APPROVED: 'This plan was already approved.',
+  PLAN_QUESTIONS_PENDING: 'Answer every question first.',
+  PLAN_QUESTION_NOT_FOUND: 'That question no longer exists. Reload the plan.',
+  ISSUE_NOT_FOUND: 'That issue isn’t in this workspace.',
+  BOARD_NOT_FOUND: 'That board was deleted.',
+  ERD_VERSION_NOT_FOUND: 'That schema version doesn’t exist.',
+  ERD_SQL_UNSUPPORTED: 'This change can’t be written as SQL yet.',
+  ERD_PROPOSAL_INVALID: 'The assistant proposed changes that don’t fit this schema. Ask again.',
+  MIGRATION_NOT_FOUND: 'That migration was deleted.',
+  MIGRATION_EMPTY: 'The database already matches this schema. Nothing to migrate.',
+  MIGRATION_NOT_PROPOSED: 'Only a proposed migration can be approved or rejected.',
+  MIGRATION_NOT_PENDING: 'This migration was already decided.',
+  MIGRATION_NOT_APPROVED: 'Only an approved migration can be applied.',
+  MIGRATION_CHECKSUM_MISMATCH: 'The SQL changed after it was reviewed. Propose the migration again.',
+  MIGRATION_CREDENTIAL_REQUIRED: 'Choose two different databases: one to read, one allowed to migrate.',
+  MIGRATION_FAILED: 'The migration failed and was rolled back.',
+  DESTRUCTIVE_CONFIRMATION_REQUIRED: 'Confirm every table and enum that loses data.',
+  SCHEMA_DRIFT: 'The database changed since this migration was proposed. Propose it again.',
+  DATABASE_CONNECTION_FAILED: 'Couldn’t connect to the database.',
+  DATABASE_NOT_FOUND: 'That database doesn’t exist.',
+  DATABASE_QUERY_FAILED: 'The database refused a query.',
+  DATABASE_URL_INVALID: 'The connection string isn’t valid.',
+  CHANNEL_EXISTS: 'There is already a channel with that name.',
+  CHANNEL_NOT_FOUND: 'That channel was deleted.',
+  MCP_SERVER_EXISTS: 'There is already an MCP server with that name.',
+  MCP_SERVER_NOT_FOUND: 'That MCP server was deleted.',
+  MCP_URL_BLOCKED: 'That address is private or not allowed.',
+  MCP_UNAUTHORIZED: 'The MCP server refused the headers.',
+  MCP_HTTP_ERROR: 'The MCP server answered with an error.',
+  MCP_RPC_ERROR: 'The MCP server answered with an error.',
+  MCP_BAD_RESPONSE: 'The MCP server sent an answer Intelligence can’t read.',
+  TEMPLATE_NOT_FOUND: 'That template no longer exists.',
 };
 
 /** Field names a VALIDATION_ERROR points at (`config.model` becomes `model`). */
 export function invalidFields(error: unknown): string[] {
-  const { code, message } = (error ?? {}) as ApiError;
-  if (code !== 'VALIDATION_ERROR' || !message) return [];
-  try {
-    const details = JSON.parse(message) as { path?: string }[];
-    return details.map((item) => item.path?.split('.').pop() ?? '').filter(Boolean);
-  } catch {
-    return [];
-  }
+  const details = detailList(error, 'VALIDATION_ERROR') as { path?: string }[] | null;
+  return (details ?? []).map((item) => item?.path?.split('.').pop() ?? '').filter(Boolean);
 }
 
 /** Text for a failed request. Backend messages are in Spanish, so known codes are mapped here. */
 export function errorMessage(error: unknown, t: Translate = (text) => text): string {
   if (error && typeof error === 'object' && 'status' in error) {
-    const { code, status } = error as ApiError;
+    const { code, status, requestId } = error as ApiError;
     if (code && ERROR_TEXT[code]) return t(ERROR_TEXT[code]);
+    const scope = rateLimitScope(error);
+    if (scope === 'user') return t('You’re going too fast. Wait a minute and try again.');
+    if (scope === 'workspace') return t('This workspace reached its requests per minute. Wait a minute and try again.');
     if (status === 403) return t('You don’t have access to this action.');
     if (status === 429) return t('Too many requests. Wait a few minutes and try again.');
     if (status === 404) return t('We couldn’t find that. It may have been removed.');
-    return t('Something went wrong ({code}). Try again.', { code: code ?? status });
+    const text = t('Something went wrong ({code}). Try again.', { code: code ?? status });
+    // Only unexpected errors carry the reference: it is what support looks up.
+    return requestId ? `${text} ${t('Reference: {id}', { id: requestId })}` : text;
   }
   return t('Can’t reach the Intelligence API. Check your connection and try again.');
 }
@@ -220,19 +288,22 @@ export function setUnauthorizedHandler(handler: (reason: EndReason | null) => vo
 }
 
 async function toError(res: Response): Promise<ApiError> {
-  let body: { error?: string | { code?: string; message?: string; details?: unknown }; message?: string } = {};
+  let body: { error?: string | { code?: string; message?: string; details?: unknown; requestId?: string }; message?: string } = {};
   try {
     body = await res.json();
   } catch {
     /* non-JSON error */
   }
   const nested = typeof body.error === 'object' && body.error !== null ? body.error : undefined;
+  // Errors without a JSON body: the header names the request when CORS exposes it.
+  const requestId = nested?.requestId ?? res.headers?.get?.('x-request-id') ?? undefined;
   return {
     status: res.status,
     message:
       nested?.message ?? (typeof body.error === 'string' ? body.error : undefined) ?? body.message ?? res.statusText,
     ...(nested?.code ? { code: nested.code } : {}),
     ...(nested?.details ? { details: nested.details } : {}),
+    ...(requestId ? { requestId } : {}),
   };
 }
 
@@ -337,7 +408,15 @@ export type SessionInfo = {
 export type RegisterResponse = { id: string; email: string };
 export type WorkspaceRole = 'OWNER' | 'ADMIN' | 'MEMBER' | 'VIEWER';
 /** `description` is undefined, not null, on backends that cannot edit the workspace yet. */
-export type Workspace = { id: string; name: string; slug: string; description?: string | null; role: WorkspaceRole };
+export type Workspace = {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string | null;
+  role: WorkspaceRole;
+  /** Set while the workspace waits to be deleted; an owner can still cancel. */
+  deletionScheduledAt?: string | null;
+};
 export type Member = { id: string; email: string; name?: string | null; role: WorkspaceRole; joinedAt: string };
 export type Invitation = {
   id: string;
@@ -630,6 +709,137 @@ export type ErdSchemaSummary = {
 };
 export type ErdSchema = ErdSchemaSummary & { document: ErdDocument };
 export type ErdIssue = { path: string; message: string };
+/** Snapshot written on every save (`/erd-schemas/:id/versions`). */
+export type ErdVersion = { version: number; createdById: string | null; createdAt: string };
+/** One side of a diff: a saved version, a document, or nothing. Omitted: previous / current. */
+export type ErdDiffSide = { version: number } | { document: ErdDocument } | { empty: true };
+/** backend/src/erd/diff.ts `SchemaChange`; only the fields the UI reads are typed. */
+export type SchemaChange = {
+  kind: string;
+  destructive: boolean;
+  reason?: string;
+  table?: string | { name: string };
+  column?: string | { name: string };
+  enum?: string;
+  [key: string]: unknown;
+};
+export type ErdDiff = { from: string; to: string; destructive: boolean; changes: SchemaChange[] };
+export type ErdSql = ErdDiff & { statements: string[]; warnings: string[]; sql: string };
+export type ErdIntrospection = { hash: string; document: ErdDocument; warnings: string[]; changes: SchemaChange[]; destructive: boolean };
+export type MigrationStatus = 'PROPOSED' | 'APPROVED' | 'APPLYING' | 'APPLIED' | 'REJECTED' | 'FAILED';
+export type SchemaMigration = {
+  id: string;
+  erdSchemaId: string;
+  integrationId: string;
+  migrationIntegrationId: string;
+  targetVersion: number;
+  status: MigrationStatus;
+  sql: string;
+  changes: SchemaChange[];
+  checksum: string;
+  destructive: boolean;
+  /** Tables and enums `approve` needs in `confirmDestructive`. */
+  confirmationRequired: string[];
+  destructiveConfirmed: boolean;
+  approvedAt: string | null;
+  appliedAt: string | null;
+  error: string | null;
+  createdAt: string;
+};
+/** What the ERD assistant proposes. Nothing is saved: applying it is a PATCH with `proposedDocument`. */
+export type ErdProposal = {
+  explanation: string;
+  operations: { op: string; [key: string]: unknown }[];
+  proposedDocument: ErdDocument | null;
+  changes: SchemaChange[];
+  destructive: boolean;
+  issues: ErdIssue[];
+  cost: number;
+  model: string;
+  baseVersion: number;
+};
+
+// Planner: backend/src/routes/plans.ts and src/planner/planner.ts
+export type PlanStatus = 'DRAFT' | 'PLANNING' | 'NEEDS_INPUT' | 'READY' | 'APPROVED' | 'REJECTED' | 'FAILED';
+export type PlanTask = {
+  key: string;
+  title: string;
+  description: string;
+  acceptanceCriteria: string[];
+  dependsOn: string[];
+  priority: CardPriority;
+};
+export type PlanDocument = { summary: string; tasks: PlanTask[]; risks: { description: string; mitigation: string }[] };
+export type PlanQuestion = { id: string; question: string; answer: string | null };
+export type Plan = {
+  id: string;
+  projectId: string | null;
+  title: string;
+  source: 'OBJECTIVE' | 'ISSUE' | 'REPOSITORY';
+  objective: string;
+  issueId: string | null;
+  repositoryId: string | null;
+  model: string;
+  status: PlanStatus;
+  document: PlanDocument | null;
+  questions: PlanQuestion[];
+  cost: number;
+  error: string | null;
+  boardId: string | null;
+  cardIds: string[];
+  approvedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+export type PlanInput = { title: string; model: string; objective?: string; issueId?: string; repositoryId?: string; projectId?: string };
+
+// Triggers: backend/src/workflow/triggers.ts
+export type TriggerKind = 'MANUAL' | 'SCHEDULE' | 'WEBHOOK';
+export type WorkflowTrigger = {
+  kind: TriggerKind;
+  id?: string;
+  cron?: string | null;
+  nextRunAt?: string | null;
+  lastRunAt?: string | null;
+  url?: string;
+};
+/** What publishing did to the trigger. `webhook.secret` comes only when it was created: show it once. */
+export type TriggerSync = { kind: TriggerKind; nextRunAt?: string | null; webhook?: { id: string; url: string; secret?: string } };
+export type PublishResult = { id: string; version: number; publishedAt: string; trigger?: TriggerSync };
+
+// Artifacts, channels, MCP, templates
+export type Artifact = {
+  id: string;
+  name: string;
+  kind: string;
+  contentType: string;
+  size: number;
+  sha256: string;
+  expiresAt: string | null;
+  createdAt: string;
+};
+export const NOTIFICATION_EVENTS = ['run.failed', 'approval.requested', 'budget.threshold'] as const;
+export type NotificationEvent = (typeof NOTIFICATION_EVENTS)[number];
+export type ChannelProvider = 'slack' | 'discord';
+/** The webhook URL never comes back; `hint` is the host and its last characters. */
+export type NotificationChannel = { id: string; provider: ChannelProvider; name: string; hint: string; events: NotificationEvent[]; createdAt: string };
+/** Headers never come back; `hasHeaders` says whether there are any. */
+export type McpServer = { id: string; name: string; url: string; hasHeaders: boolean; allowedTools: string[]; enabled: boolean; createdAt: string };
+export type McpTool = { name: string; description?: string; allowed: boolean };
+export type TemplateSummary = { id: string; kind: 'workflow' | 'agent'; name: string; description: string };
+export type InstantiatedTemplate =
+  | { kind: 'workflow'; templateId: string; workflow: { id: string; name: string } }
+  | { kind: 'agent'; templateId: string; agent: { id: string; name: string } };
+/** `POST /integrations/:id/test` for a database: never the secret, only what went wrong and how to fix it. */
+export type ConnectionTest = {
+  ok: boolean;
+  serverVersion?: string;
+  reason?: string;
+  hint?: string;
+  preset?: string;
+  pooled?: boolean;
+  warnings?: string[];
+};
 
 // Kanban: backend/src/routes/kanban.ts
 export type CardPriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
@@ -843,7 +1053,11 @@ export const api = {
     send<{ id: string }>('POST', `/workspaces/${workspaceId}/workflows`, { name, ...(projectId ? { projectId } : {}) }),
   workflow: (id: string) => request<WorkflowDetail>(`/workflows/${id}`),
   saveDraft: (id: string, scene: Scene) => send<{ id: string }>('PUT', `/workflows/${id}/draft`, { scene }),
-  publish: (id: string) => send<{ id: string; version: number; publishedAt: string }>('POST', `/workflows/${id}/publish`),
+  publish: (id: string) => send<PublishResult>('POST', `/workflows/${id}/publish`),
+  /** Trigger of the published version; `{ kind: 'MANUAL' }` when there is none. */
+  workflowTrigger: (id: string) => request<WorkflowTrigger>(`/workflows/${id}/trigger`),
+  /** OWNER or ADMIN. The old secret stops working; the new one is shown once. */
+  rotateWebhookSecret: (id: string) => send<{ id: string; url: string; secret: string }>('POST', `/workflows/${id}/trigger/rotate-secret`),
   startRun: (id: string, body: { input?: Record<string, unknown>; budget?: number }) =>
     send<{ runId: string }>('POST', `/workflows/${id}/runs`, body),
 
@@ -925,6 +1139,80 @@ export const api = {
     send<ErdSchema>('POST', `/erd-schemas/${id}/import/prisma`, { source, version }),
   exportPrisma: (id: string) => request<{ version: number; source: string }>(`/erd-schemas/${id}/export/prisma`),
   erdIssues: (id: string) => request<List<ErdIssue>>(`/erd-schemas/${id}/issues`),
+  /** Problems plus foreign key indexes and relation checks; no model call. */
+  erdLint: (id: string) => request<List<ErdIssue>>(`/erd-schemas/${id}/lint`),
+  erdVersions: (id: string) => request<List<ErdVersion>>(`/erd-schemas/${id}/versions`),
+  erdVersion: (id: string, version: number) => request<ErdVersion & { document: ErdDocument }>(`/erd-schemas/${id}/versions/${version}`),
+  /** Computes only; nothing touches a database. */
+  erdDiff: (id: string, body: { from?: ErdDiffSide; to?: ErdDiffSide } = {}) => send<ErdDiff>('POST', `/erd-schemas/${id}/diff`, body),
+  erdSql: (id: string, body: { from?: ErdDiffSide; to?: ErdDiffSide } = {}) => send<ErdSql>('POST', `/erd-schemas/${id}/sql`, body),
+  /** Editors. Reads the database of a DATABASE integration; the stored document stays as it is. */
+  introspectErd: (id: string, integrationId: string) => send<ErdIntrospection>('POST', `/erd-schemas/${id}/introspect`, { integrationId }),
+  erdMigrations: (id: string) => request<List<SchemaMigration>>(`/erd-schemas/${id}/migrations`),
+  /** Editors propose; two different integrations: one read only, one allowed to migrate. */
+  proposeMigration: (id: string, body: { integrationId: string; migrationIntegrationId: string; version?: number }) =>
+    send<SchemaMigration>('POST', `/erd-schemas/${id}/migrations`, body),
+  /** OWNER or ADMIN. `checksum` is the one reviewed; destructive ones list every affected table or enum. */
+  approveMigration: (id: string, migrationId: string, body: { checksum: string; confirmDestructive?: string[] }) =>
+    send<SchemaMigration>('POST', `/erd-schemas/${id}/migrations/${migrationId}/approve`, body),
+  rejectMigration: (id: string, migrationId: string) => send<SchemaMigration>('POST', `/erd-schemas/${id}/migrations/${migrationId}/reject`),
+  /** OWNER or ADMIN. 409 SCHEMA_DRIFT or 422 MIGRATION_FAILED carry the migration in `details`. */
+  applyMigration: (id: string, migrationId: string) => send<SchemaMigration>('POST', `/erd-schemas/${id}/migrations/${migrationId}/apply`),
+  /** Editors. Proposes only; saving the proposal is `updateErdSchema` with `proposedDocument`. */
+  erdAssistant: (id: string, body: { message: string; model: string }) => send<ErdProposal>('POST', `/erd-schemas/${id}/assistant`, body),
+
+  plans: (workspaceId: string, status?: PlanStatus) => request<List<Plan>>(`/workspaces/${workspaceId}/plans${query({ status })}`),
+  /** 202: the worker plans in the background; poll `plan` until it leaves DRAFT or PLANNING. */
+  createPlan: (workspaceId: string, body: PlanInput) => send<Plan>('POST', `/workspaces/${workspaceId}/plans`, body),
+  plan: (id: string) => request<Plan>(`/plans/${id}`),
+  answerPlan: (id: string, answers: { questionId: string; answer: string }[]) => send<Plan>('POST', `/plans/${id}/answers`, { answers }),
+  /** Creates one card per task in that column, all at once; repeating it creates nothing new. */
+  approvePlan: (id: string, body: { boardId: string; columnId: string }) => send<Plan & { created: boolean }>('POST', `/plans/${id}/approve`, body),
+  rejectPlan: (id: string) => send<Plan>('POST', `/plans/${id}/reject`),
+
+  artifacts: (workspaceId: string, kind?: string) => request<List<Artifact>>(`/workspaces/${workspaceId}/artifacts${query({ kind, limit: 200 })}`),
+  /** A short-lived signed URL; the bucket is private. */
+  artifactDownloadUrl: (id: string) => send<{ url: string; expiresAt: string }>('POST', `/artifacts/${id}/download-url`),
+  /** OWNER or ADMIN. */
+  deleteArtifact: (id: string) => send<void>('DELETE', `/artifacts/${id}`),
+
+  /** OWNER or ADMIN only, reading included. */
+  channels: (workspaceId: string) => request<List<NotificationChannel>>(`/workspaces/${workspaceId}/notification-channels`),
+  addChannel: (workspaceId: string, body: { name: string; provider: ChannelProvider; webhookUrl: string; events: NotificationEvent[] }) =>
+    send<NotificationChannel>('POST', `/workspaces/${workspaceId}/notification-channels`, body),
+  /** Always 200: `ok` false with the provider's error when the message didn't arrive. */
+  testChannel: (workspaceId: string, channelId: string) =>
+    send<{ ok: boolean; error?: string }>('POST', `/workspaces/${workspaceId}/notification-channels/${channelId}/test`),
+  deleteChannel: (workspaceId: string, channelId: string) => send<void>('DELETE', `/workspaces/${workspaceId}/notification-channels/${channelId}`),
+
+  /** Any member reads; OWNER or ADMIN change. */
+  mcpServers: (workspaceId: string) => request<List<McpServer>>(`/workspaces/${workspaceId}/mcp-servers`),
+  addMcpServer: (workspaceId: string, body: { name: string; url: string; headers?: Record<string, string>; allowedTools?: string[] }) =>
+    send<McpServer>('POST', `/workspaces/${workspaceId}/mcp-servers`, body),
+  updateMcpServer: (workspaceId: string, serverId: string, body: { allowedTools?: string[]; enabled?: boolean }) =>
+    send<McpServer>('PATCH', `/workspaces/${workspaceId}/mcp-servers/${serverId}`, body),
+  /** Asks the server for its tools; the allowed list does not change. */
+  discoverMcpTools: (workspaceId: string, serverId: string) =>
+    send<List<McpTool>>('POST', `/workspaces/${workspaceId}/mcp-servers/${serverId}/discover`),
+  deleteMcpServer: (workspaceId: string, serverId: string) => send<void>('DELETE', `/workspaces/${workspaceId}/mcp-servers/${serverId}`),
+
+  templates: () => request<List<TemplateSummary>>('/templates'),
+  /** Editors. A workflow comes as an unpublished draft; an agent with version 1. */
+  instantiateTemplate: (workspaceId: string, templateId: string, body: { name?: string; projectId?: string } = {}) =>
+    send<InstantiatedTemplate>('POST', `/workspaces/${workspaceId}/templates/${encodeURIComponent(templateId)}/instantiate`, body),
+
+  /** OWNER. `confirm` is the exact slug; deletion waits a grace period and can be cancelled. */
+  deleteWorkspace: (id: string, confirm: string) =>
+    send<{ id: string; deletionScheduledAt: string }>('DELETE', `/workspaces/${id}`, { confirm }),
+  cancelWorkspaceDeletion: (id: string) => send<{ id: string; deletionScheduledAt: null }>('POST', `/workspaces/${id}/deletion/cancel`),
+  /** OWNER or ADMIN. Builds a JSON export and stores it as an artifact. */
+  exportWorkspace: (id: string) => send<Artifact>('POST', `/workspaces/${id}/export`),
+  /** Editors. */
+  updateProject: (id: string, body: { name?: string; description?: string | null }) => send<Project>('PATCH', `/projects/${id}`, body),
+  /** OWNER or ADMIN. `confirm` is the exact project name. */
+  deleteProject: (id: string, confirm: string) => send<void>('DELETE', `/projects/${id}`, { confirm }),
+  /** OWNER or ADMIN; DATABASE integrations only. */
+  testIntegration: (workspaceId: string, id: string) => send<ConnectionTest>('POST', `/workspaces/${workspaceId}/integrations/${id}/test`),
 
   boards: (workspaceId: string) => request<List<BoardSummary>>(`/workspaces/${workspaceId}/boards`),
   /** Without `columns` the server creates its default ones. */

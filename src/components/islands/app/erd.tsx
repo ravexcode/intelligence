@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Download, Upload } from 'lucide-preact';
 import type { AppI18n, LangProps } from '../../../i18n/app';
-import { api, type ApiError, type ErdColumn, type ErdDocument, type ErdIssue, type ErdRelation, type ErdSchema, type ErdTable } from '../../../lib/api';
+import { api, detailList, type ApiError, type ErdColumn, type ErdDocument, type ErdIssue, type ErdRelation, type ErdSchema, type ErdTable } from '../../../lib/api';
 import { BackLink, Empty, ErrorNote, Field, LoadState, PageHead, WithWorkspace, formatDate, useAction, useLoad, type Ready } from './ui';
 
 /**
@@ -13,16 +13,10 @@ import { BackLink, Empty, ErrorNote, Field, LoadState, PageHead, WithWorkspace, 
 /** Largest `schema.prisma` the server takes (characters). */
 export const MAX_PRISMA_SOURCE = 500_000;
 
-/** The 422 ERD_INVALID error carries the problems as JSON in its message. */
+/** Problems of a 422 ERD_INVALID: `error.details`, or the JSON message older servers sent. */
 export function erdIssuesFromError(error: unknown): ErdIssue[] | null {
-  const { code, message } = (error ?? {}) as ApiError;
-  if (code !== 'ERD_INVALID' || typeof message !== 'string') return null;
-  try {
-    const parsed: unknown = JSON.parse(message);
-    return Array.isArray(parsed) ? parsed.filter((item): item is ErdIssue => typeof item?.path === 'string' && typeof item?.message === 'string') : null;
-  } catch {
-    return null;
-  }
+  const list = detailList(error, 'ERD_INVALID');
+  return list ? list.filter((item): item is ErdIssue => typeof (item as ErdIssue)?.path === 'string' && typeof (item as ErdIssue)?.message === 'string') : null;
 }
 
 /** Server detail of a failed import (`Campo inválido "…"`, line number), shown under the translated title. */
