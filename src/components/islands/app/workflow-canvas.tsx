@@ -3,6 +3,8 @@ import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import {
   Bot,
   CircleCheck,
+  GitFork,
+  GitMerge,
   Globe,
   Hand,
   LayoutGrid,
@@ -17,6 +19,7 @@ import {
   Trash2,
   Undo2,
   UserCheck,
+  Workflow,
 } from 'lucide-preact';
 import type { AppI18n } from '../../../i18n/app';
 import type { NodeType } from '../../../lib/api';
@@ -30,6 +33,9 @@ const ICONS: Record<NodeType, typeof Play> = {
   http: Globe,
   human_approval: UserCheck,
   output: CircleCheck,
+  parallel: GitFork,
+  join: GitMerge,
+  subworkflow: Workflow,
 };
 const TYPES = Object.keys(NODE_LABELS) as NodeType[];
 /** Pixels the pointer moves before a click becomes a drag. */

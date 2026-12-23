@@ -29,6 +29,9 @@ const SHAPES: Record<NodeType, string> = {
   http: 'rectangle',
   human_approval: 'rectangle',
   output: 'ellipse',
+  parallel: 'rectangle',
+  join: 'rectangle',
+  subworkflow: 'rectangle',
 };
 const isShape = (element: SceneElement) => ['rectangle', 'diamond', 'ellipse'].includes(element.type);
 const nodeType = (element: SceneElement) => element.customData?.nodeType as NodeType | undefined;

@@ -31,6 +31,9 @@ export const PROBLEMS: Record<string, string> = {
   UNKNOWN_NODE_TYPE: 'This step type isn’t supported.',
   UNSUPPORTED_TRIGGER: 'Choose how this workflow starts: manual, on a schedule or from a webhook.',
   INVALID_CRON: 'Write a valid schedule: five cron fields in UTC, for example 0 9 * * 1-5.',
+  INVALID_PARALLEL:
+    'Parallel branches need two or more branches that all end in the same Join step, with one next step each and no approvals or outputs inside.',
+  INVALID_SUBWORKFLOW: 'Choose a published workflow of this workspace without human approvals that doesn’t call this one back.',
 };
 
 const NEW_CONFIG: Record<NodeType, Record<string, unknown>> = {
@@ -40,6 +43,9 @@ const NEW_CONFIG: Record<NodeType, Record<string, unknown>> = {
   http: { method: 'GET', url: '' },
   human_approval: { message: '' },
   output: { name: 'result' },
+  parallel: {},
+  join: {},
+  subworkflow: {},
 };
 
 /** What undo and redo move between. */
@@ -136,6 +142,11 @@ function Editor({ i18n, workspace, workflow, reload }: Ready & { workflow: Workf
   const file = useRef<HTMLInputElement>(null);
   // Saved agents a step can pin; a failed read only hides the choice.
   const agents = useLoad(() => api.agents(workspace.id).then(({ data }) => data), [workspace.id]);
+  // Workflows a subworkflow step can run; never this one.
+  const workflows = useLoad(
+    () => api.workflows(workspace.id).then(({ data }) => data.filter((item) => item.id !== workflow.id)),
+    [workspace.id, workflow.id],
+  );
   // Remounts the canvas, so it fits the imported drawing.
   const [imports, setImports] = useState(0);
 
@@ -413,7 +424,13 @@ function Editor({ i18n, workspace, workflow, reload }: Ready & { workflow: Workf
                     onInput={(event) => patch(step.id, { name: event.currentTarget.value })}
                   />
                 </div>
-                <StepFields i18n={i18n} step={step} agents={agents.data ?? []} onChange={(change) => patch(step.id, change)} />
+                <StepFields
+                  i18n={i18n}
+                  step={step}
+                  agents={agents.data ?? []}
+                  workflows={workflows.data ?? []}
+                  onChange={(change) => patch(step.id, change)}
+                />
                 <StepConnections i18n={i18n} step={step} steps={steps} onChange={(change) => patch(step.id, change)} />
               </li>
             ))}

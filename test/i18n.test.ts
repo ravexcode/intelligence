@@ -12,6 +12,7 @@ import { SETUP_ERRORS } from '../src/components/islands/app/github';
 import { LINK_TYPES, PRIORITIES } from '../src/components/islands/app/kanban';
 import { ROLE_LABELS } from '../src/components/islands/app/members';
 import { PROBLEMS } from '../src/components/islands/app/workflow-editor';
+import { NODE_LABELS } from '../src/components/islands/app/node-types';
 import { CHANGE_TEXT, MIGRATION_STATUS } from '../src/components/islands/app/erd-lab';
 import { PLAN_STATUS } from '../src/components/islands/app/planner';
 import { CONNECTION_REASON, EVENT_TEXT } from '../src/components/islands/app/team-admin';
@@ -23,6 +24,7 @@ const extraTexts: string[] = [
   'Publish version',
   'Start run',
   ...Object.values(PROBLEMS),
+  ...Object.values(NODE_LABELS),
   ...Object.values(CHANGE_TEXT),
   ...Object.values(MIGRATION_STATUS),
   ...Object.values(PLAN_STATUS),

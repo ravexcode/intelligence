@@ -8,4 +8,7 @@ export const NODE_LABELS: Record<NodeType, string> = {
   http: 'HTTP request',
   human_approval: 'Human approval',
   output: 'Output',
+  parallel: 'Parallel branches',
+  join: 'Join branches',
+  subworkflow: 'Subworkflow',
 };

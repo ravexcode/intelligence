@@ -251,6 +251,8 @@ export const ERROR_TEXT: Record<string, string> = {
   MCP_RPC_ERROR: 'The MCP server answered with an error.',
   MCP_BAD_RESPONSE: 'The MCP server sent an answer Intelligence can’t read.',
   TEMPLATE_NOT_FOUND: 'That template no longer exists.',
+  MCP_TOOL_REQUIRES_MCP: 'Allow the MCP servers tool to choose MCP tools.',
+  MCP_TOOL_NOT_ALLOWED: 'Some MCP tools are no longer allowed in this workspace. Review the list.',
 };
 
 /** Field names a VALIDATION_ERROR points at (`config.model` becomes `model`). */
@@ -439,7 +441,7 @@ export type InvitationPreview = {
   invitedBy: { name: string } | null;
 };
 
-export type NodeType = 'trigger' | 'agent' | 'condition' | 'http' | 'human_approval' | 'output';
+export type NodeType = 'trigger' | 'agent' | 'condition' | 'http' | 'human_approval' | 'output' | 'parallel' | 'join' | 'subworkflow';
 export type SceneElement = {
   id: string;
   type: string;
@@ -507,6 +509,19 @@ export type RunDetail = RunSummary & {
   steps: RunStep[];
   events: { id: string; seq: number; type: string; createdAt: string }[];
   approvals: { id: string; status: 'PENDING' | 'APPROVED' | 'REJECTED'; stepId: string | null }[];
+  /** Set when this run is a subworkflow started by a step of another run (Z6). */
+  parentRunId?: string | null;
+  /** Runs started by the subworkflow steps of this run (Z6). */
+  children?: ChildRun[];
+};
+export type ChildRun = {
+  id: string;
+  status: RunStatus;
+  parentStepId: string | null;
+  cost: string;
+  createdAt: string;
+  finishedAt: string | null;
+  workflow: { id: string; name: string; version: number };
 };
 export type RunQuery = { limit?: number; cursor?: string; status?: string; workflowId?: string; versionId?: string };
 /** A queue job that used up its attempts (RUN-8). */
@@ -584,16 +599,20 @@ export type AgentConfig = {
   model: string;
   fallbackModel?: string | null;
   tools: string[];
+  /** MCP tools the agent may call, as `serverId:tool`. Empty: every tool the workspace allows. */
+  mcpTools?: string[];
   maxSteps: number;
   timeoutMs: number;
   maxCost?: number | null;
   temperature?: number | null;
   note?: string;
 };
-export type AgentVersion = Required<Omit<AgentConfig, 'note'>> & {
+export type AgentVersion = Required<Omit<AgentConfig, 'note' | 'mcpTools'>> & {
   id: string;
   version: number;
   note: string | null;
+  /** MCP tools chosen by this version (`serverId:tool`); empty or missing: every allowed tool. */
+  mcpTools?: string[];
   /** Set when this version is a copy of an earlier one (`/versions/:v/restore`). */
   restoredFrom?: number | null;
   createdAt: string;
@@ -826,6 +845,14 @@ export type NotificationChannel = { id: string; provider: ChannelProvider; name:
 /** Headers never come back; `hasHeaders` says whether there are any. */
 export type McpServer = { id: string; name: string; url: string; hasHeaders: boolean; allowedTools: string[]; enabled: boolean; createdAt: string };
 export type McpTool = { name: string; description?: string; allowed: boolean };
+/** One MCP tool an agent can choose: `ref` is `serverId:tool`. */
+export type McpToolOption = { ref: string; serverId: string; serverName: string; serverEnabled: boolean; tool: string; selected?: boolean };
+export type AgentMcpTools = { mode: 'all' | 'selected'; data: McpToolOption[]; stale: string[] };
+/** Choosable MCP tools from the workspace servers: the tools an admin allowed. */
+export const mcpToolOptions = (servers: McpServer[]): McpToolOption[] =>
+  servers.flatMap((server) =>
+    server.allowedTools.map((tool) => ({ ref: `${server.id}:${tool}`, serverId: server.id, serverName: server.name, serverEnabled: server.enabled, tool })),
+  );
 export type TemplateSummary = { id: string; kind: 'workflow' | 'agent'; name: string; description: string };
 export type InstantiatedTemplate =
   | { kind: 'workflow'; templateId: string; workflow: { id: string; name: string } }
@@ -1096,6 +1123,8 @@ export const api = {
   agent: (id: string) => request<AgentDetail>(`/agents/${id}`),
   agentTools: () => request<List<AgentTool>>('/agents/tools'),
   agentVersions: (id: string) => request<List<AgentVersion>>(`/agents/${id}/versions`),
+  /** MCP tools an agent can choose (`GET /agents/:id/mcp-tools`); `stale` were chosen but are no longer allowed. */
+  agentMcpTools: (id: string) => request<AgentMcpTools>(`/agents/${id}/mcp-tools`),
   /** Versions are immutable: a configuration change is always a new one. */
   saveAgentVersion: (id: string, config: AgentConfig) => send<AgentVersion>('POST', `/agents/${id}/versions`, config),
   testAgent: (id: string, version: number, input: string) =>

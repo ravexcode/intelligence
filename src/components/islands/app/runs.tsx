@@ -306,6 +306,11 @@ function RunDetail({ i18n, workspace, id }: Ready & { id: string }) {
           {t('This run retries an earlier one.')} <a href={l(`/dashboard/runs?id=${run.retryOfId}`)}>{t('Open the original run')}</a>
         </p>
       )}
+      {run.parentRunId && (
+        <p class="ap-note">
+          {t('This run is a subworkflow of another run.')} <a href={l(`/dashboard/runs?id=${run.parentRunId}`)}>{t('Open the parent run')}</a>
+        </p>
+      )}
 
       <dl class="ap-facts" aria-live="polite">
         <div>
@@ -373,6 +378,17 @@ function RunDetail({ i18n, workspace, id }: Ready & { id: string }) {
                 )}
                 {step && step.attempt > 1 && <p class="ap-meta">{t('Attempt {n}', { n: step.attempt })}</p>}
                 {step?.error && <p class="ap-step-error">{step.error.message ?? step.error.code}</p>}
+                {step &&
+                  run.children
+                    ?.filter((child) => child.parentStepId === step.id)
+                    .map((child) => (
+                      <p key={child.id} class="ap-meta">
+                        <a href={l(`/dashboard/runs?id=${child.id}`)}>
+                          {t('Open the run of {name} (version {version})', { name: child.workflow.name, version: child.workflow.version })}
+                        </a>{' '}
+                        <Status value={child.status} t={t} />
+                      </p>
+                    ))}
                 {approval && (
                   <>
                     <p class="ap-approval-message">{step?.input?.message}</p>

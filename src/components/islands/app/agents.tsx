@@ -4,12 +4,15 @@ import type { AppI18n, LangProps } from '../../../i18n/app';
 import {
   api,
   invalidFields,
+  mcpToolOptions,
   type Agent,
   type AgentConfig,
+  type AgentMcpTools,
   type AgentTestResponse,
   type AgentTool,
   type AgentVersion,
   type ApiError,
+  type McpToolOption,
   type Project,
 } from '../../../lib/api';
 import {
@@ -36,7 +39,44 @@ export const TOOL_TEXT: Record<string, { label: string; description: string }> =
   github_write: { label: 'GitHub (write)', description: 'Create branches, commits and pull requests. Never pushes to the default branch.' },
   kanban: { label: 'Kanban', description: 'Create, move and comment cards on the project boards.' },
   code_exec: { label: 'Code execution', description: 'Run commands inside an isolated sandbox.' },
+  mcp: { label: 'MCP servers', description: 'Call tools of the MCP servers an admin allowed in this workspace.' },
 };
+
+/** Choosable MCP tools and the chosen ones that are no longer allowed. */
+type McpChoice = { options: McpToolOption[]; stale?: string[] };
+
+/** Which MCP tools a version may call; empty means every tool the workspace allows. */
+function McpToolFields({ i18n: { t }, mcp, initial, disabled }: { i18n: AppI18n; mcp: McpChoice | null; initial?: AgentVersion | null; disabled: boolean }) {
+  const chosen = initial?.mcpTools ?? [];
+  // Without the list the choice can't be shown; keep it as it is instead of widening it.
+  if (!mcp) return <>{chosen.map((ref) => <input key={ref} type="hidden" name="mcpTools" value={ref} />)}</>;
+  const stale = mcp.stale ?? [];
+  if (mcp.options.length === 0 && stale.length === 0) return null;
+  return (
+    <fieldset class="ap-tools-list ap-wide" disabled={disabled} aria-describedby="mcp-tools-hint">
+      <legend class="label">{t('MCP tools this agent can call')}</legend>
+      <p class="ap-hint" id="mcp-tools-hint">
+        {t('Needs the MCP servers tool. Leave all unchecked to allow every tool the workspace allows.')}
+      </p>
+      {mcp.options.map((option) => (
+        <label key={option.ref} class="checkbox">
+          <input type="checkbox" name="mcpTools" value={option.ref} defaultChecked={chosen.includes(option.ref)} />
+          <span>
+            {option.tool}
+            <small class="ap-hint">
+              {option.serverEnabled ? option.serverName : t('{server} (turned off)', { server: option.serverName })}
+            </small>
+          </span>
+        </label>
+      ))}
+      {stale.length > 0 && (
+        <p class="ap-hint">
+          {t('{count} chosen tools are no longer allowed in this workspace; saving drops them. With nothing checked the agent can call every allowed tool.', { count: stale.length })}
+        </p>
+      )}
+    </fieldset>
+  );
+}
 
 const toolLabel = (t: AppI18n['t'], tool: Pick<AgentTool, 'id' | 'label'>) =>
   TOOL_TEXT[tool.id] ? t(TOOL_TEXT[tool.id].label) : tool.label;
@@ -53,6 +93,7 @@ function readConfig(form: HTMLFormElement): AgentConfig {
     model: text('model'),
     fallbackModel: text('fallbackModel') || null,
     tools: values.getAll('tools').map(String),
+    mcpTools: values.getAll('mcpTools').map(String),
     maxSteps: number('maxSteps') ?? DEFAULTS.maxSteps,
     timeoutMs: Math.round((number('timeout') ?? DEFAULTS.timeoutMs / 1000) * 1000),
     maxCost: number('maxCost'),
@@ -66,6 +107,7 @@ function ConfigFields({
   i18n,
   prefix,
   tools,
+  mcp = null,
   initial,
   invalid,
   disabled,
@@ -74,6 +116,7 @@ function ConfigFields({
   i18n: AppI18n;
   prefix: string;
   tools: AgentTool[];
+  mcp?: McpChoice | null;
   initial?: AgentVersion | null;
   invalid: string[];
   disabled: boolean;
@@ -123,6 +166,7 @@ function ConfigFields({
           </label>
         ))}
       </fieldset>
+      <McpToolFields i18n={i18n} mcp={mcp} initial={initial} disabled={disabled} />
       <Field t={t} id={id('maxSteps')} label={t('Max steps')} invalid={bad('maxSteps')}>
         <input id={id('maxSteps')} name="maxSteps" class="input" type="number" min={1} max={100} required disabled={disabled} defaultValue={String(initial?.maxSteps ?? DEFAULTS.maxSteps)} {...aria('maxSteps')} />
       </Field>
@@ -146,7 +190,7 @@ function ConfigFields({
   );
 }
 
-function CreateAgent({ i18n, workspace, projects, tools }: Ready & { projects: Project[]; tools: AgentTool[] }) {
+function CreateAgent({ i18n, workspace, projects, tools, mcpOptions }: Ready & { projects: Project[]; tools: AgentTool[]; mcpOptions: McpToolOption[] | null }) {
   const { t, l } = i18n;
   const create = useAction(i18n);
   const submit = (event: SubmitEvent) => {
@@ -193,7 +237,7 @@ function CreateAgent({ i18n, workspace, projects, tools }: Ready & { projects: P
           <input id="ag-description" name="description" class="input" maxLength={500} disabled={create.busy} />
         </Field>
       </div>
-      <ConfigFields i18n={i18n} prefix="ag" tools={tools} invalid={invalid} disabled={create.busy} />
+      <ConfigFields i18n={i18n} prefix="ag" tools={tools} mcp={mcpOptions && { options: mcpOptions }} invalid={invalid} disabled={create.busy} />
       {create.error && <ErrorNote i18n={i18n} error={create.error} />}
       <button class="btn btn-accent" disabled={create.busy}>
         {create.busy ? t('Creating…') : t('Create agent')}
@@ -208,12 +252,14 @@ function AgentList(ready: Ready) {
   const canEdit = workspace.role !== 'VIEWER';
   const [creating, setCreating] = useState(false);
   const state = useLoad(async () => {
-    const [agents, projects, tools] = await Promise.all([
+    const [agents, projects, tools, mcpOptions] = await Promise.all([
       api.agents(workspace.id),
       api.projects(workspace.id),
       api.agentTools(),
+      // Optional: without it the MCP tool choice is just not offered.
+      api.mcpServers(workspace.id).then(({ data }) => mcpToolOptions(data), () => null),
     ]);
-    return { agents: agents.data, projects: projects.data, tools: tools.data };
+    return { agents: agents.data, projects: projects.data, tools: tools.data, mcpOptions };
   }, [workspace.id]);
   const { data } = state;
   const projectName = (agent: Agent) => data?.projects.find((item) => item.id === agent.projectId)?.name;
@@ -232,7 +278,7 @@ function AgentList(ready: Ready) {
         )}
       </PageHead>
       <LoadStatus i18n={i18n} state={state} />
-      {data && creating && <CreateAgent {...ready} projects={data.projects} tools={data.tools} />}
+      {data && creating && <CreateAgent {...ready} projects={data.projects} tools={data.tools} mcpOptions={data.mcpOptions} />}
       {data?.agents.length === 0 && !creating && (
         <Empty title={t('No agents yet')}>
           <p>{t('An agent is a model with instructions, allowed tools and limits. Every change is saved as a new version.')}</p>
@@ -354,12 +400,14 @@ function NewVersion({
   agentId,
   latest,
   tools,
+  mcp,
   onSaved,
 }: {
   i18n: AppI18n;
   agentId: string;
   latest: AgentVersion | null;
   tools: AgentTool[];
+  mcp: AgentMcpTools | null;
   onSaved: (version: AgentVersion) => Promise<void>;
 }) {
   const { t } = i18n;
@@ -382,7 +430,16 @@ function NewVersion({
         });
       }}
     >
-      <ConfigFields i18n={i18n} prefix="ver" tools={tools} initial={latest} invalid={invalidFields(save.reason)} disabled={save.busy} withNote />
+      <ConfigFields
+        i18n={i18n}
+        prefix="ver"
+        tools={tools}
+        mcp={mcp && { options: mcp.data, stale: mcp.stale }}
+        initial={latest}
+        invalid={invalidFields(save.reason)}
+        disabled={save.busy}
+        withNote
+      />
       {save.error && <ErrorNote i18n={i18n} error={save.error} />}
       <div class="ap-save">
         <button class="btn btn-accent" disabled={save.busy}>
@@ -401,17 +458,24 @@ function AgentDetailView({ i18n, workspace, id }: Ready & { id: string }) {
   const [runs, setRuns] = useState(0);
   const ran = () => setRuns((count) => count + 1);
   const state = useLoad(async () => {
-    const [agent, versions, tools] = await Promise.all([api.agent(id), api.agentVersions(id), api.agentTools()]);
-    return { agent, versions: versions.data, tools: tools.data };
+    const [agent, versions, tools, mcp] = await Promise.all([
+      api.agent(id),
+      api.agentVersions(id),
+      api.agentTools(),
+      // Optional: without it the MCP choice keeps what the version has.
+      api.agentMcpTools(id).catch(() => null),
+    ]);
+    return { agent, versions: versions.data, tools: tools.data, mcp };
   }, [id]);
 
   return (
     <>
       <BackLink href={l('/dashboard/agents')}>{t('All agents')}</BackLink>
       <LoadState i18n={i18n} state={state}>
-        {({ agent, versions, tools }) => {
+        {({ agent, versions, tools, mcp }) => {
           const latest = agent.latestVersion;
           const enabled = tools.filter((tool) => latest?.tools.includes(tool.id));
+          const chosenMcp = mcp?.data.filter((option) => option.selected) ?? [];
           return (
             <>
               <PageHead title={agent.name} {...(agent.description ? { sub: agent.description } : {})} />
@@ -452,6 +516,13 @@ function AgentDetailView({ i18n, workspace, id }: Ready & { id: string }) {
                     ))}
                   </ul>
                 )}
+                {latest?.tools.includes('mcp') && mcp && (
+                  <p class="ap-hint">
+                    {mcp.mode === 'all'
+                      ? t('MCP: every tool the workspace allows.')
+                      : t('MCP: {tools}.', { tools: chosenMcp.map((option) => `${option.serverName} · ${option.tool}`).join(', ') || t('none still allowed') })}
+                  </p>
+                )}
               </section>
               {latest && (
                 <section class="ap-section" aria-labelledby="agent-instructions">
@@ -472,7 +543,7 @@ function AgentDetailView({ i18n, workspace, id }: Ready & { id: string }) {
                 <section class="ap-section" aria-labelledby="agent-edit">
                   <h2 id="agent-edit">{t('Edit configuration')}</h2>
                   <p class="ap-hint">{t('Saving creates a new version. Earlier versions never change.')}</p>
-                  <NewVersion i18n={i18n} agentId={agent.id} latest={latest} tools={tools} onSaved={state.reload} />
+                  <NewVersion i18n={i18n} agentId={agent.id} latest={latest} tools={tools} mcp={mcp} onSaved={state.reload} />
                 </section>
               )}
               <TestCases i18n={i18n} agentId={agent.id} versions={versions} canEdit={canEdit} onRan={ran} />

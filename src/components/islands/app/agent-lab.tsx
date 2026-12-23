@@ -420,10 +420,14 @@ export function TestHistory({ i18n, agentId, versions, refresh }: Base & { refre
 /** Fields of two versions that differ, as [label, before, after]. */
 export function configChanges(t: AppI18n['t'], a: AgentVersion, b: AgentVersion): [string, string, string][] {
   const none = t('None');
+  // Older versions have no list: they allow every tool the workspace allows.
+  const mcpText = (version: AgentVersion) =>
+    version.mcpTools?.length ? [...version.mcpTools].map((ref) => ref.slice(ref.indexOf(':') + 1)).sort().join(', ') : t('Every allowed tool');
   const rows: [string, string, string][] = [
     [t('Model'), a.model, b.model],
     [t('Fallback model'), a.fallbackModel ?? none, b.fallbackModel ?? none],
     [t('Allowed tools'), [...a.tools].sort().join(', ') || none, [...b.tools].sort().join(', ') || none],
+    [t('MCP tools'), mcpText(a), mcpText(b)],
     [t('Max steps'), String(a.maxSteps), String(b.maxSteps)],
     [t('Timeout'), `${a.timeoutMs / 1000} s`, `${b.timeoutMs / 1000} s`],
     [t('Cost limit'), a.maxCost === null ? t('No limit') : formatCost(a.maxCost), b.maxCost === null ? t('No limit') : formatCost(b.maxCost)],

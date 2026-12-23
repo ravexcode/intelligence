@@ -1,5 +1,5 @@
 import type { AppI18n } from '../../../i18n/app';
-import { api, type Agent } from '../../../lib/api';
+import { api, type Agent, type WorkflowSummary } from '../../../lib/api';
 import type { Connection, Step } from '../../../lib/scene';
 import { NODE_LABELS } from './node-types';
 import { useLoad } from './ui';
@@ -83,8 +83,84 @@ function AgentPin({ i18n: { t }, step, agents, set }: { i18n: AppI18n; step: Ste
   );
 }
 
+/** Runs another published workflow of the workspace as one step (Z6). */
+function SubworkflowFields({ i18n: { t }, step, workflows, set }: { i18n: AppI18n; step: Step; workflows: WorkflowSummary[]; set: (config: Record<string, unknown>) => void }) {
+  const id = `${step.id}-sub`;
+  const workflowId = typeof step.config.workflowId === 'string' ? step.config.workflowId : '';
+  const version = typeof step.config.version === 'number' ? step.config.version : 0;
+  const chosen = workflows.find((item) => item.id === workflowId);
+  const published = workflows.filter((item) => item.latestVersion !== null);
+  const input = typeof step.config.input === 'string' ? step.config.input : '';
+  const update = (patch: Record<string, unknown>) => {
+    const config = { ...step.config, ...patch };
+    for (const key of Object.keys(patch)) if (patch[key] === undefined || patch[key] === '') delete config[key];
+    set(config);
+  };
+  return (
+    <>
+      <p class="ap-hint">{t('Runs the chosen workflow as one step and passes on its outputs. It can’t contain human approvals.')}</p>
+      <div class="field">
+        <label class="label" for={id}>
+          {t('Workflow to run')}
+        </label>
+        <select id={id} class="select" required value={workflowId} onChange={(event) => update({ workflowId: event.currentTarget.value, version: undefined })}>
+          <option value="">{t('Choose a workflow')}</option>
+          {workflowId && !chosen && <option value={workflowId}>{t('Workflow not found')}</option>}
+          {published.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.name}
+            </option>
+          ))}
+        </select>
+        {published.length === 0 && <p class="ap-hint">{t('Publish another workflow first; only published workflows can run as a step.')}</p>}
+      </div>
+      {workflowId && (
+        <div class="field">
+          <label class="label" for={`${id}-version`}>
+            {t('Version')}
+          </label>
+          <select
+            id={`${id}-version`}
+            class="select"
+            value={version || ''}
+            aria-describedby={`${id}-version-hint`}
+            onChange={(event) => update({ version: event.currentTarget.value ? Number(event.currentTarget.value) : undefined })}
+          >
+            <option value="">{t('Latest published when the run starts')}</option>
+            {Array.from({ length: chosen?.latestVersion ?? 0 }, (_, index) => (chosen?.latestVersion ?? 0) - index).map((item) => (
+              <option key={item} value={item}>
+                {t('Version {version}', { version: item })}
+              </option>
+            ))}
+            {version > (chosen?.latestVersion ?? 0) && <option value={version}>{t('Version {version}', { version })}</option>}
+          </select>
+          <p class="ap-hint" id={`${id}-version-hint`}>
+            {t('Pin a version so new versions of that workflow don’t change this step.')}
+          </p>
+        </div>
+      )}
+      <div class="field">
+        <label class="label" for={`${id}-input`}>
+          {t('Input (optional)')}
+        </label>
+        <p class="ap-hint" id={`${id}-input-hint`}>
+          {t('By default it gets the previous result. Write JSON such as {example} to choose the input.', { example: '{"topic": "{{input.topic}}"}' })}
+        </p>
+        <textarea
+          id={`${id}-input`}
+          class="textarea mono"
+          rows={3}
+          aria-describedby={`${id}-input-hint`}
+          value={input}
+          onInput={(event) => update({ input: event.currentTarget.value })}
+        />
+      </div>
+    </>
+  );
+}
+
 /** Fields for the configuration of one step, following the backend schemas. */
-export function StepFields({ i18n, step, onChange, agents = [] }: Props & { agents?: Agent[] }) {
+export function StepFields({ i18n, step, onChange, agents = [], workflows = [] }: Props & { agents?: Agent[]; workflows?: WorkflowSummary[] }) {
   const { t } = i18n;
   const text = (key: string) => (typeof step.config[key] === 'string' ? (step.config[key] as string) : '');
   const set = (key: string, value: unknown) => {
@@ -232,6 +308,12 @@ export function StepFields({ i18n, step, onChange, agents = [] }: Props & { agen
       return field('message', t('Question for the reviewer'), { multiline: true });
     case 'output':
       return field('name', t('Result name'), { placeholder: 'result' });
+    case 'parallel':
+      return <p class="ap-hint">{t('Each next step starts a branch. Branches run at the same time and must all end in the same Join step.')}</p>;
+    case 'join':
+      return <p class="ap-hint">{t('Waits for every branch and passes on their results as a list, in branch order.')}</p>;
+    case 'subworkflow':
+      return <SubworkflowFields i18n={i18n} step={step} workflows={workflows} set={(config) => onChange({ config })} />;
   }
 }
 
@@ -272,7 +354,7 @@ export function StepConnections({ i18n: { t }, step, steps, onChange }: Props & 
       ))}
       {branches.length === 0 && step.next.length > 0 && unused && (
         <button type="button" class="btn btn-quiet btn-sm" onClick={() => onChange({ next: [...step.next, { to: unused.id }] })}>
-          {t('Add a parallel path')}
+          {step.type === 'parallel' ? t('Add a branch') : t('Add a parallel path')}
         </button>
       )}
     </div>
