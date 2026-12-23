@@ -390,6 +390,12 @@ a.ap-pill.accent:hover { background: var(--surface-3); }
 .ag-diff-added { display: block; padding-inline-start: 8px; border-inline-start: 2px solid var(--success); background: var(--surface-2); color: var(--success); }
 .ag-diff-removed { display: block; padding-inline-start: 8px; border-inline-start: 2px solid var(--danger); background: var(--surface-2); color: var(--danger); }
 .ag-diff-same { display: block; color: var(--text-muted); }
+/* Coder (FE6) */
+.cd-command { margin-inline: 8px; padding: 1px 6px; border-radius: 4px; background: var(--surface-2); font-size: 0.85em; overflow-wrap: anywhere; }
+.cd-fail { color: var(--danger); }
+.cd-events li, .cd-chat li { padding-block: 6px; }
+.cd-chat .cd-agent { border-inline-start: 2px solid var(--accent); padding-inline-start: 8px; }
+.cd-chat .cd-user { border-inline-start: 2px solid var(--line-strong); padding-inline-start: 8px; }
 .ag-md { font: var(--fs-sm) / 1.6 var(--font-mono); }
 .ag-md-actions { margin-block-start: 14px; }
 .ap-table .num + td, .ap-table .num + th { padding-inline-start: 24px; }

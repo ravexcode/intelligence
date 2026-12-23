@@ -15,6 +15,7 @@ import { PROBLEMS } from '../src/components/islands/app/workflow-editor';
 import { NODE_LABELS } from '../src/components/islands/app/node-types';
 import { CHANGE_TEXT, MIGRATION_STATUS } from '../src/components/islands/app/erd-lab';
 import { PLAN_STATUS } from '../src/components/islands/app/planner';
+import { CODER_EVENT_TEXT, CODER_STATUS } from '../src/components/islands/app/coder';
 import { CONNECTION_REASON, EVENT_TEXT } from '../src/components/islands/app/team-admin';
 import { appSections } from '../src/data/site';
 
@@ -28,6 +29,8 @@ const extraTexts: string[] = [
   ...Object.values(CHANGE_TEXT),
   ...Object.values(MIGRATION_STATUS),
   ...Object.values(PLAN_STATUS),
+  ...Object.values(CODER_STATUS),
+  ...Object.values(CODER_EVENT_TEXT),
   ...Object.values(EVENT_TEXT),
   ...Object.values(CONNECTION_REASON),
   ...Object.values(TOOL_TEXT).flatMap((tool) => [tool.label, tool.description]),

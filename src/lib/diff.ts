@@ -62,3 +62,23 @@ export function parseUnifiedDiff(diff: string): DiffLine[] {
   }
   return out;
 }
+
+export type FileDiff = { path: string; status: 'added' | 'deleted' | 'modified'; lines: DiffLine[] };
+
+/**
+ * Splits a multi-file `git diff` into one entry per file. Binary files keep an
+ * empty `lines`. Paths come from the `diff --git a/x b/x` header.
+ */
+export function splitGitDiff(diff: string): FileDiff[] {
+  const files: FileDiff[] = [];
+  const text = diff.replace(/\r\n?/g, '\n');
+  const blocks = text.split(/^(?=diff --git )/m).filter((block) => block.startsWith('diff --git '));
+  for (const block of blocks) {
+    const header = block.slice(0, block.indexOf('\n') === -1 ? block.length : block.indexOf('\n'));
+    const match = /^diff --git a\/(.+) b\/(.+)$/.exec(header);
+    const path = match?.[2] ?? header.replace('diff --git ', '');
+    const status = /^new file mode/m.test(block) ? 'added' : /^deleted file mode/m.test(block) ? 'deleted' : 'modified';
+    files.push({ path, status, lines: parseUnifiedDiff(block.slice(header.length + 1)) });
+  }
+  return files;
+}

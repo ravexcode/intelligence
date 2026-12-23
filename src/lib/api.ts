@@ -222,6 +222,11 @@ export const ERROR_TEXT: Record<string, string> = {
   PLAN_ALREADY_APPROVED: 'This plan was already approved.',
   PLAN_QUESTIONS_PENDING: 'Answer every question first.',
   PLAN_QUESTION_NOT_FOUND: 'That question no longer exists. Reload the plan.',
+  CODER_NOT_CONFIGURED: 'The Coder sandbox isn’t set up on this server yet.',
+  CODER_TASK_NOT_FOUND: 'That Coder task was deleted.',
+  CODER_TASK_ACTIVE: 'This card already has a Coder task running.',
+  CODER_TASK_BUSY: 'The Coder is still working on this task. Wait until the turn ends.',
+  CODER_TASK_NOT_CANCELLABLE: 'This Coder task already finished.',
   ISSUE_NOT_FOUND: 'That issue isn’t in this workspace.',
   BOARD_NOT_FOUND: 'That board was deleted.',
   ERD_VERSION_NOT_FOUND: 'That schema version doesn’t exist.',
@@ -812,6 +817,41 @@ export type Plan = {
 };
 export type PlanInput = { title: string; model: string; objective?: string; issueId?: string; repositoryId?: string; projectId?: string };
 
+// Coder: backend/src/routes/coder.ts and src/coder/coder.ts
+export type CoderTaskStatus = 'QUEUED' | 'RUNNING' | 'COMPLETED' | 'FAILED' | 'CANCELLED';
+export type CoderTestResult = { command: string | null; exitCode: number | null; passed: boolean | null; output: string };
+export type CoderMessage = { id: string; role: 'USER' | 'AGENT'; content: string; authorId: string | null; turn: number | null; processedAt: string | null; createdAt: string };
+export type CoderTask = {
+  id: string;
+  workspaceId: string;
+  cardId: string;
+  repositoryId: string;
+  model: string;
+  instructions: string;
+  status: CoderTaskStatus;
+  /** 1 = the task; one more per correction message. */
+  turn: number;
+  branch: string | null;
+  prNumber: number | null;
+  prUrl: string | null;
+  sandboxId: string | null;
+  diffArtifactId: string | null;
+  logArtifactId: string | null;
+  testResult: CoderTestResult | null;
+  summary: string | null;
+  cost: number;
+  error: string | null;
+  startedAt: string | null;
+  finishedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+export type CoderTaskDetail = CoderTask & { diffTruncated: boolean; messages: CoderMessage[] };
+export type CoderEvent = { seq: number; type: string; payload: Record<string, unknown>; createdAt?: string };
+/** `networkIsolation` is false on Codespaces: the sandbox can reach the internet. */
+export type CoderStatus = { configured: boolean; provider: string | null; networkIsolation: boolean | null };
+export type CoderTaskInput = { cardId: string; repositoryId: string; model: string; instructions?: string };
+
 // Triggers: backend/src/workflow/triggers.ts
 export type TriggerKind = 'MANUAL' | 'SCHEDULE' | 'WEBHOOK';
 export type WorkflowTrigger = {
@@ -1198,6 +1238,19 @@ export const api = {
   /** Creates one card per task in that column, all at once; repeating it creates nothing new. */
   approvePlan: (id: string, body: { boardId: string; columnId: string }) => send<Plan & { created: boolean }>('POST', `/plans/${id}/approve`, body),
   rejectPlan: (id: string) => send<Plan>('POST', `/plans/${id}/reject`),
+  coderStatus: (workspaceId: string) => request<CoderStatus>(`/workspaces/${workspaceId}/coder`),
+  coderTasks: (workspaceId: string, filter: { cardId?: string; status?: CoderTaskStatus } = {}) =>
+    request<List<CoderTask>>(`/workspaces/${workspaceId}/coder-tasks${query(filter)}`),
+  /** 202: the worker runs the turn in a fresh sandbox; follow `coderStreamPath`. */
+  createCoderTask: (workspaceId: string, body: CoderTaskInput) => send<CoderTask>('POST', `/workspaces/${workspaceId}/coder-tasks`, body),
+  coderTask: (id: string) => request<CoderTaskDetail>(`/coder-tasks/${id}`),
+  coderEvents: (id: string, after = 0) => request<List<CoderEvent>>(`/coder-tasks/${id}/events${query({ after, limit: 500 })}`),
+  coderDiff: (id: string) => request<{ diff: string; truncated: boolean; artifactId: string | null }>(`/coder-tasks/${id}/diff`),
+  cancelCoderTask: (id: string) => send<CoderTask>('POST', `/coder-tasks/${id}/cancel`),
+  /** A correction: a new turn in a new sandbox, restored from the PR branch. */
+  sendCoderMessage: (id: string, content: string) => send<CoderTask & { messageId: string }>('POST', `/coder-tasks/${id}/messages`, { content }),
+  /** Path of the live activity; read it with `openEventStream` (lib/stream.ts). */
+  coderStreamPath: (id: string) => `/coder-tasks/${id}/stream`,
 
   artifacts: (workspaceId: string, kind?: string) => request<List<Artifact>>(`/workspaces/${workspaceId}/artifacts${query({ kind, limit: 200 })}`),
   /** A short-lived signed URL; the bucket is private. */

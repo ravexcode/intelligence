@@ -552,6 +552,9 @@ function CardDialog({
             <button class="btn btn-accent" disabled={save.busy}>
               {save.busy ? t('Saving…') : t('Save card')}
             </button>
+            <a class="btn btn-ghost" href={i18n.l(`/dashboard/coder?board=${board.id}&card=${card.id}`)}>
+              {t('Send to the Coder')}
+            </a>
           </div>
         )}
       </form>
