@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import { API_URL, api, detailList, errorMessage, invalidFields, rateLimitScope, type ApiError } from '../src/lib/api';
 import { erdIssuesFromError } from '../src/components/islands/app/erd';
 import { createTranslate } from '../src/i18n/core';
+import { publishedTriggerText } from '../src/components/islands/app/triggers';
 
 /** F8 backend contract: error.details, error.requestId, 429 scope, publish trigger. */
 
@@ -59,6 +60,13 @@ describe('error shape', () => {
 });
 
 describe('F8 endpoints', () => {
+  it('says what publishing did to the trigger', () => {
+    const t = createTranslate('en', {});
+    expect(publishedTriggerText(t, 'en', { kind: 'MANUAL' })).toBe('');
+    expect(publishedTriggerText(t, 'en', { kind: 'WEBHOOK', webhook: { id: 't', url: 'u' } })).toBe('The webhook is live.');
+    expect(publishedTriggerText(t, 'en', { kind: 'SCHEDULE', nextRunAt: null })).toBe('Scheduled.');
+    expect(publishedTriggerText(t, 'en', undefined)).toBe('');
+  });
   it('publish returns the trigger with the one-time webhook secret', async () => {
     const body = { id: 'v', version: 2, publishedAt: '2026-12-01T00:00:00Z', trigger: { kind: 'WEBHOOK', webhook: { id: 't', url: 'https://api/hooks/t', secret: 's' } } };
     globalThis.fetch = jest.fn(async () => reply(201, body)) as unknown as typeof fetch;

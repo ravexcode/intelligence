@@ -122,12 +122,40 @@ export function StepFields({ i18n, step, onChange, agents = [] }: Props & { agen
   };
 
   switch (step.type) {
-    case 'trigger':
-      return text('event') && text('event') !== 'manual' ? (
-        <p class="ap-hint">{t('Start event: {event}', { event: text('event') })}</p>
-      ) : (
-        <p class="ap-hint">{t('Starts when someone chooses Run.')}</p>
+    case 'trigger': {
+      const event = text('event') || 'manual';
+      return (
+        <>
+          <div class="field">
+            <label class="label" for={id('event')}>
+              {t('Starts')}
+            </label>
+            <select
+              id={id('event')}
+              class="select"
+              value={event}
+              onChange={(change) => {
+                const next = change.currentTarget.value;
+                const config: Record<string, unknown> = { ...step.config, event: next };
+                if (next !== 'schedule') delete config.cron;
+                onChange({ config });
+              }}
+            >
+              <option value="manual">{t('When someone chooses Run')}</option>
+              <option value="schedule">{t('On a schedule')}</option>
+              <option value="webhook">{t('From a webhook')}</option>
+            </select>
+          </div>
+          {event === 'schedule' &&
+            field('cron', t('Schedule (cron, UTC)'), {
+              placeholder: '0 9 * * 1-5',
+              hint: t('Five fields: minute, hour, day of month, month, day of week. Times are UTC. Starts once the version is published.'),
+            })}
+          {event === 'webhook' && <p class="ap-hint">{t('Publishing gives a URL and a signing secret. The secret is shown only once.')}</p>}
+          {event === 'manual' && <p class="ap-hint">{t('Starts when someone chooses Run.')}</p>}
+        </>
       );
+    }
     case 'agent': {
       const pinned = typeof step.config.agentId === 'string' && step.config.agentId !== '';
       return (

@@ -461,3 +461,9 @@ a.ap-pill.accent:hover { background: var(--surface-3); }
   .kb-column:not(.shown) { display: none; }
   .kb-move .select, .ap-icon-btn { min-height: 44px; min-width: 44px; }
 }
+
+/* F8: triggers, planner, ERD versions and migrations, team integrations */
+.tr-secret { display: grid; gap: 12px; border: 1px solid var(--line-strong); }
+.tr-secret h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--fs-lg); font-weight: 500; }
+.tr-secret p { margin: 0; }
+.tr-secret code { color: var(--text); }

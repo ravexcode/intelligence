@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ArrowLeft, Play, Plus, Trash2 } from 'lucide-preact';
-import { api, compileProblems, type CompileProblem, type NodeType, type Scene, type WorkflowDetail } from '../../../lib/api';
+import { api, compileProblems, type CompileProblem, type NodeType, type PublishResult, type Scene, type WorkflowDetail } from '../../../lib/api';
 import {
   NODE_HEIGHT,
   NODE_WIDTH,
@@ -18,6 +18,7 @@ import { NODE_LABELS } from './node-types';
 import { StepConnections, StepFields } from './step-fields';
 import { ErrorNote, Loading, PageHead, useAction, useLoad, type Ready } from './ui';
 import { WorkflowCanvas, edgeKey } from './workflow-canvas';
+import { OneTimeSecret, TriggerPanel, publishedTriggerText } from './triggers';
 
 export const PROBLEMS: Record<string, string> = {
   MISSING_TRIGGER: 'Add a Start step.',
@@ -128,6 +129,7 @@ function Editor({ i18n, workspace, workflow, reload }: Ready & { workflow: Workf
   const [edited, setEdited] = useState(false);
   const [problems, setProblems] = useState<CompileProblem[]>([]);
   const [notice, setNotice] = useState('');
+  const [secret, setSecret] = useState<{ url: string; secret: string } | null>(null);
   const [running, setRunning] = useState(false);
   const { busy, error, run } = useAction(i18n);
   const [adding, setAdding] = useState<NodeType>('agent');
@@ -244,9 +246,9 @@ function Editor({ i18n, workspace, workflow, reload }: Ready & { workflow: Workf
 
   const publish = async () => {
     if (!(await save())) return;
-    let version: number;
+    let published: PublishResult;
     try {
-      ({ version } = await api.publish(workflow.id));
+      published = await api.publish(workflow.id);
     } catch (reason) {
       // Publishing also checks what the draft cannot, such as the pinned agent versions.
       const details = compileProblems(reason);
@@ -255,7 +257,12 @@ function Editor({ i18n, workspace, workflow, reload }: Ready & { workflow: Workf
       setNotice(t('Not published. Fix the marked steps first.'));
       return;
     }
-    setNotice(t('Version {version} published.', { version }));
+    const webhook = published.trigger?.webhook;
+    // The only response that carries the secret: keep it on screen until dismissed.
+    if (webhook?.secret) setSecret({ url: webhook.url, secret: webhook.secret });
+    setNotice(
+      [t('Version {version} published.', { version: published.version }), publishedTriggerText(t, i18n.lang, published.trigger)].filter(Boolean).join(' '),
+    );
     await reload();
   };
 
@@ -322,6 +329,7 @@ function Editor({ i18n, workspace, workflow, reload }: Ready & { workflow: Workf
       </PageHead>
 
       <div role="status">{notice && <p class="ap-note">{notice}</p>}</div>
+      {secret && <OneTimeSecret i18n={i18n} url={secret.url} secret={secret.secret} onDone={() => setSecret(null)} />}
       {error && <ErrorNote i18n={i18n} error={error} />}
       {general.length > 0 && <ErrorNote i18n={i18n} error={[...new Set(general.map(describe))].join(' ')} />}
 
@@ -426,6 +434,7 @@ function Editor({ i18n, workspace, workflow, reload }: Ready & { workflow: Workf
         </fieldset>
 
       </div>
+      {latest && <TriggerPanel i18n={i18n} workflowId={workflow.id} canRotate={workspace.role === 'OWNER' || workspace.role === 'ADMIN'} version={latest.version} />}
       {running && <RunDialog i18n={i18n} workflow={workflow} onClose={() => setRunning(false)} />}
     </>
   );
