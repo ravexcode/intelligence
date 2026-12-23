@@ -6,7 +6,7 @@ import Logo from '../components/Logo.astro';
 
 interface Props {
   title: string;
-  /** Short statement for the crimson panel. The form carries its own heading. */
+  /** Short statement for the side panel. The form carries its own heading. */
   statement: string;
   description?: string;
 }
@@ -21,8 +21,10 @@ const { t, l } = useI18n(Astro.url);
         <path d="M20.825 0h15.112L15.117 50H0Z"></path>
         <path d="M36.088 15.249H50L35.563 50H21.65Z"></path>
       </svg>
-      <p class="auth-statement">{statement}</p>
-      {description && <p class="auth-text">{description}</p>}
+      <div class="auth-copy">
+        <p class="auth-statement">{statement}</p>
+        {description && <p class="auth-text">{description}</p>}
+      </div>
     </aside>
 
     <div class="auth-panel">
@@ -47,37 +49,41 @@ const { t, l } = useI18n(Astro.url);
     grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr);
     min-height: 100dvh;
   }
+  /* Surface-1 lift with a hairline edge; red stays on the brand mark only. */
   .auth-side {
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
     display: flex;
     flex-direction: column;
-    justify-content: flex-end;
-    gap: 16px;
-    padding: clamp(32px, 4vw, 60px);
-    background: var(--accent);
-    color: var(--on-accent);
+    justify-content: space-between;
+    gap: var(--space-md);
+    padding: clamp(32px, 4vw, 56px);
+    border-inline-end: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--text);
   }
   .auth-bars {
-    position: absolute;
-    z-index: -1;
-    inset-block-start: -8%;
-    inset-inline-end: -34%;
-    block-size: 112%;
-    inline-size: auto;
-    max-inline-size: none;
-    fill: var(--accent-deep);
+    inline-size: 40px;
+    block-size: 40px;
+  }
+  .auth-bars path:first-child {
+    fill: var(--accent);
+  }
+  .auth-bars path:last-child {
+    fill: var(--text);
+  }
+  .auth-copy {
+    display: grid;
+    gap: var(--space-md);
   }
   .auth-statement {
-    max-inline-size: 13ch;
-    font: 500 clamp(34px, 4vw, 58px) / 1.04 var(--font-display);
-    letter-spacing: -0.04em;
+    max-inline-size: 14ch;
+    font: 600 clamp(32px, 3.6vw, var(--fs-display-lg)) / 1.1 var(--font-display);
+    letter-spacing: -0.032em;
     text-wrap: balance;
   }
   .auth-text {
     max-inline-size: 42ch;
-    font-size: var(--fs-lg);
+    font-size: var(--fs-body-lg);
+    color: var(--text-muted);
   }
   .auth-panel {
     display: flex;
@@ -89,7 +95,12 @@ const { t, l } = useI18n(Astro.url);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    block-size: 84px;
+    block-size: 72px;
+  }
+  .auth-top a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--tap);
   }
   .auth-main {
     flex: 1;
@@ -97,14 +108,19 @@ const { t, l } = useI18n(Astro.url);
     align-items: center;
     inline-size: min(100%, 400px);
     margin-inline: auto;
-    padding-block: 16px 40px;
+    padding-block: var(--space-md) 40px;
   }
   .auth-foot {
     display: flex;
-    gap: 20px;
-    padding-block: 20px 26px;
+    gap: var(--space-md);
+    padding-block: var(--space-sm) var(--space-md);
     color: var(--text-dim);
-    font-size: var(--fs-sm);
+    font-size: var(--fs-caption);
+  }
+  .auth-foot a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--tap);
   }
   .auth-foot a:hover {
     color: var(--text);
@@ -112,13 +128,13 @@ const { t, l } = useI18n(Astro.url);
   @media (max-width: 900px) {
     .auth-shell {
       grid-template-columns: minmax(0, 1fr);
-      border-block-start: 6px solid var(--accent);
     }
     .auth-side {
       display: none;
     }
     .auth-top {
-      block-size: 68px;
+      block-size: 64px;
+      border-block-end: 1px solid var(--line);
     }
     .auth-main {
       align-items: start;
