@@ -1,5 +1,4 @@
 ---
-import '@fontsource-variable/source-sans-3';
 import '../styles/app.css';
 import {
   ChartColumn,
@@ -237,7 +236,7 @@ const unready = appSections.some((item) => !item.ready);
   .sidebar-search:hover,
   .sidebar-search.active,
   .sidebar-close:hover {
-    background: var(--card);
+    background: var(--surface-3);
     color: var(--text);
   }
   .sidebar nav {
@@ -273,10 +272,11 @@ const unready = appSections.some((item) => !item.ready);
     color: var(--text-muted);
   }
   .nav-item:hover {
-    background: var(--surface-2);
+    background: var(--surface-3);
   }
+  /* Selected: surface-3 lift plus the red selection bar. */
   .nav-item.active {
-    background: var(--card);
+    background: var(--surface-3);
     font-weight: 600;
     box-shadow: inset 2px 0 0 var(--accent);
   }
@@ -321,7 +321,7 @@ const unready = appSections.some((item) => !item.ready);
       display: none;
     }
     .sidebar::backdrop {
-      background: rgba(0, 0, 0, 0.65);
+      background: var(--overlay);
     }
     .sidebar-close {
       display: grid;

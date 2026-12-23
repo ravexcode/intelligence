@@ -1,36 +1,33 @@
-/* Guided project creation: one question per screen. */
+/* Guided project creation: one question per screen. Flat canvas, no glow. */
 
-.gs-shell { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; min-height: 100dvh; }
-.gs-shell::before {
-  content: ''; position: absolute; z-index: -1; inset: 50% auto auto 50%; translate: -50% -50%;
-  width: min(900px, 120vw); aspect-ratio: 1; border-radius: 50%;
-  background: radial-gradient(closest-side, var(--accent-soft), transparent);
-}
-.gs-top { display: flex; align-items: center; justify-content: space-between; padding: 16px clamp(16px, 4vw, 40px); }
-.ap-view.gs-main { flex: 1; display: grid; place-items: center; width: 100%; padding: 24px 20px 72px; }
+.gs-shell { display: flex; flex-direction: column; min-height: 100dvh; }
+.gs-top { display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: var(--space-xs) clamp(16px, 4vw, 40px); border-block-end: 1px solid var(--line); }
+.gs-top a { display: inline-flex; align-items: center; min-height: var(--tap); }
+.ap-view.gs-main { flex: 1; display: grid; place-items: center; width: 100%; padding: var(--space-lg) 20px 72px; }
 .gs { width: min(100%, 560px); }
-.gs-step { display: grid; gap: 24px; }
-.gs-step h1 { font-size: clamp(30px, 4.4vw, 44px); line-height: 1.12; text-align: center; }
+.gs-step { display: grid; gap: var(--space-lg); }
+.gs-step h1 { font-size: clamp(28px, 4vw, var(--fs-display-md)); line-height: 1.15; letter-spacing: -0.025em; text-align: center; }
 .gs-step h1:focus { outline: none; }
-.gs-lede { justify-self: center; max-width: 46ch; color: var(--text-muted); font-size: 18px; text-align: center; }
-.gs .input, .gs .select { height: 52px; font-size: 18px; }
+.gs-lede { justify-self: center; max-width: 46ch; color: var(--text-muted); font-size: var(--fs-body-lg); text-align: center; }
+.gs .input, .gs .select { height: 52px; font-size: var(--fs-body-lg); }
 .gs .select { background-position: calc(100% - 18px) 23px, calc(100% - 13px) 23px; }
-.gs .textarea { font-size: 17px; resize: none; }
+.gs .textarea { font-size: var(--fs-body-lg); resize: none; }
 .gs .input[aria-invalid='true'] { border-color: var(--danger); }
-.gs-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-block-start: 12px; }
-.gs-skip { justify-self: center; padding: 6px 10px; color: var(--text-muted); font-size: var(--fs-base); }
-.gs-skip:hover { color: var(--text); }
+.gs-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-block-start: var(--space-sm); }
+.gs-skip { justify-self: center; min-height: var(--tap); padding: 0 var(--space-sm); border-radius: var(--r-md); color: var(--text-muted); font-size: var(--fs-body); }
+.gs-skip:hover { color: var(--text); background: var(--surface-3); }
 
-.gs-review { padding: 22px 24px; border-radius: 18px; background: var(--card); }
-.gs-review h2 { font-size: 24px; overflow-wrap: anywhere; }
-.gs-review > p { margin-block-start: 8px; color: var(--text-muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+.gs-review { padding: var(--space-lg); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--edge-highlight); }
+.gs-review h2 { font-size: var(--fs-card-title); font-weight: 500; letter-spacing: -0.4px; overflow-wrap: anywhere; }
+.gs-review > p { margin-block-start: var(--space-xs); color: var(--text-muted); white-space: pre-wrap; overflow-wrap: anywhere; }
 .gs-review dl { display: grid; gap: 10px; margin: 20px 0 0; padding-block-start: 18px; border-block-start: 1px solid var(--line); }
-.gs-review dl div { display: flex; justify-content: space-between; gap: 24px; }
+.gs-review dl div { display: flex; justify-content: space-between; gap: var(--space-lg); }
 .gs-review dt { flex: none; color: var(--text-muted); }
 .gs-review dd { margin: 0; text-align: end; overflow-wrap: anywhere; }
 
-.gs-progress { display: flex; justify-content: center; gap: 10px; margin-block-start: 48px; }
-.gs-progress span { width: 8px; height: 4px; border-radius: 99px; background: var(--line-strong); transition: width .4s var(--ease), background .4s; }
+/* Current step is the selection: red. */
+.gs-progress { display: flex; justify-content: center; gap: 10px; margin-block-start: var(--space-xxl); }
+.gs-progress span { width: 8px; height: 4px; border-radius: var(--r-pill); background: var(--line-strong); transition: width .3s var(--ease), background .3s; }
 .gs-progress .past { width: 16px; background: var(--text-dim); }
 .gs-progress .now { width: 32px; background: var(--accent); }
 

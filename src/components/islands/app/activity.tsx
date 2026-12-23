@@ -72,13 +72,7 @@ function Week({ i18n, runs, complete }: { i18n: Ready['i18n']; runs: RunSummary[
       {complete && (
         <div class="ap-chart">
           <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" aria-hidden="true">
-            <defs>
-              <linearGradient id="week-fill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="var(--chart-fill)" />
-                <stop offset="1" stop-color="var(--chart-fill)" stop-opacity="0.25" />
-              </linearGradient>
-            </defs>
-            <path d={`${line}V${HEIGHT}H0Z`} fill="url(#week-fill)" />
+            <path class="area" d={`${line}V${HEIGHT}H0Z`} />
             {[0.14, 0.41, 0.68, 0.95].map((y) => (
               <path key={y} class="grid" d={`M0 ${y * HEIGHT}H${WIDTH}`} />
             ))}
