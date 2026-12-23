@@ -6,14 +6,15 @@ import { refreshSession } from '../../../lib/session';
 import { Sessions } from './sessions';
 import { ErrorNote, Loading, PageHead, SaveRow, Section, WithWorkspace, useAction, useLoad, type Ready } from './ui';
 
-function SecretList({
+export function SecretList({
   i18n,
   items,
   remove,
 }: {
   i18n: AppI18n;
   items: SavedSecret[];
-  remove: (id: string) => Promise<unknown>;
+  /** Without it the list is read only. */
+  remove?: (id: string) => Promise<unknown>;
 }) {
   const { t } = i18n;
   const [confirming, setConfirming] = useState('');
@@ -28,7 +29,7 @@ function SecretList({
               {item.provider && <small>{item.provider}</small>}
               {item.hint && <code>{item.hint}</code>}
             </span>
-            {confirming === item.id ? (
+            {!remove ? null : confirming === item.id ? (
               <span class="ap-confirm">
                 <button type="button" class="btn btn-accent btn-sm" disabled={busy} onClick={() => void run(() => remove(item.id))}>
                   {t('Delete {name}', { name: item.name })}

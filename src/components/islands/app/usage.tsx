@@ -1,11 +1,14 @@
 import type { LangProps } from '../../../i18n/app';
-import { api, type Usage as UsageReport } from '../../../lib/api';
+import { api, type Usage as UsageReport, type WorkspaceLimits } from '../../../lib/api';
 import { ModelMeters } from './meters';
 import { Empty, LoadStatus, PageHead, Status, WithWorkspace, formatCost, useLoad, type Ready } from './ui';
+import { BudgetMeter, canManageWorkspace } from './workspace-settings';
 
 function Usage({ i18n, workspace }: Ready) {
   const { t } = i18n;
   const state = useLoad(() => api.usage(workspace.id), [workspace.id]);
+  // Limits are for owners and admins; a failed read only hides the meter.
+  const limits = useLoad(() => (canManageWorkspace(workspace.role) ? api.limits(workspace.id) : Promise.resolve(null)), [workspace.id, workspace.role]);
   if (!state.data) {
     return (
       <>
@@ -14,11 +17,48 @@ function Usage({ i18n, workspace }: Ready) {
       </>
     );
   }
-  return <UsageData i18n={i18n} data={state.data} />;
+  return <UsageData i18n={i18n} data={state.data} limits={limits.data ?? null} />;
 }
 
-function UsageData({ i18n, data }: { i18n: Ready['i18n']; data: UsageReport }) {
+type Totals = { calls: number; promptTokens: number; completionTokens: number; cost: string };
+
+/** Cost by project or by agent, largest first; rows without one are named by `none`. */
+function Breakdown({ i18n, title, rows, none }: { i18n: Ready['i18n']; title: string; rows: (Totals & { key: string; name: string | null })[]; none: string }) {
   const { t, lang } = i18n;
+  const number = new Intl.NumberFormat(lang);
+  if (rows.length === 0) return null;
+  const sorted = [...rows].sort((a, b) => Number(b.cost) - Number(a.cost));
+  return (
+    <section class="ap-section">
+      <h2>{title}</h2>
+      <div class="ap-table-wrap">
+        <table class="ap-table">
+          <thead>
+            <tr>
+              <th scope="col">{t('Name')}</th>
+              <th scope="col" class="num">{t('Calls')}</th>
+              <th scope="col" class="num">{t('Tokens')}</th>
+              <th scope="col" class="num">{t('Cost')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {sorted.map((row) => (
+              <tr key={row.key}>
+                <th scope="row">{row.name ?? none}</th>
+                <td class="num" data-label={t('Calls')}>{number.format(row.calls)}</td>
+                <td class="num" data-label={t('Tokens')}>{number.format(row.promptTokens + row.completionTokens)}</td>
+                <td class="num" data-label={t('Cost')}>{formatCost(row.cost)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+function UsageData({ i18n, data, limits }: { i18n: Ready['i18n']; data: UsageReport; limits: WorkspaceLimits | null }) {
+  const { t, lang, l } = i18n;
   const number = new Intl.NumberFormat(lang);
   const { models } = data;
   const sum = (value: (item: (typeof models)[number]) => number) =>
@@ -32,6 +72,15 @@ function UsageData({ i18n, data }: { i18n: Ready['i18n']; data: UsageReport }) {
   return (
     <>
       <PageHead title={t('Usage')} sub={t('Since {date}', { date: new Intl.DateTimeFormat(lang, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(data.since)) })} />
+      {limits && (
+        <section class="ap-section">
+          <h2>{t('Monthly budget')}</h2>
+          <BudgetMeter i18n={i18n} limits={limits} />
+          <p class="ap-hint">
+            <a href={l('/dashboard/settings#limits')}>{t('Change the limit')}</a>
+          </p>
+        </section>
+      )}
       {data.runs.length === 0 && data.models.length === 0 && (
         <Empty title={t('No usage yet')}>
           <p>{t('Runs, tokens and model cost appear here after the first run.')}</p>
@@ -92,6 +141,18 @@ function UsageData({ i18n, data }: { i18n: Ready['i18n']; data: UsageReport }) {
           </div>
         </section>
       )}
+      <Breakdown
+        i18n={i18n}
+        title={t('By project')}
+        none={t('No project')}
+        rows={(data.projects ?? []).map((row) => ({ ...row, key: row.projectId ?? '-', name: row.name }))}
+      />
+      <Breakdown
+        i18n={i18n}
+        title={t('By agent')}
+        none={t('Steps without a saved agent')}
+        rows={(data.agents ?? []).map((row) => ({ ...row, key: row.agentId ?? '-', name: row.name }))}
+      />
     </>
   );
 }

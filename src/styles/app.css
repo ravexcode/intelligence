@@ -415,6 +415,16 @@ a.ap-pill.accent:hover { background: var(--accent-deep); }
 .ap-failed-jobs { margin-block-start: 32px; }
 .ap-table th .ap-pill { margin-inline-start: 6px; }
 
+/* Workspace limits and integrations */
+.ws-budget { display: grid; gap: 10px; margin-block-end: 20px; }
+.ws-budget p { margin: 0; }
+.ws-meter { height: 8px; border-radius: var(--r-pill); background: var(--line); overflow: hidden; }
+.ws-meter span { display: block; height: 100%; background: var(--accent); }
+.ws-meter.high span { background: var(--warning); }
+.ws-meter.full span { background: var(--danger); }
+.ap-check { display: flex; align-items: center; gap: 10px; font-size: var(--fs-md); }
+.ap-check input { width: 18px; height: 18px; accent-color: var(--accent); }
+
 @media (max-width: 1100px) {
   .ap-editor { grid-template-columns: minmax(0, 1fr); }
   .ap-editor { --canvas-h: clamp(360px, 60dvh, 640px); }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import type { InvitationPreview } from '../src/lib/api';
 import { previewState } from '../src/components/islands/invite-accept';
+import { budgetShare, parseBudget, parseThresholds } from '../src/components/islands/app/workspace-settings';
 
 const preview = (extra: Partial<InvitationPreview> = {}): InvitationPreview => ({
   workspace: { name: 'Acme', slug: 'acme' },
@@ -26,5 +27,34 @@ describe('previewState', () => {
   it('reports accepted and revoked links', () => {
     expect(previewState(preview({ status: 'ACCEPTED' }), now)).toBe('accepted');
     expect(previewState(preview({ status: 'REVOKED' }), now)).toBe('revoked');
+  });
+});
+
+describe('workspace limits', () => {
+  it('reads thresholds the server accepts and refuses the rest', () => {
+    expect(parseThresholds('80, 50 100')).toEqual([50, 80, 100]);
+    expect(parseThresholds('')).toEqual([]);
+    expect(parseThresholds('50, 50')).toBeNull();
+    expect(parseThresholds('0')).toBeNull();
+    expect(parseThresholds('101')).toBeNull();
+    expect(parseThresholds('12.5')).toBeNull();
+    expect(parseThresholds('10,20,30,40,50,60')).toBeNull();
+  });
+
+  it('reads the budget as the server regex does; empty means no limit', () => {
+    expect(parseBudget('')).toBeNull();
+    expect(parseBudget(' 25 ')).toBe('25');
+    expect(parseBudget('12,50')).toBe('12.50');
+    expect(parseBudget('0.123456')).toBe('0.123456');
+    expect(parseBudget('-1')).toBeUndefined();
+    expect(parseBudget('1.1234567')).toBeUndefined();
+    expect(parseBudget('abc')).toBeUndefined();
+  });
+
+  it('computes the share of the budget, capped at 100', () => {
+    expect(budgetShare({ monthlyBudget: null, spent: '3' })).toBeNull();
+    expect(budgetShare({ monthlyBudget: '10', spent: '2.5' })).toBe(25);
+    expect(budgetShare({ monthlyBudget: '10', spent: '30' })).toBe(100);
+    expect(budgetShare({ monthlyBudget: '0', spent: '0' })).toBe(100);
   });
 });

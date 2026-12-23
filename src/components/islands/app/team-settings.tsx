@@ -4,6 +4,7 @@ import { api } from '../../../lib/api';
 import { refreshSession } from '../../../lib/session';
 import { MembersSection, ROLE_LABELS, canManage } from './members';
 import { ErrorNote, NewWorkspaceForm, PageHead, SaveRow, Section, WithWorkspace, useAction, type Ready } from './ui';
+import { IntegrationsSection, LimitsSection, canManageWorkspace } from './workspace-settings';
 
 function TeamDetails({ i18n, workspace }: Ready) {
   const { t } = i18n;
@@ -61,6 +62,14 @@ function TeamSettings(ready: Ready) {
         text={canManage(workspace.role) ? t('Invite people, change their role or remove them.') : t('People in this workspace. Owners and admins manage them.')}
       >
         <MembersSection i18n={i18n} />
+      </Section>
+      {canManageWorkspace(workspace.role) && (
+        <Section id="limits" title={t('Spending limit')} text={t('A monthly budget for model cost, with email alerts and an optional hard stop.')}>
+          <LimitsSection i18n={i18n} workspaceId={workspace.id} />
+        </Section>
+      )}
+      <Section id="integrations" title={t('Integrations')} text={t('Model provider keys and databases shared by everyone in this workspace.')}>
+        <IntegrationsSection i18n={i18n} workspaceId={workspace.id} role={workspace.role} />
       </Section>
       <Section id="workspace" title={t('New workspace')} text={t('Start another team with its own projects and members.')}>
         <NewWorkspaceForm i18n={i18n} />
