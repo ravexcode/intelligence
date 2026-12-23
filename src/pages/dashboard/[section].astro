@@ -2,6 +2,7 @@
 import AppLayout from '../../layouts/AppLayout.astro';
 import AgentsView from '../../components/islands/app/agents';
 import ApprovalsView from '../../components/islands/app/approvals';
+import ErdView from '../../components/islands/app/erd';
 import { IssuesView, RepositoriesView } from '../../components/islands/app/github';
 import KanbanView from '../../components/islands/app/kanban';
 import RunsView from '../../components/islands/app/runs';
@@ -30,6 +31,7 @@ const { t, l, locale } = useI18n(Astro.url);
   {section.id === 'kanban' && <KanbanView lang={locale} client:load />}
   {section.id === 'repositories' && <RepositoriesView lang={locale} client:load />}
   {section.id === 'issues' && <IssuesView lang={locale} client:load />}
+  {section.id === 'erd' && <ErdView lang={locale} client:load />}
   {
     !section.ready && (
       <>

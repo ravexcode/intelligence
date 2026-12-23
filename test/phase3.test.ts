@@ -2,6 +2,8 @@ import { describe, expect, it } from '@jest/globals';
 import type { InvitationPreview } from '../src/lib/api';
 import { previewState } from '../src/components/islands/invite-accept';
 import { budgetShare, parseBudget, parseThresholds } from '../src/components/islands/app/workspace-settings';
+import { columnType, documentStats, erdIssuesFromError, importDetail, primaryKeyOf, relationLabel } from '../src/components/islands/app/erd';
+import { canRetry } from '../src/components/islands/app/runs';
 
 const preview = (extra: Partial<InvitationPreview> = {}): InvitationPreview => ({
   workspace: { name: 'Acme', slug: 'acme' },
@@ -56,5 +58,54 @@ describe('workspace limits', () => {
     expect(budgetShare({ monthlyBudget: '10', spent: '2.5' })).toBe(25);
     expect(budgetShare({ monthlyBudget: '10', spent: '30' })).toBe(100);
     expect(budgetShare({ monthlyBudget: '0', spent: '0' })).toBe(100);
+  });
+});
+
+describe('runs', () => {
+  it('offers retry on failed or cancelled runs to members and above', () => {
+    expect(canRetry('MEMBER', 'FAILED')).toBe(true);
+    expect(canRetry('OWNER', 'CANCELLED')).toBe(true);
+    expect(canRetry('VIEWER', 'FAILED')).toBe(false);
+    expect(canRetry('ADMIN', 'SUCCEEDED')).toBe(false);
+    expect(canRetry('ADMIN', 'RUNNING')).toBe(false);
+  });
+});
+
+describe('ERD helpers', () => {
+  const user = {
+    name: 'User',
+    columns: [
+      { name: 'id', type: 'String', primaryKey: true, default: 'uuid()', dbType: 'Uuid' },
+      { name: 'role', type: 'Role' },
+      { name: 'tags', type: 'String', list: true },
+      { name: 'bio', type: 'String', nullable: true },
+    ],
+  };
+
+  it('writes column types the way Prisma does', () => {
+    expect(user.columns.map(columnType)).toEqual(['String @db.Uuid', 'Role', 'String[]', 'String?']);
+  });
+
+  it('prefers a composite key over column flags', () => {
+    expect(primaryKeyOf(user)).toEqual(['id']);
+    expect(primaryKeyOf({ ...user, primaryKey: ['role', 'bio'] })).toEqual(['role', 'bio']);
+  });
+
+  it('labels single and composite relations', () => {
+    expect(relationLabel({ fromTable: 'Card', fromColumns: ['boardId'], toTable: 'Board', toColumns: ['id'] })).toBe('Card.boardId → Board.id');
+    expect(relationLabel({ fromTable: 'A', fromColumns: ['x', 'y'], toTable: 'B', toColumns: ['x', 'y'] })).toBe('A.(x, y) → B.(x, y)');
+  });
+
+  it('counts tables, columns, relations and enums', () => {
+    expect(documentStats({ tables: [user], enums: [{ name: 'Role', values: ['A'] }], relations: [] })).toEqual({ tables: 1, columns: 4, relations: 0, enums: 1 });
+  });
+
+  it('reads the problems the server puts in an ERD_INVALID message, and the detail of a parse error', () => {
+    const issues = [{ path: 'tables.0', message: 'La tabla User está repetida' }];
+    expect(erdIssuesFromError({ status: 422, code: 'ERD_INVALID', message: JSON.stringify(issues) })).toEqual(issues);
+    expect(erdIssuesFromError({ status: 422, code: 'ERD_INVALID', message: 'not json' })).toBeNull();
+    expect(erdIssuesFromError({ status: 422, code: 'VALIDATION_ERROR', message: '[]' })).toBeNull();
+    expect(importDetail({ status: 422, code: 'PRISMA_PARSE_ERROR', message: 'Campo inválido "x" (línea 3)' })).toBe('Campo inválido "x" (línea 3)');
+    expect(importDetail({ status: 409, code: 'ERD_VERSION_CONFLICT', message: 'x' })).toBe('');
   });
 });

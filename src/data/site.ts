@@ -71,7 +71,7 @@ export const appSections: AppSection[] = [
   { id: 'agents', title: 'Agents', description: 'Saved agents with versions, tool permissions and test cases.', icon: 'bot', ready: true },
   { id: 'kanban', title: 'Kanban board', description: 'Boards shared by people and agents, linked to issues and pull requests.', icon: 'columns', ready: true },
   { id: 'repositories', title: 'Repositories', description: 'GitHub repositories this workspace can read.', icon: 'branch', ready: true },
-  { id: 'erd', title: 'Database ERD', description: 'Visual schema changes with a SQL preview.', icon: 'database', ready: false },
+  { id: 'erd', title: 'Database ERD', description: 'Import a Prisma schema, inspect its tables and relations, and export it again.', icon: 'database', ready: true },
   { id: 'issues', title: 'Issues', description: 'GitHub issues of your repositories, ready to hand to an agent.', icon: 'circle-check', ready: true },
 ];
 

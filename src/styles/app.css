@@ -425,6 +425,20 @@ a.ap-pill.accent:hover { background: var(--accent-deep); }
 .ap-check { display: flex; align-items: center; gap: 10px; font-size: var(--fs-md); }
 .ap-check input { width: 18px; height: 18px; accent-color: var(--accent); }
 
+/* Database ERD */
+.erd-list { display: grid; margin: 0 0 32px; padding: 0; list-style: none; }
+.erd-list li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; padding-block: 14px; border-block-end: 1px solid var(--line); }
+.erd-table { margin-block-end: 10px; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--r-xs); }
+.erd-table summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; min-height: 32px; cursor: pointer; }
+.erd-table summary strong { font-weight: 500; }
+.erd-table code, .erd-issues code, .erd-list code { font-family: var(--font-mono); font-size: var(--fs-xs); }
+.erd-table .ap-table-wrap { margin-block: 12px; }
+.erd-issues { display: grid; gap: 6px; margin: 0; padding-inline-start: 18px; }
+.erd-error { flex-direction: column; align-items: flex-start; }
+.erd-error p { margin: 0; }
+.erd-filter { display: block; max-width: 360px; margin-block-end: 14px; }
+.erd-delete { margin-block-start: 20px; }
+
 @media (max-width: 1100px) {
   .ap-editor { grid-template-columns: minmax(0, 1fr); }
   .ap-editor { --canvas-h: clamp(360px, 60dvh, 640px); }

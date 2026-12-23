@@ -305,16 +305,15 @@ test.describe('GitHub', () => {
   });
 });
 
-test('the sidebar lists the new sections and keeps ERD out of the menu', async ({ page }) => {
+test('the sidebar lists every section, ERD included', async ({ page }) => {
   await mockApi(page);
   await page.goto('/dashboard/agents');
   const nav = page.getByRole('navigation', { name: 'Workspace', exact: true });
-  for (const name of ['Agents', 'Repositories', 'Issues', 'Kanban board']) await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
+  for (const name of ['Agents', 'Repositories', 'Issues', 'Kanban board', 'Database ERD']) await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'Agents', exact: true })).toHaveAttribute('aria-current', 'page');
-  await expect(nav.getByRole('link', { name: 'Database ERD' })).toHaveCount(0);
   await expect(nav.getByText('Soon')).toHaveCount(0);
-  await expect(nav.getByRole('link', { name: 'Roadmap' })).toBeVisible();
+  // Every section is ready, so the roadmap link is gone.
+  await expect(nav.getByRole('link', { name: 'Roadmap' })).toHaveCount(0);
   await page.goto('/dashboard/erd');
-  await expect(page.getByRole('heading', { name: 'In development' })).toBeVisible();
-  await expect(page.getByRole('main').getByRole('button')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'No schemas yet' })).toBeVisible();
 });
