@@ -1,67 +1,92 @@
 /* ============================================================
-   Intelligence design system
-   Dark, cinematic, liquid glass.
+   Intelligence design system (see DESIGN.md, dark-red)
+   Near-black canvas, neutral surface ladder, 1px hairlines.
+   Red (#ca1212) is reserved for the primary action, the brand
+   mark, keyboard focus and selection. No blur, no gradients.
    ============================================================ */
 
 :root {
-  /* Surfaces */
-  --bg: #050506;
-  --bg-elev: #0a0a0c;
-  --surface: rgba(255, 255, 255, 0.035);
-  --surface-2: rgba(255, 255, 255, 0.06);
-  --surface-3: rgba(255, 255, 255, 0.09);
-  --line: rgba(255, 255, 255, 0.08);
-  --line-strong: rgba(255, 255, 255, 0.16);
+  /* Surfaces: canvas → surface-1 → surface-2 → surface-3 */
+  --bg: #010101; /* canvas */
+  --bg-elev: #0d0d0d; /* surface-1: sidebar, cards */
+  --surface: #0d0d0d; /* surface-1 */
+  --surface-2: #101010; /* inputs, menus, featured cards */
+  --surface-3: #1d1d1d; /* hovered and selected */
+  --line: #1d1d1d; /* hairline: passive edges, dividers */
+  --line-strong: #515151; /* hairline-strong: interactive field boundaries only */
+  --overlay: rgba(1, 1, 1, 0.8); /* modal scrim */
+  --edge-highlight: inset 0 1px 0 rgba(250, 250, 250, 0.04); /* top edge of lifted panels */
 
-  /* Text */
-  --text: #f5f4f2;
-  --text-muted: #b3b0aa;
-  --text-dim: #8c8882;
+  /* Text: ink at full, 80%, 65% and 45% opacity */
+  --text: #fafafa;
+  --text-muted: rgba(250, 250, 250, 0.8);
+  --text-dim: rgba(250, 250, 250, 0.65);
+  --text-faint: rgba(250, 250, 250, 0.45); /* disabled and nonessential metadata only */
+  --inverse: #fafafa;
+  --on-inverse: #010101;
 
-  /* Accents */
-  /* Both bars of the logo: crimson and light grey. Crimson text on the dark
-     background needs the lighter --accent-text to reach 4.5:1. */
-  --accent: #ec0505;
-  --accent-deep: #b80404;
-  --accent-text: #ff5a52;
-  --on-accent: #ffffff;
-  --accent-soft: rgba(236, 5, 5, 0.14);
-  --accent-line: rgba(236, 5, 5, 0.45);
-  --accent-2: #eaeaea;
-  --accent-2-soft: rgba(234, 234, 234, 0.1);
-  --success: #5fd39a;
+  /* Brand */
+  --accent: #ca1212;
+  --accent-hover: #da2020;
+  --on-accent: #fafafa;
+  --focus: #ca1212;
+
+  /* Semantic. Success comes from DESIGN.md; warning and danger are project
+     additions for states (DESIGN.md "Known gaps"), never decoration. */
+  --success: #27a644;
   --warning: #ffc46b;
   --danger: #ff9a7d;
 
-  /* Type */
-  --font-display: 'Space Grotesk Variable', 'Space Grotesk', system-ui, sans-serif;
-  --font-sans: 'Inter Variable', 'Inter', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace;
+  /* Type: Inter stands in for Linear Display/Text, JetBrains Mono for Linear Mono */
+  --font-display: 'Inter Variable', 'Inter', -apple-system, system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: var(--font-display);
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, Menlo, monospace;
 
-  /* Type scale: nothing in the UI goes below 11px */
-  --fs-2xs: 11px;
-  --fs-xs: 12px;
-  --fs-sm: 13px;
-  --fs-md: 14px;
-  --fs-base: 15px;
-  --fs-lg: 16px;
+  /* Type scale (DESIGN.md typography) */
+  --fs-display-xl: 80px;
+  --fs-display-lg: 56px;
+  --fs-display-md: 40px;
+  --fs-headline: 28px;
+  --fs-card-title: 22px;
+  --fs-subhead: 20px;
+  --fs-body-lg: 18px;
+  --fs-body: 16px;
+  --fs-body-sm: 14px;
+  --fs-eyebrow: 13px;
+  --fs-caption: 12px;
+  /* Short aliases used across the components; nothing goes below 12px. */
+  --fs-2xs: var(--fs-caption);
+  --fs-xs: var(--fs-caption);
+  --fs-sm: var(--fs-eyebrow);
+  --fs-md: var(--fs-body-sm);
+  --fs-base: var(--fs-body);
+  --fs-lg: var(--fs-body);
 
   /* Shape */
-  --r-xs: 8px;
-  --r-sm: 12px;
-  --r-md: 16px;
-  --r-lg: 24px;
-  --r-xl: 32px;
-  --r-pill: 999px;
+  --r-xs: 4px; /* chips, status badges */
+  --r-sm: 6px; /* inline tags */
+  --r-md: 8px; /* buttons, inputs */
+  --r-lg: 12px; /* cards */
+  --r-xl: 16px; /* product panels */
+  --r-xxl: 24px; /* oversized banners */
+  --r-pill: 9999px; /* toggles, status pills, avatars */
 
-  /* Effects */
-  --glass-blur: blur(22px) saturate(150%);
-  --shadow-soft: 0 24px 60px -24px rgba(0, 0, 0, 0.7);
-  --shadow-deep: 0 40px 120px -40px rgba(0, 0, 0, 0.9);
+  /* Spacing, 4px base */
+  --space-xxs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-xxl: 48px;
+  --space-section: 96px;
+
+  /* Motion and touch */
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --tap: 44px;
 
-  --max: 1200px;
-  --nav-h: 68px;
+  --max: 1280px;
+  --nav-h: 56px;
 }
 
 *,
@@ -99,8 +124,9 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
-  font-size: var(--fs-lg);
-  line-height: 1.6;
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  letter-spacing: -0.05px;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   overflow-x: hidden;
@@ -113,9 +139,9 @@ h4,
 h5 {
   margin: 0;
   font-family: var(--font-display);
-  font-weight: 500;
-  line-height: 1.05;
-  letter-spacing: -0.035em;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 
@@ -156,10 +182,11 @@ button {
   color: var(--on-accent);
 }
 
+/* Focus ring: 2px brand red with offset, at full opacity. */
 :focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-  border-radius: 4px;
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--r-xs);
 }
 
 /* Scrollbar */
@@ -171,12 +198,12 @@ button {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
-  border-radius: 99px;
+  background: var(--surface-3);
+  border-radius: var(--r-pill);
   border: 3px solid var(--bg);
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.22);
+  background: var(--line-strong);
 }
 
 /* ============================================================
@@ -237,27 +264,55 @@ button {
    Typography utilities
    ============================================================ */
 
+/* Display tracking scales with size: -3px at 80px, -1px at 40px. */
 .display-xl {
-  font-size: clamp(48px, 8.4vw, 112px);
-  letter-spacing: -0.045em;
-  line-height: 0.95;
+  font-size: clamp(36px, 7vw, var(--fs-display-xl));
+  font-weight: 600;
+  letter-spacing: -0.0375em;
+  line-height: 1.05;
 }
 
 .display-lg {
-  font-size: clamp(38px, 5.6vw, 72px);
-  letter-spacing: -0.04em;
-  line-height: 1;
+  font-size: clamp(32px, 5vw, var(--fs-display-lg));
+  font-weight: 600;
+  letter-spacing: -0.032em;
+  line-height: 1.1;
 }
 
 .display-md {
-  font-size: clamp(30px, 3.6vw, 48px);
-  letter-spacing: -0.035em;
+  font-size: clamp(28px, 3.4vw, var(--fs-display-md));
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+
+.headline {
+  font-size: var(--fs-headline);
+  font-weight: 600;
+  letter-spacing: -0.6px;
+  line-height: 1.2;
+}
+
+.card-title {
+  font-size: var(--fs-card-title);
+  font-weight: 500;
+  letter-spacing: -0.4px;
+  line-height: 1.25;
+}
+
+.eyebrow {
+  font-size: var(--fs-eyebrow);
+  font-weight: 500;
+  letter-spacing: 0.4px;
+  line-height: 1.3;
+  color: var(--text-dim);
 }
 
 .lede {
   color: var(--text-muted);
-  font-size: clamp(16px, 1.6vw, 19px);
-  line-height: 1.65;
+  font-size: clamp(var(--fs-body), 1.6vw, var(--fs-body-lg));
+  line-height: 1.5;
+  letter-spacing: -0.1px;
   max-width: 62ch;
 }
 
@@ -271,151 +326,136 @@ button {
 .text-dim {
   color: var(--text-dim);
 }
-.text-accent {
-  color: var(--accent-text);
+/* Link emphasis: ink text, red underline. Red text fails AA on the canvas. */
+.text-link {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 4px;
 }
-
-.gradient-text {
-  background: linear-gradient(180deg, #fff 20%, rgba(255, 255, 255, 0.45) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+.text-link:hover {
+  text-decoration-thickness: 2px;
 }
 
 /* ============================================================
-   Glass
+   Panels (DESIGN.md feature-card / product-screenshot-card).
+   .glass is kept as the class name in markup; it is a flat lift
+   onto surface-1 with a hairline and no blur.
    ============================================================ */
 
+.panel-1,
 .glass {
   position: relative;
-  background: linear-gradient(
-    150deg,
-    rgba(255, 255, 255, 0.075),
-    rgba(255, 255, 255, 0.025) 45%,
-    rgba(255, 255, 255, 0.045)
-  );
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  box-shadow: var(--shadow-soft), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  box-shadow: var(--edge-highlight);
 }
 
-.glass::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px;
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.22), transparent 30%, transparent 70%, rgba(255, 255, 255, 0.08));
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  pointer-events: none;
-}
-
+.panel-2,
 .glass-solid {
-  background: rgba(12, 12, 14, 0.72);
+  background: var(--surface-2);
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
-  backdrop-filter: blur(30px) saturate(140%);
-  box-shadow: var(--shadow-deep);
+  box-shadow: var(--edge-highlight);
 }
 
 .glass-hover {
-  transition: border-color 0.4s var(--ease), transform 0.4s var(--ease), background 0.4s var(--ease);
+  transition: border-color 0.2s var(--ease), background 0.2s var(--ease);
 }
 .glass-hover:hover {
-  border-color: var(--line-strong);
-  transform: translateY(-3px);
+  background: var(--surface-2);
 }
 
 /* ============================================================
-   Buttons
+   Buttons: compact, 8px corners, 44px tall for touch.
    ============================================================ */
 
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
-  height: 44px;
-  padding: 0 20px;
-  border-radius: var(--r-pill);
-  font-size: var(--fs-base);
+  gap: 8px;
+  min-height: var(--tap);
+  height: var(--tap);
+  padding: 0 14px;
+  border-radius: var(--r-md);
+  font-size: var(--fs-body-sm);
   font-weight: 500;
+  line-height: 1.2;
   white-space: nowrap;
   border: 1px solid transparent;
-  transition: transform 0.25s var(--ease), background 0.25s var(--ease), border-color 0.25s var(--ease), color 0.25s var(--ease);
-}
-.btn:active {
-  transform: scale(0.97);
+  transition: background 0.15s var(--ease), border-color 0.15s var(--ease), color 0.15s var(--ease);
 }
 
-.btn-primary {
-  background: var(--text);
-  color: #0a0a0a;
-}
-.btn-primary:hover {
-  background: #fff;
-}
-
+/* button-primary: the one main action of a view. */
+.btn-primary,
 .btn-accent {
   background: var(--accent);
   color: var(--on-accent);
 }
+.btn-primary:hover,
 .btn-accent:hover {
-  background: var(--accent-deep);
+  background: var(--accent-hover);
+}
+.btn-primary:active,
+.btn-accent:active {
+  background: var(--accent);
 }
 
-.btn-ghost {
+/* button-inverse: off-white, for rare section openers. */
+.btn-inverse {
+  background: var(--inverse);
+  color: var(--on-inverse);
+}
+
+/* button-secondary */
+.btn-ghost,
+.btn-soft {
   border-color: var(--line);
   background: var(--surface);
   color: var(--text);
-  backdrop-filter: blur(12px);
 }
-.btn-ghost:hover {
-  border-color: var(--line-strong);
-  background: var(--surface-2);
+.btn-ghost:hover,
+.btn-soft:hover {
+  background: var(--surface-3);
 }
 
+/* button-tertiary */
 .btn-quiet {
   color: var(--text-muted);
 }
 .btn-quiet:hover {
   color: var(--text);
+  background: var(--surface-3);
 }
 
+/* Smaller label, same touch height: 36px boxes did not meet 44px. */
 .btn-sm {
-  height: 36px;
-  padding: 0 14px;
-  font-size: var(--fs-md);
+  font-size: var(--fs-body-sm);
 }
 
 .btn-lg {
-  height: 52px;
-  padding: 0 26px;
-  font-size: var(--fs-lg);
+  padding: 0 18px;
+  font-size: var(--fs-body);
 }
 
 .btn-icon {
-  width: 40px;
-  height: 40px;
+  width: var(--tap);
+  height: var(--tap);
   padding: 0;
-  border-radius: 50%;
+  border-radius: var(--r-md);
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--text-muted);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: color 0.25s, background 0.25s, border-color 0.25s;
+  transition: color 0.15s, background 0.15s;
 }
 .btn-icon:hover {
   color: var(--text);
-  background: var(--surface-2);
-  border-color: var(--line-strong);
+  background: var(--surface-3);
 }
 
 /* ============================================================
@@ -429,33 +469,36 @@ button {
 }
 
 .label {
-  font-size: var(--fs-md);
+  font-size: var(--fs-body-sm);
   font-weight: 500;
   color: var(--text-muted);
-  letter-spacing: 0.01em;
 }
 
+/* text-input: surface-2 field, #515151 boundary, 44px+ touch height. */
 .input,
 .textarea,
 .select {
   width: 100%;
+  min-height: var(--tap);
   height: 46px;
-  padding: 0 15px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--line);
-  border-radius: var(--r-sm);
+  padding: 0 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
   color: var(--text);
-  font-size: var(--fs-base);
-  transition: border-color 0.25s, background 0.25s, box-shadow 0.25s;
+  font-size: var(--fs-body);
+  transition: border-color 0.15s, background 0.15s;
 }
 .textarea {
   height: auto;
   min-height: 110px;
-  padding: 12px 15px;
+  padding: 8px 12px;
   resize: vertical;
 }
+/* Chevron drawn with two hard-stop triangles (not a decorative gradient). */
 .select {
   appearance: none;
+  padding-right: 36px;
   background-image: linear-gradient(45deg, transparent 50%, var(--text-muted) 50%),
     linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
   background-position: calc(100% - 18px) 20px, calc(100% - 13px) 20px;
@@ -469,15 +512,18 @@ button {
 .input:hover,
 .textarea:hover,
 .select:hover {
-  border-color: var(--line-strong);
+  border-color: var(--text-dim);
 }
+/* Same surface when focused; the ring is the 2px red outline. */
+.input:focus-visible,
+.textarea:focus-visible,
+.select:focus-visible,
 .input:focus,
 .textarea:focus,
 .select:focus {
-  outline: none;
-  border-color: rgba(236, 5, 5, 0.55);
-  background: rgba(255, 255, 255, 0.06);
-  box-shadow: 0 0 0 4px rgba(236, 5, 5, 0.1);
+  outline: 2px solid var(--focus);
+  outline-offset: 0;
+  border-color: var(--line-strong);
 }
 
 .input-wrap {
@@ -505,23 +551,24 @@ button {
   display: flex;
   gap: 10px;
   align-items: flex-start;
-  font-size: var(--fs-md);
+  font-size: var(--fs-body-sm);
   color: var(--text-muted);
   cursor: pointer;
 }
 .checkbox input {
   appearance: none;
-  width: 17px;
-  height: 17px;
+  width: 18px;
+  height: 18px;
   flex: none;
-  margin-top: 2px;
+  margin-top: 1px;
   border: 1px solid var(--line-strong);
-  border-radius: 5px;
-  background: rgba(255, 255, 255, 0.04);
+  border-radius: var(--r-xs);
+  background: var(--surface-2);
   display: grid;
   place-content: center;
-  transition: background 0.2s, border-color 0.2s;
+  transition: background 0.15s, border-color 0.15s;
 }
+/* Checked is a selection: brand red. */
 .checkbox input:checked {
   background: var(--accent);
   border-color: var(--accent);
@@ -539,10 +586,10 @@ button {
   position: relative;
   width: 42px;
   height: 24px;
-  border-radius: 99px;
+  border-radius: var(--r-pill);
   background: var(--surface-3);
-  border: 1px solid var(--line);
-  transition: background 0.3s;
+  border: 1px solid var(--line-strong);
+  transition: background 0.2s;
   flex: none;
 }
 .switch::after {
@@ -553,19 +600,19 @@ button {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: #fff;
-  transition: transform 0.3s var(--ease);
+  background: var(--text);
+  transition: transform 0.2s var(--ease);
 }
 .switch[data-on='true'] {
   background: var(--accent);
-  border-color: transparent;
+  border-color: var(--accent);
 }
 .switch[data-on='true']::after {
   transform: translateX(18px);
 }
 
 /* ============================================================
-   Chips, tags, badges
+   Chips, tags, badges (DESIGN.md status-badge)
    ============================================================ */
 
 .chip {
@@ -573,50 +620,43 @@ button {
   align-items: center;
   gap: 6px;
   height: 28px;
-  padding: 0 11px;
+  padding: 0 10px;
   border-radius: var(--r-pill);
   border: 1px solid var(--line);
-  background: var(--surface);
+  background: var(--surface-2);
   color: var(--text-muted);
-  font-size: var(--fs-sm);
+  font-size: var(--fs-caption);
   white-space: nowrap;
 }
 .chip-accent {
-  color: var(--accent-text);
-  border-color: rgba(236, 5, 5, 0.3);
-  background: var(--accent-soft);
+  color: var(--text);
+  border-color: var(--line-strong);
 }
 .chip-success {
   color: var(--success);
-  border-color: rgba(95, 211, 154, 0.25);
-  background: rgba(95, 211, 154, 0.1);
 }
 
 .badge {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 3px 9px;
-  border-radius: 99px;
-  font-size: var(--fs-xs);
-  font-family: var(--font-mono);
-  letter-spacing: 0.02em;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  font-size: var(--fs-caption);
+  line-height: 1.4;
   background: var(--surface-2);
   color: var(--text-muted);
   border: 1px solid var(--line);
 }
 .badge-live {
-  color: var(--success);
-  background: rgba(95, 211, 154, 0.1);
-  border-color: rgba(95, 211, 154, 0.2);
+  color: var(--text);
 }
 .badge-live::before {
   content: '';
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: var(--success);
-  box-shadow: 0 0 8px var(--success);
   animation: pulse-dot 2s infinite;
 }
 
@@ -626,11 +666,10 @@ button {
 }
 
 .tag {
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
+  font-size: var(--fs-eyebrow);
+  font-weight: 500;
   color: var(--text-dim);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.4px;
 }
 
 /* ============================================================
@@ -642,32 +681,6 @@ button {
   background: var(--line);
   border: 0;
   margin: 0;
-}
-
-.grid-lines {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image: linear-gradient(var(--line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--line) 1px, transparent 1px);
-  background-size: 80px 80px;
-  mask-image: radial-gradient(ellipse at center, black 10%, transparent 72%);
-  opacity: 0.35;
-}
-
-.noise {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.035;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-
-.glow-orb {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(90px);
-  pointer-events: none;
 }
 
 .reveal {
@@ -749,8 +762,8 @@ button {
    ============================================================ */
 
 .chart-card {
-  padding: 18px;
-  border-radius: 16px;
+  padding: var(--space-lg);
+  border-radius: var(--r-lg);
   min-width: 0;
 }
 .chart-head {
@@ -762,10 +775,9 @@ button {
   margin-bottom: 8px;
 }
 .chart-kicker {
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: var(--fs-eyebrow);
+  font-weight: 500;
+  letter-spacing: 0.4px;
   color: var(--text-dim);
   margin-bottom: 8px;
 }
@@ -776,21 +788,22 @@ button {
 }
 .chart-total strong {
   font-family: var(--font-display);
-  font-size: 32px;
-  font-weight: 500;
-  letter-spacing: -0.045em;
+  font-size: var(--fs-headline);
+  font-weight: 600;
+  letter-spacing: -0.6px;
   line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 .chart-delta {
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  padding: 2px 7px;
-  border-radius: 99px;
+  font-size: var(--fs-caption);
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
 }
-.chart-delta.up { color: var(--success); background: rgba(95, 211, 154, 0.1); }
-.chart-delta.down { color: var(--danger); background: rgba(255, 154, 125, 0.1); }
+.chart-delta.up { color: var(--success); }
+.chart-delta.down { color: var(--danger); }
 .chart-sub {
-  font-size: var(--fs-xs);
+  font-size: var(--fs-caption);
   color: var(--text-dim);
   margin-top: 5px;
 }
@@ -799,26 +812,29 @@ button {
   gap: 6px;
   flex-wrap: wrap;
 }
+/* pricing-tab style toggle: canvas default, surface lift when selected. */
 .seg {
   display: inline-flex;
   padding: 2px;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.025);
+  background: var(--bg);
 }
 .seg button {
-  height: 24px;
-  padding: 0 9px;
-  border-radius: 6px;
-  font-size: var(--fs-xs);
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-caption);
   color: var(--text-dim);
-  transition: background 0.2s, color 0.2s;
+  transition: background 0.15s, color 0.15s;
 }
-.seg button:hover { color: var(--text-muted); }
+@media (pointer: coarse) {
+  .seg button { min-height: var(--tap); }
+}
+.seg button:hover { color: var(--text); }
 .seg button.on {
   background: var(--surface-3);
   color: var(--text);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 .chart-body {
   position: relative;
@@ -830,11 +846,10 @@ button {
 }
 .axis-label {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-caption);
   fill: var(--text-dim);
-  letter-spacing: 0.02em;
 }
-.axis-label.x { font-size: 11px; }
+.axis-label.x { font-size: var(--fs-caption); }
 @media (max-width: 640px) {
   /* The chart scales to about half size here, so labels grow and thin out. */
   .axis-label,
@@ -853,19 +868,15 @@ button {
   display: grid;
   gap: 1px;
   padding: 8px 10px;
-  border-radius: 9px;
-  background: rgba(14, 14, 16, 0.95);
+  border-radius: var(--r-md);
+  background: var(--surface-3);
   border: 1px solid var(--line-strong);
-  box-shadow: var(--shadow-soft);
   white-space: nowrap;
   min-width: 110px;
 }
 .chart-tip span {
-  font-family: var(--font-mono);
-  font-size: var(--fs-2xs);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  font-size: var(--fs-caption);
   color: var(--text-dim);
 }
-.chart-tip strong { font-size: var(--fs-sm); font-weight: 500; }
-.chart-tip small { font-size: var(--fs-xs); color: var(--text-dim); }
+.chart-tip strong { font-size: var(--fs-eyebrow); font-weight: 500; }
+.chart-tip small { font-size: var(--fs-caption); color: var(--text-dim); }

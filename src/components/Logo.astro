@@ -8,7 +8,7 @@ const { class: className = '' } = Astro.props;
 <span class:list={['logo', className]}>
   <svg width="20" height="20" viewBox="0 0 50 50" aria-hidden="true">
     <path fill="var(--accent)" d="M20.825 0h15.112L15.117 50H0Z"></path>
-    <path fill="var(--accent-2)" d="M36.088 15.249H50L35.563 50H21.65Z"></path>
+    <path fill="var(--text)" d="M36.088 15.249H50L35.563 50H21.65Z"></path>
   </svg>
   Intelligence
 </span>
@@ -17,11 +17,11 @@ const { class: className = '' } = Astro.props;
   .logo {
     display: inline-flex;
     align-items: center;
-    gap: 9px;
+    gap: 8px;
     color: var(--text);
     font-family: var(--font-display);
     font-weight: 600;
-    font-size: 17px;
-    letter-spacing: -0.03em;
+    font-size: var(--fs-body);
+    letter-spacing: -0.2px;
   }
 </style>
