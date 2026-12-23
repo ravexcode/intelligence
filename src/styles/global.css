@@ -338,13 +338,11 @@ button {
 }
 
 /* ============================================================
-   Panels (DESIGN.md feature-card / product-screenshot-card).
-   .glass is kept as the class name in markup; it is a flat lift
-   onto surface-1 with a hairline and no blur.
+   Panels (DESIGN.md feature-card / product-screenshot-card):
+   a flat lift onto surface-1 or surface-2 with a hairline.
    ============================================================ */
 
-.panel-1,
-.glass {
+.panel-1 {
   position: relative;
   background: var(--surface);
   border: 1px solid var(--line);
@@ -352,18 +350,18 @@ button {
   box-shadow: var(--edge-highlight);
 }
 
-.panel-2,
-.glass-solid {
+.panel-2 {
   background: var(--surface-2);
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
   box-shadow: var(--edge-highlight);
 }
 
-.glass-hover {
-  transition: border-color 0.2s var(--ease), background 0.2s var(--ease);
+/* Hovered card = surface-2 lift. */
+.panel-hover {
+  transition: background 0.2s var(--ease);
 }
-.glass-hover:hover {
+.panel-hover:hover {
   background: var(--surface-2);
 }
 

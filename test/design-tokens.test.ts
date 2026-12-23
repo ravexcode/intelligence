@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 
 /** WCAG 2.x contrast of the design tokens in src/styles/global.css (DESIGN.md). */
 
@@ -107,5 +107,38 @@ describe('design tokens', () => {
     );
     console.log(rows.join('\n'));
     expect(rows.length).toBeGreaterThan(0);
+  });
+});
+
+/** Every styled source file, minus the WebGL shader and third-party marks. */
+const sources = (readdirSync('src', { recursive: true }) as string[])
+  .filter((file) => /\.(css|astro|tsx)$/.test(file))
+  .map((file) => `src/${file}`)
+  .filter((file) => !file.endsWith('BlackHole.tsx') && !file.endsWith('auth-providers.tsx'));
+
+describe('design system rules', () => {
+  it('has no blur, glass or decorative gradients', () => {
+    expect(sources.length).toBeGreaterThan(50);
+    const offenders = sources.filter((file) => {
+      const text = readFileSync(file, 'utf8');
+      // The only gradient allowed is the hard-stop select chevron in global.css.
+      const gradients = (text.match(/(linear|radial|conic)-gradient/g) ?? []).length;
+      const allowed = file === 'src/styles/global.css' ? 2 : 0;
+      return /backdrop-filter|filter:\s*blur|background-clip:\s*text|\bglass\b/.test(text) || gradients > allowed;
+    });
+    expect(offenders).toEqual([]);
+  });
+
+  it('keeps colours in tokens', () => {
+    const offenders = sources
+      .filter((file) => file !== 'src/styles/global.css')
+      .flatMap((file) =>
+        readFileSync(file, 'utf8')
+          .split('\n')
+          .map((line, index) => ({ line, index }))
+          .filter(({ line }) => /#[0-9a-f]{3,8}\b(?![-\w])|rgba?\(/i.test(line) && !/theme-color/.test(line) && !/^\s*(\/\*|\*|\/\/)/.test(line))
+          .map(({ index }) => `${file}:${index + 1}`),
+      );
+    expect(offenders).toEqual([]);
   });
 });

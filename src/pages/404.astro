@@ -11,8 +11,6 @@ const { t, l } = useI18n(Astro.url);
     <div class="err-bg" aria-hidden="true">
       <div class="err-hole"></div>
       <div class="err-ring"></div>
-      <div class="grid-lines"></div>
-      <div class="noise"></div>
     </div>
     <header class="err-top"><a href={l('/')} aria-label={t("Intelligence home")}><Logo /></a><span class="mono">err / 404</span></header>
     <main class="err-main">
@@ -52,8 +50,8 @@ const { t, l } = useI18n(Astro.url);
     aspect-ratio: 1;
     transform: translate(-50%, -50%);
     border-radius: 50%;
-    background: #000;
-    box-shadow: 0 0 0 1px rgba(255,255,255,0.12), 0 0 120px 30px rgba(236, 5, 5, 0.12), 0 0 240px 90px rgba(234, 234, 234, 0.06);
+    border: 1px solid var(--line);
+    background: var(--surface);
   }
   .err-ring {
     position: absolute;
@@ -63,9 +61,7 @@ const { t, l } = useI18n(Astro.url);
     height: min(20vw, 170px);
     transform: translate(-50%, -50%) rotate(-14deg);
     border-radius: 50%;
-    border: 1px solid rgba(236, 5, 5, 0.35);
-    box-shadow: 0 0 50px rgba(236, 5, 5, 0.16), inset 0 0 50px rgba(236, 5, 5, 0.08);
-    filter: blur(0.4px);
+    border: 1px solid var(--line-strong);
   }
   .err-top {
     position: relative;
@@ -77,8 +73,7 @@ const { t, l } = useI18n(Astro.url);
     width: min(100%, 1200px);
     margin-inline: auto;
     color: var(--text-dim);
-    font-size: var(--fs-xs);
-    letter-spacing: 0.1em;
+    font-size: var(--fs-caption);
   }
   .err-main {
     position: relative;
@@ -94,21 +89,15 @@ const { t, l } = useI18n(Astro.url);
   }
   .err-code {
     font-family: var(--font-display);
-    font-size: clamp(110px, 22vw, 260px);
-    line-height: 0.8;
-    letter-spacing: -0.07em;
-    font-weight: 500;
-    color: transparent;
-    background: linear-gradient(180deg, #fff 10%, rgba(255,255,255,0.18) 95%);
-    -webkit-background-clip: text;
-    background-clip: text;
+    font-size: clamp(96px, 20vw, 200px);
+    line-height: 0.85;
+    letter-spacing: -0.05em;
+    font-weight: 600;
+    color: var(--text);
     margin: 0;
   }
   .err-code span {
-    color: transparent;
-    background: linear-gradient(180deg, var(--accent), rgba(236, 5, 5, 0.15));
-    -webkit-background-clip: text;
-    background-clip: text;
+    color: var(--text-dim);
   }
   .err-main .lede { max-width: 48ch; }
   .err-actions {
@@ -121,13 +110,11 @@ const { t, l } = useI18n(Astro.url);
   .err-links {
     display: flex;
     gap: 22px;
-    margin-top: 22px;
-    font-family: var(--font-mono);
-    font-size: var(--fs-xs);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    margin-top: var(--space-md);
+    font-size: var(--fs-body-sm);
     color: var(--text-dim);
   }
+  .err-links a { display: inline-flex; align-items: center; min-height: var(--tap); }
   .err-links a:hover { color: var(--text); }
   .err-foot {
     position: relative;

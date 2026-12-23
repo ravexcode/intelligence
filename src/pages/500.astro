@@ -9,16 +9,13 @@ const { t, l } = useI18n(Astro.url);
 <BaseLayout title={t("500 · Internal error · Intelligence")} description={t("Something failed inside the runtime.")} noindex>
   <div class="err-shell">
     <div class="err-bg" aria-hidden="true">
-      <div class="err-glow"></div>
-      <div class="grid-lines"></div>
-      <div class="noise"></div>
     </div>
     <header class="err-top"><a href={l('/')} aria-label={t("Intelligence home")}><Logo /></a><span class="mono">err / 500</span></header>
     <main class="err-main">
       <h1 class="err-code">5<span>0</span>0</h1>
       <h2 class="display-md">{t("The engine hit an unexpected edge.")}</h2>
       <p class="lede">{t("A step failed outside its retry policy. The run is preserved, the logs are intact, and nothing was lost.")}</p>
-      <div class="diag glass">
+      <div class="diag panel-1">
         <div class="diag-row"><span>{t("code")}</span><code>RUN_STEP_UNHANDLED</code></div>
         <div class="diag-row"><span>{t("run")}</span><code>run_5e27a1</code></div>
         <div class="diag-row"><span>worker</span><code>w-03 · us-east</code></div>
@@ -45,16 +42,6 @@ const { t, l } = useI18n(Astro.url);
     padding: 0 28px;
   }
   .err-bg { position: absolute; inset: 0; pointer-events: none; }
-  .err-glow {
-    position: absolute;
-    top: 30%;
-    left: 50%;
-    width: min(70vw, 640px);
-    height: min(40vw, 380px);
-    transform: translate(-50%, -50%);
-    background: radial-gradient(ellipse, rgba(255, 107, 107, 0.14), transparent 65%);
-    filter: blur(50px);
-  }
   .err-top {
     position: relative;
     z-index: 2;
@@ -65,8 +52,7 @@ const { t, l } = useI18n(Astro.url);
     width: min(100%, 1200px);
     margin-inline: auto;
     color: var(--text-dim);
-    font-size: var(--fs-xs);
-    letter-spacing: 0.1em;
+    font-size: var(--fs-caption);
   }
   .err-main {
     position: relative;
@@ -82,25 +68,20 @@ const { t, l } = useI18n(Astro.url);
   }
   .err-code {
     font-family: var(--font-display);
-    font-size: clamp(100px, 20vw, 230px);
-    line-height: 0.8;
-    letter-spacing: -0.07em;
-    font-weight: 500;
-    color: transparent;
-    background: linear-gradient(180deg, #fff 10%, rgba(255,255,255,0.18) 95%);
-    -webkit-background-clip: text;
-    background-clip: text;
+    font-size: clamp(96px, 20vw, 200px);
+    line-height: 0.85;
+    letter-spacing: -0.05em;
+    font-weight: 600;
+    color: var(--text);
     margin: 0;
   }
   .err-code span {
-    background: linear-gradient(180deg, var(--danger), rgba(255, 107, 107, 0.15));
-    -webkit-background-clip: text;
-    background-clip: text;
+    color: var(--danger);
   }
   .err-main .lede { max-width: 50ch; }
   .diag {
     width: min(100%, 440px);
-    border-radius: 14px;
+    border-radius: var(--r-lg);
     padding: 8px 14px;
     text-align: left;
     margin-top: 6px;

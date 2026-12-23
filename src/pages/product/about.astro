@@ -28,9 +28,8 @@ const { t, l } = useI18n(Astro.url);
 <MarketingLayout title={t("About · Intelligence")} description={t("Intelligence is a small team building a workflow and agent platform where humans keep the judgment.")} bodyClass="about-body">
   <!-- HERO -->
   <section class="about-hero">
-    <div class="about-bg" aria-hidden="true"><div class="about-orb"></div><div class="grid-lines"></div><div class="noise"></div></div>
     <div class="container about-hero-inner">
-      <h1 class="display-xl">{t("Software that")} <span class="gradient-text">{t("thinks")}</span>{t(", people who")} <span class="about-outline">{t("decide.")}</span></h1>
+      <h1 class="display-xl">{t("Software that")} <span>{t("thinks")}</span>{t(", people who")} <span class="about-outline">{t("decide.")}</span></h1>
       <p class="lede">{t("We build the workspace between a diagram and a merged pull request: agents do the tedious part, people keep the judgment.")}</p>
       <div class="about-hero-meta">
         <a href="#roles" class="btn btn-ghost btn-sm">{t("Open roles")} <Icon name="arrow-right" size={14} /></a>
@@ -59,7 +58,7 @@ const { t, l } = useI18n(Astro.url);
       </div>
       <div class="values-grid">
         {values.map((v, i) => (
-          <article class="value-card glass glass-hover">
+          <article class="value-card panel-1 panel-hover">
             <span class="value-num mono">0{i + 1}</span>
             <span class="value-ico"><Icon name={v.icon} size={19} /></span>
             <h3>{t(v.title)}</h3>
@@ -98,7 +97,7 @@ const { t, l } = useI18n(Astro.url);
       </div>
       <div class="roles-list">
         {roles.map((r) => (
-          <a href="mailto:contact@ravexcode.com?subject=Role" class="role-item glass glass-hover">
+          <a href="mailto:contact@ravexcode.com?subject=Role" class="role-item panel-1 panel-hover">
             <span class="role-meta"><strong>{t(r.title)}</strong><small>{t(r.place)} · {t(r.type)}</small></span>
             <Icon name="arrow-up-right" size={15} />
           </a>
@@ -111,8 +110,7 @@ const { t, l } = useI18n(Astro.url);
   <!-- CTA -->
   <section class="section">
     <div class="container">
-      <div class="about-cta glass">
-        <div class="about-cta-glow"></div>
+      <div class="about-cta panel-1">
         <h2 class="display-md">{t("The best way to understand it is to run it.")}</h2>
         <p class="lede">{t("Free workspace, no credit card, and a real example workflow waiting inside.")}</p>
         <div class="row" style="gap:9px;flex-wrap:wrap;justify-content:center">
@@ -126,76 +124,61 @@ const { t, l } = useI18n(Astro.url);
 
 <style is:global>
   .about-body { background: var(--bg); }
-  .about-hero { position: relative; padding: 180px 0 90px; overflow: hidden; text-align: center; }
-  .about-hero-inner { position: relative; display: flex; flex-direction: column; align-items: center; gap: 24px; }
-  .about-bg { position: absolute; inset: 0; pointer-events: none; }
-  .about-orb { position: absolute; width: 720px; height: 480px; top: -160px; left: 50%; transform: translateX(-50%); background: radial-gradient(ellipse, rgba(236, 5, 5, .16), rgba(234, 234, 234, .08) 45%, transparent 70%); filter: blur(70px); }
+  .about-hero { position: relative; padding: 160px 0 var(--space-section); text-align: center; }
+  .about-hero-inner { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--space-lg); }
   .about-hero .display-xl { max-width: 15ch; }
-  .about-outline { color: transparent; -webkit-text-stroke: 1px rgba(255,255,255,.35); }
+  /* Second clause drops to ink-subtle instead of an outlined or gradient word. */
+  .about-outline { color: var(--text-dim); }
   .about-hero .lede { text-align: center; max-width: 56ch; }
   .about-hero-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 4px; }
 
-  .manifesto { display: flex; flex-direction: column; gap: 30px; align-items: flex-start; }
-  .manifesto-text { font-size: clamp(26px, 3.6vw, 46px); line-height: 1.14; letter-spacing: -.04em; max-width: 24ch; }
-  .manifesto-text em { font-style: normal; color: var(--accent-text); }
-  .manifesto-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; max-width: 900px; }
-  .manifesto-foot p { font-size: var(--fs-base); line-height: 1.7; color: var(--text-muted); }
+  .manifesto { display: flex; flex-direction: column; gap: var(--space-xl); align-items: flex-start; }
+  .manifesto-text { font-size: clamp(28px, 3.4vw, var(--fs-display-md)); line-height: 1.15; letter-spacing: -0.025em; max-width: 24ch; color: var(--text-dim); }
+  .manifesto-text em { font-style: normal; color: var(--text); text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 6px; }
+  .manifesto-foot { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-xl); max-width: 900px; }
+  .manifesto-foot p { font-size: var(--fs-body); line-height: 1.5; color: var(--text-muted); }
 
   .values-section { padding-top: 40px; }
-  .values-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-  .value-card { padding: 26px; border-radius: 20px; display: flex; flex-direction: column; gap: 12px; position: relative; min-height: 220px; }
-  .value-num { position: absolute; top: 22px; right: 24px; font-size: var(--fs-xs); color: var(--text-dim); }
-  .value-ico { width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--line); color: var(--accent-text); }
-  .value-card h3 { font-size: 19px; letter-spacing: -.025em; margin-top: 4px; }
-  .value-card p { font-size: var(--fs-md); line-height: 1.65; color: var(--text-muted); max-width: 48ch; }
+  .values-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-sm); }
+  .value-card { padding: var(--space-lg); border-radius: var(--r-lg); display: flex; flex-direction: column; gap: var(--space-sm); position: relative; min-height: 220px; }
+  .value-num { position: absolute; top: var(--space-lg); right: var(--space-lg); font-size: var(--fs-caption); color: var(--text-dim); }
+  .value-ico { width: 40px; height: 40px; border-radius: var(--r-md); display: grid; place-items: center; background: var(--surface-3); border: 1px solid var(--line); color: var(--text); }
+  .value-card h3 { font-size: var(--fs-card-title); font-weight: 500; letter-spacing: -0.4px; margin-top: 4px; }
+  .value-card p { font-size: var(--fs-body-sm); line-height: 1.5; color: var(--text-muted); max-width: 48ch; }
 
   .timeline { display: grid; gap: 0; border-top: 1px solid var(--line); }
   .tl-item { display: grid; grid-template-columns: 90px 20px 1fr; gap: 18px; padding: 24px 0; border-bottom: 1px solid var(--line); align-items: start; }
-  .tl-year { font-size: var(--fs-xs); color: var(--text-dim); padding-top: 4px; }
+  .tl-year { font-size: var(--fs-caption); color: var(--text-dim); padding-top: 4px; }
   .tl-dot { width: 9px; height: 9px; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--bg); margin-top: 5px; position: relative; }
-  .tl-item:first-child .tl-dot { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 16px rgba(236, 5, 5, .5); }
+  .tl-item:first-child .tl-dot { background: var(--text); border-color: var(--text); }
   .tl-dot::after { content: ''; position: absolute; left: 50%; top: 14px; width: 1px; height: calc(100% + 30px); background: var(--line); transform: translateX(-50%); }
   .tl-item:last-child .tl-dot::after { display: none; }
   .tl-body { display: flex; flex-direction: column; gap: 7px; max-width: 62ch; }
-  .tl-body h3 { font-size: 20px; letter-spacing: -.025em; }
-  .tl-body p { font-size: var(--fs-md); line-height: 1.65; color: var(--text-muted); }
-
-  .team-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-  .team-card { padding: 22px; border-radius: 18px; display: flex; flex-direction: column; gap: 8px; }
-  .team-avatar {
-    width: 54px; height: 54px; border-radius: 16px; display: grid; place-items: center;
-    font-family: var(--font-display); font-size: 17px; font-weight: 500; color: #0b0b0b;
-    margin-bottom: 8px;
-  }
-  .team-avatar.warm { background: linear-gradient(140deg, #ff5a52, var(--accent)); }
-  .team-avatar.violet { background: linear-gradient(140deg, #ffffff, var(--accent-2)); }
-  .team-avatar.mono { background: linear-gradient(140deg, #fff, #8a8a8a); }
-  .team-card h3 { font-size: 16px; letter-spacing: -.02em; }
-  .team-role { font-size: var(--fs-xs); color: var(--text-muted); }
-  .team-focus { font-size: var(--fs-xs); color: var(--text-dim); flex: 1; }
+  .tl-body h3 { font-size: var(--fs-subhead); font-weight: 500; letter-spacing: -0.2px; }
+  .tl-body p { font-size: var(--fs-body-sm); line-height: 1.5; color: var(--text-muted); }
 
   .roles-wrap { display: grid; grid-template-columns: .9fr 1.1fr; gap: clamp(30px, 6vw, 80px); align-items: start; }
   .roles-copy { display: flex; flex-direction: column; gap: 16px; align-items: flex-start; position: sticky; top: 100px; }
   .roles-list { display: grid; gap: 8px; }
-  .role-item { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 18px 20px; border-radius: 14px; color: var(--text-muted); }
+  .role-item { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: var(--tap); padding: var(--space-md) 20px; border-radius: var(--r-lg); color: var(--text-muted); }
   .role-item:hover { color: var(--text); }
   .role-meta { display: grid; gap: 4px; }
   .role-meta strong { font-size: var(--fs-base); font-weight: 500; color: var(--text); }
-  .role-meta small { font-size: var(--fs-xs); color: var(--text-dim); }
-  .roles-note { font-size: var(--fs-xs); color: var(--text-dim); text-align: center; padding-top: 10px; }
+  .role-meta small { font-size: var(--fs-caption); color: var(--text-dim); }
+  .roles-note { font-size: var(--fs-caption); color: var(--text-dim); text-align: center; padding-top: 10px; }
 
-  .about-cta { position: relative; overflow: hidden; border-radius: 28px; padding: clamp(40px, 6vw, 76px) 30px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 18px; }
-  .about-cta-glow { position: absolute; width: 500px; height: 300px; top: -160px; left: 50%; transform: translateX(-50%); background: radial-gradient(ellipse, rgba(236, 5, 5, .25), transparent 65%); filter: blur(60px); pointer-events: none; }
+  /* DESIGN.md cta-banner. */
+  .about-cta { position: relative; border-radius: var(--r-lg); padding: clamp(32px, 6vw, var(--space-xxl)) var(--space-xl); display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--space-md); }
   .about-cta .display-md { position: relative; max-width: 20ch; }
 
   @media (max-width: 1000px) {
-    .values-grid, .team-grid { grid-template-columns: 1fr 1fr; }
+    .values-grid { grid-template-columns: 1fr 1fr; }
     .roles-wrap { grid-template-columns: 1fr; }
     .roles-copy { position: static; }
     .manifesto-foot { grid-template-columns: 1fr; gap: 16px; }
   }
   @media (max-width: 640px) {
-    .values-grid, .team-grid { grid-template-columns: 1fr; }
+    .values-grid { grid-template-columns: 1fr; }
     .about-hero { padding-top: 140px; }
     .tl-item { grid-template-columns: 60px 16px 1fr; gap: 10px; }
   }

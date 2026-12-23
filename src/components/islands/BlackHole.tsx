@@ -200,8 +200,8 @@ const gradeShader = {
       col = aces(col * 0.62);
       col = pow(col, vec3(1.0 / 2.2));
       col *= 1.0 - 0.55 * smoothstep(0.25, 0.85, length(c));
-      // Matches --bg (#050506); the grain also hides banding in the dark gradients.
-      col = max(col, vec3(0.0196, 0.0196, 0.0235));
+      // Matches --bg (#010101); the grain also hides banding in the dark gradients.
+      col = max(col, vec3(0.0039, 0.0039, 0.0039));
       col += (grain(gl_FragCoord.xy + fract(uTime) * 91.0) - 0.5) * 0.022;
       gl_FragColor = vec4(col, 1.0);
     }
@@ -227,7 +227,7 @@ export default function BlackHole({ class: className = '' }: { class?: string })
     } catch {
       return; // No WebGL: the hero keeps its plain dark background.
     }
-    renderer.setClearColor(0x050506, 1);
+    renderer.setClearColor(0x010101, 1);
     renderer.domElement.style.cssText = 'width:100%;height:100%;display:block';
     host.appendChild(renderer.domElement);
 

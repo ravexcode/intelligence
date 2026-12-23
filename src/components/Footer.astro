@@ -42,11 +42,12 @@ const { t, l } = useI18n(Astro.url);
 </footer>
 
 <style>
+  /* DESIGN.md footer: canvas, ink-subtle caption links. */
   .footer {
     position: relative;
     border-top: 1px solid var(--line);
-    background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.02));
-    padding-top: 72px;
+    background: var(--bg);
+    padding-top: 64px;
     overflow: hidden;
   }
   .footer-top {
@@ -56,28 +57,26 @@ const { t, l } = useI18n(Astro.url);
     padding-bottom: 64px;
   }
   .footer-brand p {
-    margin-top: 18px;
-    color: var(--text-muted);
-    font-size: var(--fs-base);
+    margin-top: var(--space-md);
+    color: var(--text-dim);
+    font-size: var(--fs-body-sm);
     max-width: 34ch;
   }
   .footer-social {
     display: flex;
-    gap: 8px;
-    margin-top: 24px;
+    gap: var(--space-xs);
+    margin-top: var(--space-lg);
   }
   .footer-cols {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 24px;
+    gap: var(--space-lg);
   }
   .footer-col h4 {
-    font-family: var(--font-mono);
-    font-size: var(--fs-xs);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--text-dim);
-    margin-bottom: 16px;
+    font-size: var(--fs-eyebrow);
+    letter-spacing: 0.4px;
+    color: var(--text);
+    margin-bottom: var(--space-sm);
     font-weight: 500;
   }
   .footer-col ul {
@@ -85,16 +84,24 @@ const { t, l } = useI18n(Astro.url);
     margin: 0;
     padding: 0;
     display: grid;
-    gap: 10px;
   }
   .footer-col a {
-    font-size: var(--fs-base);
-    color: var(--text-muted);
-    transition: color 0.2s;
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    font-size: var(--fs-body-sm);
+    color: var(--text-dim);
+    transition: color 0.15s;
   }
   .footer-col a:hover {
     color: var(--text);
   }
+  @media (pointer: coarse) {
+    .footer-col a {
+      min-height: var(--tap);
+    }
+  }
+  /* Decorative wordmark: a flat surface-3 tone, no gradient text. */
   .footer-wordmark {
     font-family: var(--font-display);
     font-size: min(16.5vw, 208px);
@@ -102,10 +109,7 @@ const { t, l } = useI18n(Astro.url);
     font-weight: 600;
     letter-spacing: -0.06em;
     text-align: center;
-    color: transparent;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), transparent 82%);
-    -webkit-background-clip: text;
-    background-clip: text;
+    color: var(--surface-3);
     user-select: none;
     transform: translateY(14px);
   }
@@ -117,7 +121,7 @@ const { t, l } = useI18n(Astro.url);
     justify-content: space-between;
     padding: 22px 0 26px;
     border-top: 1px solid var(--line);
-    font-size: var(--fs-sm);
+    font-size: var(--fs-caption);
     color: var(--text-dim);
   }
   @media (max-width: 900px) {

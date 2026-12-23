@@ -40,15 +40,15 @@ const other = locale === 'es' ? 'en' : 'es';
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    min-height: 36px;
+    min-height: var(--tap);
     padding: 0 10px;
     border-radius: var(--r-md);
-    font-size: var(--fs-md);
+    font-size: var(--fs-body-sm);
     color: var(--text-muted);
     white-space: nowrap;
   }
   .lang-switch:hover {
     color: var(--text);
-    background: var(--surface-2);
+    background: var(--surface-3);
   }
 </style>

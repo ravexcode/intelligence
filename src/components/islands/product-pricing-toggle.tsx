@@ -41,7 +41,7 @@ export default function ProductPricingToggle({ lang = 'en' }: Partial<LangProps>
           const paid = price > 0;
 
           return (
-            <article class={`ppt-card glass${plan.featured ? ' featured' : ''}`} key={plan.name}>
+            <article class={`ppt-card panel-1${plan.featured ? ' featured' : ''}`} key={plan.name}>
               {plan.featured && <span class="ppt-flag">{t('Most popular')}</span>}
 
               <header class="ppt-card-head">

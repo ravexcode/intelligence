@@ -48,8 +48,6 @@ const { t, l, locale } = useI18n(Astro.url);
 
 <MarketingLayout title={t("Pricing · Intelligence")} description={t("Simple plans for solo builders, small teams and companies running agents in production.")} bodyClass="pricing-body">
   <section class="pricing-hero">
-    <div class="grid-lines"></div>
-    <div class="glow-orb pricing-glow"></div>
     <div class="container pricing-hero-inner">
       <h1 class="pricing-title">{t("Pricing")}</h1>
       <p class="lede">{t("Start free, ship when it works, scale when it runs in production. Every plan includes the canvas, versioned agents and the MCP runtime.")}</p>
@@ -60,7 +58,7 @@ const { t, l, locale } = useI18n(Astro.url);
     <div class="container">
       <ProductPricingToggle lang={locale} client:load />
 
-      <div class="pricing-note glass">
+      <div class="pricing-note panel-1">
         <Icon name="zap" size={16} />
         <p><strong>{t("Runs are metered, seats are not.")}</strong> {t("A run is one workflow execution. Agent steps inside a run are billed as tokens at cost, with a hard budget you set per run and per workspace.")}</p>
         <a href={l('/product/mcp')}>{t("How metering works")} <Icon name="arrow-right" size={13} /></a>
@@ -73,7 +71,7 @@ const { t, l, locale } = useI18n(Astro.url);
       <div class="section-head">
         <h2 class="display-md">{t("Everything, side by side.")}</h2>
       </div>
-      <div class="compare glass">
+      <div class="compare panel-1">
         <div class="compare-head">
           <span></span>
           <span>Free</span>
@@ -109,8 +107,7 @@ const { t, l, locale } = useI18n(Astro.url);
 
   <section class="section">
     <div class="container">
-      <div class="enterprise glass">
-        <div class="ent-glow"></div>
+      <div class="enterprise panel-1">
         <div class="ent-copy">
           <span class="tag">Scale+</span>
           <h2 class="display-md">{t("Running agents across a company?")}</h2>
@@ -127,102 +124,101 @@ const { t, l, locale } = useI18n(Astro.url);
 
 <style is:global>
   .pricing-body { background: var(--bg); }
-  .pricing-hero { position: relative; padding: 170px 0 60px; overflow: hidden; text-align: center; }
-  .pricing-hero-inner { display: flex; flex-direction: column; align-items: center; gap: 18px; position: relative; }
+  .pricing-hero { position: relative; padding: 152px 0 56px; text-align: center; }
+  .pricing-hero-inner { display: flex; flex-direction: column; align-items: center; gap: var(--space-md); position: relative; }
   .pricing-title {
-    padding-bottom: 0.14em;
-    font-size: clamp(64px, 15vw, 210px);
-    line-height: .82;
-    letter-spacing: -.06em;
-    color: transparent;
-    background: linear-gradient(180deg, #fff 8%, rgba(255,255,255,.08) 100%);
-    -webkit-background-clip: text; background-clip: text;
+    font-size: clamp(36px, 7vw, var(--fs-display-xl));
+    font-weight: 600;
+    line-height: 1.05;
+    letter-spacing: -0.0375em;
     margin: 0;
   }
   .pricing-hero .lede { max-width: 56ch; text-align: center; }
-  .pricing-glow { width: 620px; height: 320px; top: 30%; left: 50%; transform: translate(-50%, -50%); background: radial-gradient(ellipse, rgba(236, 5, 5, .18), transparent 65%); filter: blur(70px); }
 
   /* Pricing cards island */
-  .ppt-root { display: flex; flex-direction: column; gap: 26px; }
-  .ppt-toggle-row { display: flex; flex-direction: column; align-items: center; gap: 9px; }
+  .ppt-root { display: flex; flex-direction: column; gap: var(--space-lg); }
+  .ppt-toggle-row { display: flex; flex-direction: column; align-items: center; gap: var(--space-xs); }
+  /* DESIGN.md pricing-tab: canvas pill, selected = surface-2 lift. */
   .ppt-toggle {
-    display: inline-flex; padding: 3px; border-radius: 99px;
-    border: 1px solid var(--line); background: rgba(255,255,255,.03); backdrop-filter: blur(12px);
+    display: inline-flex; padding: 3px; border-radius: var(--r-pill);
+    border: 1px solid var(--line); background: var(--bg);
   }
   .ppt-toggle button {
-    height: 32px; padding: 0 16px; border-radius: 99px; font-size: var(--fs-md); color: var(--text-dim);
-    display: inline-flex; align-items: center; gap: 6px; transition: all .3s var(--ease);
+    min-height: 36px; padding: 0 14px; border-radius: var(--r-pill); font-size: var(--fs-body-sm); font-weight: 500; color: var(--text-dim);
+    display: inline-flex; align-items: center; gap: 6px; transition: background .15s, color .15s;
   }
-  .ppt-toggle button.on { background: var(--text); color: #0a0a0a; }
-  .ppt-save { font-family: var(--font-mono); font-size: var(--fs-2xs); background: rgba(236, 5, 5, .18); color: var(--accent-text); padding: 1px 5px; border-radius: 99px; }
-  .ppt-toggle button.on .ppt-save { background: rgba(0,0,0,.1); color: #8a3b17; }
-  .ppt-note { font-size: var(--fs-xs); color: var(--text-dim); min-height: 16px; }
-  .ppt-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-items: stretch; }
-  .ppt-card { position: relative; padding: 24px; border-radius: 22px; display: flex; flex-direction: column; gap: 13px; }
-  .ppt-card.featured { background: linear-gradient(160deg, rgba(255,255,255,.13), rgba(255,255,255,.035)); border-color: rgba(255,255,255,.22); }
+  .ppt-toggle button:hover { color: var(--text); }
+  .ppt-toggle button.on { background: var(--surface-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-strong); }
+  @media (pointer: coarse) { .ppt-toggle button { min-height: var(--tap); } }
+  .ppt-save { font-size: var(--fs-caption); background: var(--surface-3); color: var(--text-muted); padding: 1px 6px; border-radius: var(--r-pill); }
+  .ppt-note { font-size: var(--fs-caption); color: var(--text-dim); min-height: 16px; }
+  .ppt-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-sm); align-items: stretch; }
+  .ppt-card { position: relative; padding: var(--space-lg); border-radius: var(--r-lg); display: flex; flex-direction: column; gap: var(--space-sm); }
+  .ppt-card.featured { background: var(--surface-2); border-color: var(--line-strong); }
   .ppt-flag {
-    position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
-    font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .08em; text-transform: uppercase;
-    padding: 3px 10px; border-radius: 99px; background: var(--accent); color: var(--on-accent); white-space: nowrap;
+    position: absolute; top: -11px; left: 50%; transform: translateX(-50%);
+    font-size: var(--fs-caption); font-weight: 500;
+    padding: 2px 8px; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--surface-3); color: var(--text); white-space: nowrap;
   }
-  .ppt-card-head h2 { font-family: var(--font-display); font-size: 20px; font-weight: 500; letter-spacing: -.03em; margin-bottom: 6px; }
-  .ppt-card-head p { font-size: var(--fs-sm); color: var(--text-muted); line-height: 1.5; min-height: 36px; }
+  .ppt-card-head h2 { font-family: var(--font-display); font-size: var(--fs-headline); font-weight: 600; letter-spacing: -0.6px; margin-bottom: 6px; }
+  .ppt-card-head p { font-size: var(--fs-body-sm); color: var(--text-muted); line-height: 1.5; min-height: 42px; }
   .ppt-price { display: flex; align-items: baseline; gap: 5px; margin-top: 4px; }
-  .ppt-amount { font-family: var(--font-display); font-size: clamp(40px, 4.6vw, 56px); font-weight: 500; letter-spacing: -.055em; line-height: 1; }
-  .ppt-per { font-size: var(--fs-sm); color: var(--text-dim); }
-  .ppt-billed { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-dim); min-height: 14px; }
+  .ppt-amount { font-family: var(--font-display); font-size: clamp(40px, 4.6vw, var(--fs-display-lg)); font-weight: 600; letter-spacing: -0.032em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .ppt-per { font-size: var(--fs-body-sm); color: var(--text-dim); }
+  .ppt-billed { font-size: var(--fs-caption); color: var(--text-dim); min-height: 14px; }
   .ppt-cta { width: 100%; margin-top: 4px; }
   .ppt-features { list-style: none; margin: 8px 0 0; padding: 14px 0 0; border-top: 1px solid var(--line); display: grid; gap: 9px; }
-  .ppt-features li { display: flex; gap: 8px; align-items: flex-start; font-size: var(--fs-sm); color: var(--text-muted); line-height: 1.45; }
+  .ppt-features li { display: flex; gap: 8px; align-items: flex-start; font-size: var(--fs-body-sm); color: var(--text-muted); line-height: 1.5; }
   .ppt-features svg { color: var(--success); flex: none; margin-top: 1px; }
 
   .pricing-section { padding-top: 20px; }
   .pricing-note {
     display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
-    margin-top: 22px; padding: 16px 20px; border-radius: 16px;
+    margin-top: var(--space-lg); padding: var(--space-md) 20px; border-radius: var(--r-lg);
   }
-  .pricing-note svg { color: var(--accent-text); flex: none; }
+  .pricing-note svg { color: var(--text-dim); flex: none; }
   .pricing-note p { flex: 1; min-width: 240px; font-size: var(--fs-sm); color: var(--text-muted); line-height: 1.55; }
   .pricing-note p strong { color: var(--text); font-weight: 500; }
-  .pricing-note a { display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-sm); color: var(--text); white-space: nowrap; }
-  .pricing-note a:hover { color: var(--accent-text); }
+  .pricing-note a { display: inline-flex; align-items: center; gap: 5px; min-height: var(--tap); font-size: var(--fs-body-sm); color: var(--text); white-space: nowrap; text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 4px; }
+  .pricing-note a:hover { text-decoration-thickness: 2px; }
 
   .compare-section { padding-top: 40px; }
-  .compare { border-radius: 20px; overflow: hidden; }
+  .compare { border-radius: var(--r-lg); overflow: hidden; }
   .compare-head, .compare-row {
     display: grid; grid-template-columns: 1.6fr repeat(3, 1fr); gap: 10px;
     align-items: center; padding: 12px 20px; font-size: var(--fs-sm);
   }
   .compare-head {
-    font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: .08em; text-transform: uppercase;
+    font-size: var(--fs-eyebrow); font-weight: 500; letter-spacing: 0.4px;
     color: var(--text-dim); border-bottom: 1px solid var(--line); padding-block: 16px;
   }
   .compare-head span:not(:first-child) { text-align: center; }
   .compare-head .featured { color: var(--text); }
   .compare-group {
-    font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: .1em; text-transform: uppercase;
-    color: var(--text-dim); padding: 18px 20px 6px; border-top: 1px solid var(--line); background: rgba(255,255,255,.015);
+    font-size: var(--fs-eyebrow); font-weight: 500; letter-spacing: 0.4px;
+    color: var(--text); padding: 18px 20px 6px; border-top: 1px solid var(--line); background: var(--surface-2);
   }
-  .compare-row { color: var(--text-muted); border-top: 1px solid rgba(255,255,255,.03); }
-  .compare-row:hover { background: rgba(255,255,255,.02); }
-  .compare-row > span:not(:first-child) { text-align: center; color: var(--text-dim); font-family: var(--font-mono); font-size: var(--fs-xs); display: flex; align-items: center; justify-content: center; align-self: stretch; }
+  .compare-row { color: var(--text-muted); border-top: 1px solid var(--line); }
+  .compare-row:hover { background: var(--surface-2); }
+  .compare-row > span:not(:first-child) { text-align: center; color: var(--text-dim); font-size: var(--fs-caption); display: flex; align-items: center; justify-content: center; align-self: stretch; }
   .compare-row > span.featured { color: var(--text); }
   .compare-row svg { color: var(--success); }
 
   .faq-wrap { display: grid; grid-template-columns: .8fr 1.2fr; gap: clamp(30px, 6vw, 80px); align-items: start; }
   .faq-copy { display: flex; flex-direction: column; gap: 16px; position: sticky; top: 100px; }
-  .inline-link { color: var(--text); border-bottom: 1px solid var(--line-strong); }
-  .inline-link:hover { color: var(--accent-text); border-color: var(--accent); }
+  .inline-link { color: var(--text); text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 4px; }
+  .inline-link:hover { text-decoration-thickness: 2px; }
   .pfaq-list { display: grid; gap: 8px; }
-  .pfaq-item { border: 1px solid var(--line); border-radius: 14px; background: rgba(255,255,255,.02); overflow: hidden; transition: border-color .25s, background .25s; }
-  .pfaq-item:hover { border-color: var(--line-strong); }
-  .pfaq-q { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; padding: 15px 17px; text-align: left; font-size: var(--fs-base); font-weight: 500; color: var(--text); }
+  .pfaq-item { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); overflow: hidden; transition: background .15s; }
+  .pfaq-item:hover { background: var(--surface-2); }
+  .pfaq-q { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: var(--tap); padding: 14px 16px; text-align: left; font-size: var(--fs-body); font-weight: 500; color: var(--text); }
+  .pfaq-q:focus-visible { outline-offset: -2px; }
   .pfaq-chev { color: var(--text-dim); transition: transform .3s var(--ease); flex: none; }
   .pfaq-item.open .pfaq-chev { transform: rotate(180deg); }
-  .pfaq-a { padding: 0 17px 16px; font-size: var(--fs-md); line-height: 1.65; color: var(--text-muted); max-width: 68ch; }
+  .pfaq-a { padding: 0 16px 16px; font-size: var(--fs-body-sm); line-height: 1.5; color: var(--text-muted); max-width: 68ch; }
 
-  .enterprise { position: relative; overflow: hidden; border-radius: 26px; padding: clamp(28px, 4vw, 52px); display: flex; align-items: center; justify-content: space-between; gap: 30px; flex-wrap: wrap; }
-  .ent-glow { position: absolute; width: 420px; height: 300px; right: -80px; top: -120px; background: radial-gradient(circle, rgba(234, 234, 234, .22), transparent 65%); filter: blur(60px); pointer-events: none; }
+  /* DESIGN.md cta-banner: surface-1, 12px corners, 48px padding. */
+  .enterprise { position: relative; border-radius: var(--r-lg); padding: clamp(24px, 4vw, var(--space-xxl)); display: flex; align-items: center; justify-content: space-between; gap: var(--space-xl); flex-wrap: wrap; }
   .ent-copy { display: flex; flex-direction: column; gap: 12px; max-width: 58ch; position: relative; }
   .ent-actions { display: flex; gap: 9px; flex-wrap: wrap; position: relative; }
 
@@ -232,8 +228,8 @@ const { t, l, locale } = useI18n(Astro.url);
     .faq-copy { position: static; }
   }
   @media (max-width: 720px) {
-    .compare-head, .compare-row { grid-template-columns: 1.4fr repeat(3, .8fr); padding-inline: 12px; font-size: var(--fs-xs); }
-    .compare-row > span:not(:first-child) { font-size: var(--fs-xs); }
-    .pricing-hero { padding-top: 130px; }
+    .compare-head, .compare-row { grid-template-columns: 1.4fr repeat(3, .8fr); padding-inline: 12px; font-size: var(--fs-caption); }
+    .compare-row > span:not(:first-child) { font-size: var(--fs-caption); }
+    .pricing-hero { padding-top: 112px; }
   }
 </style>

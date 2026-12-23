@@ -9,7 +9,7 @@ const { t, l } = useI18n(Astro.url);
 ---
 
 <header class="nav-shell">
-  <nav class="nav-pill glass" aria-label={t("Main")}>
+  <nav class="nav-pill" aria-label={t("Main")}>
     <a href={l('/')} class="nav-brand" aria-label={t("Intelligence home")}><Logo /></a>
 
     <ul class="nav-links">
@@ -29,7 +29,7 @@ const { t, l } = useI18n(Astro.url);
         <span class="menu-open"><Icon name="menu" size={20} /></span>
         <span class="menu-close"><Icon name="x" size={20} /></span>
       </summary>
-      <div class="mobile-panel glass-solid">
+      <div class="mobile-panel">
         <ul>
           {marketingNav.map((item) => (
             <li><a href={l(item.href)}>{t(item.label)}</a></li>
@@ -47,34 +47,32 @@ const { t, l } = useI18n(Astro.url);
 </header>
 
 <style>
+  /* DESIGN.md top-nav: fixed canvas bar, 56px, hairline bottom edge. */
   .nav-shell {
     position: fixed;
-    inset: 18px 0 auto;
+    inset: 0 0 auto;
     z-index: 100;
     display: flex;
     justify-content: center;
-    padding-inline: 20px;
-    pointer-events: none;
+    border-block-end: 1px solid var(--line);
+    background: var(--bg);
   }
   .nav-pill {
-    pointer-events: auto;
-    width: min(100%, var(--max));
-    height: 58px;
+    width: min(100% - 40px, var(--max));
+    height: var(--nav-h);
     display: flex;
     align-items: center;
-    gap: 24px;
-    padding: 0 12px 0 20px;
-    border-radius: var(--r-pill);
-    background: rgba(10, 10, 12, 0.96);
+    gap: var(--space-lg);
   }
   .nav-brand {
     display: flex;
     align-items: center;
+    min-height: var(--tap);
   }
   .nav-links {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--space-xxs);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -84,21 +82,21 @@ const { t, l } = useI18n(Astro.url);
   .nav-link {
     display: inline-flex;
     align-items: center;
-    height: 34px;
-    padding: 0 13px;
-    border-radius: var(--r-pill);
+    min-height: var(--tap);
+    padding: 0 var(--space-sm);
+    border-radius: var(--r-md);
     color: var(--text-muted);
-    font-size: var(--fs-base);
-    transition: color 0.2s, background 0.2s;
+    font-size: var(--fs-body-sm);
+    transition: color 0.15s, background 0.15s;
   }
   .nav-link:hover {
     color: var(--text);
-    background: var(--surface-2);
+    background: var(--surface-3);
   }
   .nav-actions {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--space-xs);
   }
   .nav-mobile {
     display: none;
@@ -108,11 +106,15 @@ const { t, l } = useI18n(Astro.url);
     list-style: none;
     display: grid;
     place-items: center;
-    width: 38px;
-    height: 38px;
-    border-radius: 50%;
+    width: var(--tap);
+    height: var(--tap);
+    border-radius: var(--r-md);
     color: var(--text-muted);
     cursor: pointer;
+  }
+  .nav-mobile summary:hover {
+    background: var(--surface-3);
+    color: var(--text);
   }
   .nav-mobile summary::-webkit-details-marker {
     display: none;
@@ -126,26 +128,31 @@ const { t, l } = useI18n(Astro.url);
   .nav-mobile[open] .menu-close {
     display: inline-flex;
   }
+  /* Dropdown on surface-3 (DESIGN.md elevation level 3). */
   .mobile-panel {
     position: absolute;
     right: 0;
-    top: calc(100% + 12px);
+    top: calc(100% + 6px);
     width: min(84vw, 300px);
-    padding: 14px;
+    padding: var(--space-sm);
+    border: 1px solid var(--line);
     border-radius: var(--r-lg);
+    background: var(--surface-3);
   }
   .mobile-panel ul {
     list-style: none;
-    margin: 0 0 12px;
+    margin: 0 0 var(--space-sm);
     padding: 0;
     display: grid;
   }
   .mobile-panel li a {
-    display: block;
-    padding: 11px 12px;
-    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    min-height: var(--tap);
+    padding: 0 var(--space-sm);
+    border-radius: var(--r-md);
     color: var(--text-muted);
-    font-size: var(--fs-base);
+    font-size: var(--fs-body);
   }
   .mobile-panel li a:hover {
     background: var(--surface-2);
@@ -153,7 +160,7 @@ const { t, l } = useI18n(Astro.url);
   }
   .mobile-actions {
     display: grid;
-    gap: 8px;
+    gap: var(--space-xs);
   }
   @media (max-width: 900px) {
     .nav-links,
@@ -165,8 +172,7 @@ const { t, l } = useI18n(Astro.url);
       margin-left: auto;
     }
     .nav-pill {
-      height: 54px;
-      padding: 0 10px 0 16px;
+      width: min(100% - 32px, var(--max));
     }
   }
 </style>

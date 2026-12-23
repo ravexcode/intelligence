@@ -35,8 +35,6 @@ const { t, l } = useI18n(Astro.url);
 >
   <div class="legal-page">
     <header class="legal-hero">
-      <div class="grid-lines"></div>
-      <div class="glow-orb legal-glow"></div>
       <div class="container legal-hero-inner">
         <h1 class="display-lg">{t("Terms of Service")}</h1>
         <p class="legal-sub">
@@ -307,19 +305,8 @@ const { t, l } = useI18n(Astro.url);
 
   .legal-hero {
     position: relative;
-    padding: 150px 0 54px;
+    padding: 136px 0 48px;
     border-bottom: 1px solid var(--line);
-    overflow: hidden;
-  }
-  .legal-glow {
-    width: 520px;
-    height: 520px;
-    top: -300px;
-    right: -120px;
-    background: radial-gradient(circle, rgba(234, 234, 234, 0.22), transparent 65%);
-  }
-  .legal-hero .grid-lines {
-    opacity: 0.22;
   }
   .legal-hero-inner {
     position: relative;
@@ -370,10 +357,9 @@ const { t, l } = useI18n(Astro.url);
     scrollbar-width: thin;
   }
   .toc-title {
-    font-family: var(--font-mono);
-    font-size: var(--fs-xs);
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+    font-size: var(--fs-eyebrow);
+    font-weight: 500;
+    letter-spacing: 0.4px;
     color: var(--text-dim);
     padding-left: 9px;
   }
@@ -387,8 +373,9 @@ const { t, l } = useI18n(Astro.url);
   .legal-toc a {
     display: flex;
     gap: 10px;
-    padding: 7px 9px;
-    border-radius: 8px;
+    min-height: 32px;
+    padding: 6px 9px;
+    border-radius: var(--r-md);
     font-size: var(--fs-md);
     line-height: 1.45;
     color: var(--text-muted);
@@ -406,12 +393,12 @@ const { t, l } = useI18n(Astro.url);
     background: var(--surface);
   }
   .legal-toc a:hover span {
-    color: var(--accent-text);
+    color: var(--text);
   }
   .toc-contact {
     padding: 14px;
     border: 1px solid var(--line);
-    border-radius: 12px;
+    border-radius: var(--r-lg);
     background: var(--surface);
     font-size: var(--fs-sm);
     color: var(--text-muted);
@@ -420,14 +407,17 @@ const { t, l } = useI18n(Astro.url);
   .toc-contact a {
     display: inline-block;
     margin-top: 4px;
-    color: var(--accent-text);
+    color: var(--text);
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-underline-offset: 4px;
   }
 
   .legal-prose {
     max-width: 760px;
     min-width: 0;
-    font-size: var(--fs-lg);
-    line-height: 1.75;
+    font-size: var(--fs-body);
+    line-height: 1.6;
     color: var(--text-muted);
   }
   .legal-prose section {
@@ -441,8 +431,8 @@ const { t, l } = useI18n(Astro.url);
   .legal-prose h2 {
     display: flex;
     gap: 12px;
-    font-size: clamp(21px, 2.2vw, 27px);
-    letter-spacing: -0.03em;
+    font-size: clamp(22px, 2.2vw, var(--fs-headline));
+    letter-spacing: -0.6px;
     color: var(--text);
     margin-bottom: 14px;
   }
@@ -450,12 +440,12 @@ const { t, l } = useI18n(Astro.url);
     font-family: var(--font-mono);
     font-size: var(--fs-sm);
     font-weight: 400;
-    letter-spacing: 0.04em;
-    color: var(--accent-text);
+    letter-spacing: 0;
+    color: var(--text-dim);
     padding-top: 10px;
   }
   .legal-prose h3 {
-    font-size: 16px;
+    font-size: var(--fs-body);
     color: var(--text);
     letter-spacing: -0.01em;
     margin: 24px 0 8px;
@@ -476,15 +466,15 @@ const { t, l } = useI18n(Astro.url);
     color: var(--text);
     font-weight: 500;
   }
+  /* Link emphasis: ink text, red underline. */
   .legal-prose a {
-    color: var(--accent-text);
+    color: var(--text);
     text-decoration: underline;
-    text-underline-offset: 3px;
-    text-decoration-color: rgba(236, 5, 5, 0.35);
-    transition: text-decoration-color 0.2s;
+    text-underline-offset: 4px;
+    text-decoration-color: var(--accent);
   }
   .legal-prose a:hover {
-    text-decoration-color: var(--accent);
+    text-decoration-thickness: 2px;
   }
   .legal-prose code {
     font-family: var(--font-mono);
@@ -492,8 +482,8 @@ const { t, l } = useI18n(Astro.url);
     background: var(--surface-2);
     border: 1px solid var(--line);
     padding: 1px 6px;
-    border-radius: 5px;
-    color: #ff5a52;
+    border-radius: var(--r-xs);
+    color: var(--text);
   }
 
   .legal-note {
@@ -501,14 +491,14 @@ const { t, l } = useI18n(Astro.url);
     gap: 12px;
     padding: 16px 18px;
     margin-bottom: 42px;
-    border-radius: 14px;
-    border: 1px solid rgba(234, 234, 234, 0.22);
-    background: rgba(234, 234, 234, 0.07);
+    border-radius: var(--r-lg);
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
     font-size: var(--fs-md);
     line-height: 1.65;
   }
   .legal-note :global(svg) {
-    color: var(--accent-2);
+    color: var(--text);
     flex: none;
     margin-top: 2px;
   }
@@ -520,13 +510,14 @@ const { t, l } = useI18n(Astro.url);
   .legal-contact {
     margin-top: 20px;
     padding: 22px;
-    border-radius: 18px;
+    border-radius: var(--r-lg);
     border: 1px solid var(--line);
-    background: linear-gradient(150deg, var(--surface-2), var(--surface));
+    background: var(--surface);
+    box-shadow: var(--edge-highlight);
   }
   .legal-contact h3 {
     margin: 0 0 4px;
-    font-size: 17px;
+    font-size: var(--fs-body-lg);
     color: var(--text);
   }
   .legal-contact > p {
@@ -544,21 +535,21 @@ const { t, l } = useI18n(Astro.url);
     grid-template-columns: auto 1fr;
     gap: 4px 9px;
     align-items: center;
+    min-height: var(--tap);
     padding: 12px 14px;
-    border-radius: 11px;
+    border-radius: var(--r-md);
     border: 1px solid var(--line);
-    background: rgba(255, 255, 255, 0.02);
+    background: var(--surface-2);
     font-size: var(--fs-md);
     color: var(--text);
     text-decoration: none;
     transition: border-color 0.2s, background 0.2s;
   }
   .legal-contact-grid a:hover {
-    border-color: var(--line-strong);
-    background: var(--surface-2);
+    background: var(--surface-3);
   }
   .legal-contact-grid a :global(svg) {
-    color: var(--accent-text);
+    color: var(--text-dim);
   }
   .legal-contact-grid a span {
     grid-column: 2;
@@ -576,7 +567,7 @@ const { t, l } = useI18n(Astro.url);
       max-height: none;
       padding: 18px;
       border: 1px solid var(--line);
-      border-radius: 16px;
+      border-radius: var(--r-lg);
       background: var(--surface);
       overflow: visible;
     }
