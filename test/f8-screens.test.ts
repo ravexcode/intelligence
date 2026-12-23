@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import { allConfirmed, changeText } from '../src/components/islands/app/erd-lab';
+import { isPlanning } from '../src/components/islands/app/planner';
 import { createTranslate } from '../src/i18n/core';
 import { appEs } from '../src/i18n/es-app';
 
@@ -19,5 +20,13 @@ describe('ERD changes', () => {
     expect(allConfirmed(['User', 'Role'], new Set(['User']))).toBe(false);
     expect(allConfirmed(['User', 'Role'], new Set(['Role', 'User']))).toBe(true);
     expect(allConfirmed([], new Set())).toBe(true);
+  });
+});
+
+describe('Planner', () => {
+  it('keeps polling only while the worker plans', () => {
+    expect(isPlanning('DRAFT')).toBe(true);
+    expect(isPlanning('PLANNING')).toBe(true);
+    for (const status of ['NEEDS_INPUT', 'READY', 'APPROVED', 'REJECTED', 'FAILED'] as const) expect(isPlanning(status)).toBe(false);
   });
 });

@@ -5,6 +5,7 @@ import ApprovalsView from '../../components/islands/app/approvals';
 import ErdView from '../../components/islands/app/erd';
 import { IssuesView, RepositoriesView } from '../../components/islands/app/github';
 import KanbanView from '../../components/islands/app/kanban';
+import PlannerView from '../../components/islands/app/planner';
 import RunsView from '../../components/islands/app/runs';
 import UsageView from '../../components/islands/app/usage';
 import WorkflowsView from '../../components/islands/app/workflows';
@@ -32,6 +33,7 @@ const { t, l, locale } = useI18n(Astro.url);
   {section.id === 'repositories' && <RepositoriesView lang={locale} client:load />}
   {section.id === 'issues' && <IssuesView lang={locale} client:load />}
   {section.id === 'erd' && <ErdView lang={locale} client:load />}
+  {section.id === 'planner' && <PlannerView lang={locale} client:load />}
   {
     !section.ready && (
       <>

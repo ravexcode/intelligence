@@ -478,3 +478,7 @@ a.ap-pill.accent:hover { background: var(--surface-3); }
 .erd-confirm { display: grid; gap: 8px; margin: 0; padding: 12px 16px; border: 1px solid var(--line-strong); border-radius: var(--r-md); }
 .erd-confirm legend { padding-inline: 4px; color: var(--text); }
 #erd-assistant { display: flex; align-items: center; gap: 8px; }
+.pl-task summary code { color: var(--text-muted); }
+.pl-answers { display: grid; gap: 12px; margin: 0; }
+.pl-answers dt { color: var(--text-muted); font-size: var(--fs-sm); }
+.pl-answers dd { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }

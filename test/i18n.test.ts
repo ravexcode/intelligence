@@ -13,6 +13,7 @@ import { LINK_TYPES, PRIORITIES } from '../src/components/islands/app/kanban';
 import { ROLE_LABELS } from '../src/components/islands/app/members';
 import { PROBLEMS } from '../src/components/islands/app/workflow-editor';
 import { CHANGE_TEXT, MIGRATION_STATUS } from '../src/components/islands/app/erd-lab';
+import { PLAN_STATUS } from '../src/components/islands/app/planner';
 import { appSections } from '../src/data/site';
 
 /** Texts the islands translate through a variable, so the literal scan below misses them. */
@@ -23,6 +24,7 @@ const extraTexts: string[] = [
   ...Object.values(PROBLEMS),
   ...Object.values(CHANGE_TEXT),
   ...Object.values(MIGRATION_STATUS),
+  ...Object.values(PLAN_STATUS),
   ...Object.values(TOOL_TEXT).flatMap((tool) => [tool.label, tool.description]),
   ...Object.values(SETUP_ERRORS),
   ...PRIORITIES.map((item) => item.label),

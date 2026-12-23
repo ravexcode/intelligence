@@ -73,6 +73,7 @@ export const appSections: AppSection[] = [
   { id: 'repositories', title: 'Repositories', description: 'GitHub repositories this workspace can read.', icon: 'branch', ready: true },
   { id: 'erd', title: 'Database ERD', description: 'Import a Prisma schema, inspect its tables and relations, and export it again.', icon: 'database', ready: true },
   { id: 'issues', title: 'Issues', description: 'GitHub issues of your repositories, ready to hand to an agent.', icon: 'circle-check', ready: true },
+  { id: 'planner', title: 'Planner', description: 'Turn an objective, an issue or a repository into a plan, answer its questions and approve it into cards.', icon: 'list', ready: true },
 ];
 
 export const pricing = [
