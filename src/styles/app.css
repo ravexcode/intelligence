@@ -488,3 +488,14 @@ a.ap-pill.accent:hover { background: var(--surface-3); }
 .tp-item .btn { justify-self: start; }
 .tp-head { display: grid; gap: 8px; justify-items: start; }
 .tp-head h2 { margin: 0; font-size: var(--fs-card-title); line-height: 1.2; }
+.mcp-server { flex-wrap: wrap; padding-block: 12px; }
+.mcp-tools { flex-basis: 100%; display: grid; gap: 12px; justify-items: start; }
+.mcp-tools .ap-form { width: 100%; }
+.pj-list li { padding-block: 10px; }
+.pj-list li > span:first-child { flex-direction: column; align-items: flex-start; }
+.pj-edit, .pj-delete { flex-basis: 100%; margin-block: 8px; }
+.ws-danger { display: grid; gap: 12px; margin-block-start: 32px; padding: 20px; border: 1px solid var(--line-strong); border-radius: var(--r-lg); }
+.ws-danger > * { margin: 0; }
+.ws-danger .btn { justify-self: start; }
+.ws-test { grid-column: 1 / -1; }
+.ws-test p { margin: 4px 0 0; }

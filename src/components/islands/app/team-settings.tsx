@@ -5,6 +5,7 @@ import { refreshSession } from '../../../lib/session';
 import { MembersSection, ROLE_LABELS, canManage } from './members';
 import { ErrorNote, NewWorkspaceForm, PageHead, SaveRow, Section, WithWorkspace, useAction, type Ready } from './ui';
 import { IntegrationsSection, LimitsSection, canManageWorkspace } from './workspace-settings';
+import { ChannelsSection, DataSection, McpSection, ProjectsSection } from './team-admin';
 
 function TeamDetails({ i18n, workspace }: Ready) {
   const { t } = i18n;
@@ -71,6 +72,22 @@ function TeamSettings(ready: Ready) {
       <Section id="integrations" title={t('Integrations')} text={t('Model provider keys and databases shared by everyone in this workspace.')}>
         <IntegrationsSection i18n={i18n} workspaceId={workspace.id} role={workspace.role} />
       </Section>
+      <Section id="projects" title={t('Projects')} text={t('Rename projects. Owners and admins delete them with everything inside.')}>
+        <ProjectsSection i18n={i18n} workspace={workspace} />
+      </Section>
+      {canManageWorkspace(workspace.role) && (
+        <Section id="channels" title={t('Slack and Discord')} text={t('Send failed runs, approval requests and budget alerts to a channel.')}>
+          <ChannelsSection i18n={i18n} workspaceId={workspace.id} />
+        </Section>
+      )}
+      <Section id="mcp" title={t('MCP servers')} text={t('External tool servers agents may call. Only the tools you allow are offered to them.')}>
+        <McpSection i18n={i18n} workspaceId={workspace.id} manage={canManageWorkspace(workspace.role)} />
+      </Section>
+      {canManageWorkspace(workspace.role) && (
+        <Section id="data" title={t('Workspace data')} text={t('Export everything to a file. The owner can delete the workspace.')}>
+          <DataSection i18n={i18n} workspace={workspace} />
+        </Section>
+      )}
       <Section id="workspace" title={t('New workspace')} text={t('Start another team with its own projects and members.')}>
         <NewWorkspaceForm i18n={i18n} />
       </Section>

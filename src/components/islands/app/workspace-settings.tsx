@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import type { AppI18n } from '../../../i18n/app';
 import { api, type Integration, type ProviderInfo, type SavedSecret, type WorkspaceLimits, type WorkspaceRole } from '../../../lib/api';
 import { SecretList } from './user-settings';
+import { ConnectionTestForm } from './team-admin';
 import { ErrorNote, Field, Loading, formatCost, formatDate, useAction, useLoad } from './ui';
 
 /** Workspace limits (C10, C11) and workspace integrations (C12) for Team settings. */
@@ -184,6 +185,7 @@ export function IntegrationsSection({ i18n, workspaceId, role }: { i18n: AppI18n
       {llm.length === 0 ? <p class="ap-none">{t('No workspace keys. Runs use the key of the member who starts them.')}</p> : <SecretList i18n={i18n} items={llm} remove={remove} />}
       <h3 class="ap-kicker">{t('Databases')}</h3>
       {databases.length === 0 ? <p class="ap-none">{t('No workspace databases.')}</p> : <SecretList i18n={i18n} items={databases} remove={remove} />}
+      {manage && databases.length > 0 && <ConnectionTestForm i18n={i18n} workspaceId={workspaceId} databases={databases} />}
       {manage ? (
         <>
           <details class="ag-add">
