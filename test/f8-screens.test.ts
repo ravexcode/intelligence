@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import { allConfirmed, changeText } from '../src/components/islands/app/erd-lab';
 import { isPlanning } from '../src/components/islands/app/planner';
+import { formatSize } from '../src/components/islands/app/library';
 import { createTranslate } from '../src/i18n/core';
 import { appEs } from '../src/i18n/es-app';
 
@@ -28,5 +29,13 @@ describe('Planner', () => {
     expect(isPlanning('DRAFT')).toBe(true);
     expect(isPlanning('PLANNING')).toBe(true);
     for (const status of ['NEEDS_INPUT', 'READY', 'APPROVED', 'REJECTED', 'FAILED'] as const) expect(isPlanning(status)).toBe(false);
+  });
+});
+
+describe('Files', () => {
+  it('formats sizes', () => {
+    expect(formatSize(512, 'en')).toBe('512 B');
+    expect(formatSize(1536, 'en')).toBe('1.5 KB');
+    expect(formatSize(5 * 1024 * 1024, 'en')).toBe('5 MB');
   });
 });

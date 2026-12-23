@@ -7,8 +7,10 @@ import {
   ClipboardList,
   Database,
   FastForward,
+  FileArchive,
   FolderGit2,
   Gauge,
+  LayoutTemplate,
   MousePointer2,
   Network,
   Settings,
@@ -40,6 +42,7 @@ const groups = [
     items: [
       { id: 'dashboard', title: 'Dashboard', href: '/dashboard', icon: Gauge, ready: true },
       section('workflows', Network),
+      section('templates', LayoutTemplate),
       section('runs', FastForward),
       section('approvals', CircleCheck),
     ],
@@ -59,6 +62,7 @@ const groups = [
     items: [
       section('kanban', SquareKanban),
       section('usage', ChartColumn),
+      section('artifacts', FileArchive),
       { id: 'people', title: 'Members', href: '/user/profiles', icon: UsersRound, ready: true },
       { id: 'settings', title: 'Settings', href: '/dashboard/settings', icon: Settings, ready: true },
     ],

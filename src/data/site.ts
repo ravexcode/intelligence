@@ -74,6 +74,8 @@ export const appSections: AppSection[] = [
   { id: 'erd', title: 'Database ERD', description: 'Import a Prisma schema, inspect its tables and relations, and export it again.', icon: 'database', ready: true },
   { id: 'issues', title: 'Issues', description: 'GitHub issues of your repositories, ready to hand to an agent.', icon: 'circle-check', ready: true },
   { id: 'planner', title: 'Planner', description: 'Turn an objective, an issue or a repository into a plan, answer its questions and approve it into cards.', icon: 'list', ready: true },
+  { id: 'templates', title: 'Templates', description: 'Start from a ready workflow or agent and adapt it.', icon: 'layout', ready: true },
+  { id: 'artifacts', title: 'Files', description: 'Exports and files produced by agents. Downloads use a link that expires in minutes.', icon: 'file', ready: true },
 ];
 
 export const pricing = [
