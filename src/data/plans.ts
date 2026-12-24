@@ -30,10 +30,10 @@ export const SEAT_TIERS: SeatTier[] = ['PLUS', 'PRO', 'ULTRA', 'MAX'];
 
 export const PLANS: Record<PlanId, Plan> = {
   BASIC: { id: 'BASIC', name: 'Basic', priceUsdMonthly: 0, includedMinutes: 0, vcpus: 0, memoryGb: 0, maxConcurrent: 0, platformLlmUsdMonthly: 0 },
-  PLUS: { id: 'PLUS', name: 'Plus', priceUsdMonthly: 19, includedMinutes: 300, vcpus: 1, memoryGb: 2, maxConcurrent: 1, platformLlmUsdMonthly: 4 },
-  PRO: { id: 'PRO', name: 'Pro', priceUsdMonthly: 39, includedMinutes: 900, vcpus: 2, memoryGb: 4, maxConcurrent: 2, platformLlmUsdMonthly: 8 },
-  ULTRA: { id: 'ULTRA', name: 'Ultra', priceUsdMonthly: 79, includedMinutes: 1800, vcpus: 4, memoryGb: 8, maxConcurrent: 3, platformLlmUsdMonthly: 16 },
-  MAX: { id: 'MAX', name: 'Max', priceUsdMonthly: 159, includedMinutes: 4000, vcpus: 4, memoryGb: 8, maxConcurrent: 5, platformLlmUsdMonthly: 32 },
+  PLUS: { id: 'PLUS', name: 'Plus', priceUsdMonthly: 19, includedMinutes: 300, vcpus: 1, memoryGb: 2, maxConcurrent: 1, platformLlmUsdMonthly: 6 },
+  PRO: { id: 'PRO', name: 'Pro', priceUsdMonthly: 39, includedMinutes: 900, vcpus: 2, memoryGb: 4, maxConcurrent: 2, platformLlmUsdMonthly: 12 },
+  ULTRA: { id: 'ULTRA', name: 'Ultra', priceUsdMonthly: 79, includedMinutes: 1800, vcpus: 4, memoryGb: 8, maxConcurrent: 3, platformLlmUsdMonthly: 24 },
+  MAX: { id: 'MAX', name: 'Max', priceUsdMonthly: 159, includedMinutes: 4000, vcpus: 4, memoryGb: 8, maxConcurrent: 5, platformLlmUsdMonthly: 48 },
 };
 
 export const planList: Plan[] = [PLANS.BASIC, PLANS.PLUS, PLANS.PRO, PLANS.ULTRA, PLANS.MAX];

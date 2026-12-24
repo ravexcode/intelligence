@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import { PLANS, SEAT_TIERS, planList, seatCount, seatsAiUsd, seatsMinutes, seatsPrice } from '../src/data/plans';
 import { pricingFaqs } from '../src/data/pricing';
-import { aiShare, billingState, freeSeats, safeStripeUrl } from '../src/components/islands/app/billing';
+import { aiShare, billingState, fallbackState, freeSeats, safeStripeUrl } from '../src/components/islands/app/billing';
 import { sandboxLock } from '../src/components/islands/app/coder';
 import { ERROR_TEXT, errorMessage, errorTextMessage, type CoderStatus, type PlatformLlmUsage, type SandboxAllowance } from '../src/lib/api';
 
@@ -27,7 +27,8 @@ describe('plans: the only plan config of the frontend', () => {
 
   it('the public copy makes no claim the backend does not enforce', () => {
     const copy = pricingFaqs.flatMap((item) => [item.q, item.a]).join(' ').toLowerCase();
-    for (const banned of ['unlimited', 'sso', 'saml', 'dedicated', '14 days', 'priority support', 'runs per month', '/ yr', 'save 20%', 'credits']) {
+    // "credits" is allowed now: the backend enforces included AI credits per seat (src/billing/platformLlm.ts).
+    for (const banned of ['unlimited', 'sso', 'saml', 'dedicated', '14 days', 'priority support', 'runs per month', '/ yr', 'save 20%']) {
       expect({ banned, found: copy.includes(banned) }).toEqual({ banned, found: false });
     }
   });
@@ -99,14 +100,17 @@ describe('Coder lock follows the seat', () => {
 });
 
 describe('model calls on Intelligence keys and taxes', () => {
-  it('each paid seat adds its monthly AI amount to one pool (backend plans.ts: 4/8/16/32)', () => {
-    expect(planList.map((p) => p.platformLlmUsdMonthly)).toEqual([0, 4, 8, 16, 32]);
-    expect(seatsAiUsd({ PRO: 1, PLUS: 2 })).toBe(8 + 2 * 4);
+  it('each paid seat adds its included AI credits to one pool (backend plans.ts: 6/12/24/48, ~30% of the price)', () => {
+    expect(planList.map((p) => p.platformLlmUsdMonthly)).toEqual([0, 6, 12, 24, 48]);
+    expect(seatsAiUsd({ PRO: 1, PLUS: 2 })).toBe(12 + 2 * 6);
+    for (const tier of SEAT_TIERS) expect(PLANS[tier].platformLlmUsdMonthly / PLANS[tier].priceUsdMonthly).toBeCloseTo(0.3, 1);
   });
 
-  it('the FAQ quotes the same AI amounts and says taxes are included', () => {
-    const answer = pricingFaqs.find((item) => item.q === 'Are model calls included?')?.a ?? '';
+  it('the FAQ quotes the same credits, what happens when they run out, and says taxes are included', () => {
+    const answer = pricingFaqs.find((item) => item.q === 'Are AI credits included?')?.a ?? '';
     for (const tier of SEAT_TIERS) expect(answer).toContain(`${PLANS[tier].name} $${PLANS[tier].platformLlmUsdMonthly}`);
+    expect(answer).toMatch(/provider bills you directly, not Intelligence/);
+    expect(answer).toMatch(/owner or admin can turn that fallback off/);
     expect(pricingFaqs.find((item) => item.q === 'Are taxes included?')?.a).toMatch(/^Yes\. Listed prices include taxes\./);
     expect(pricingFaqs.map((item) => item.a).join(' ')).not.toMatch(/taxes are not included|exclude taxes/i);
   });
@@ -128,6 +132,25 @@ describe('model calls on Intelligence keys and taxes', () => {
     expect(aiShare(usage(1, 1, 4))).toBe(50);
     expect(aiShare(usage(5, 0, 4))).toBe(100);
     expect(aiShare(usage(0, 0, 0))).toBe(0);
+  });
+
+  it('shows what happens when the credits run out: own key (billed by the provider) or a hard stop', () => {
+    const base: PlatformLlmUsage = {
+      eligible: true,
+      source: 'paid',
+      reason: null,
+      poolUsd: 6,
+      paidPoolUsd: 6,
+      operatorUsd: 0,
+      spentUsd: 6,
+      reservedUsd: 0,
+      remainingUsd: 0,
+      periodStart: '2026-12-10T00:00:00.000Z',
+      periodEnd: '2027-01-10T00:00:00.000Z',
+    };
+    expect(fallbackState(base)).toBeNull();
+    expect(fallbackState({ ...base, byokFallback: { enabled: true, ownKeyCalls: 3, ownKeyEstimatedUsd: 0.4 } })).toBe('own-key');
+    expect(fallbackState({ ...base, byokFallback: { enabled: false, ownKeyCalls: 0, ownKeyEstimatedUsd: 0 } })).toBe('stop');
   });
 
   it('translates the platform LLM codes, also inside stored run and playground errors', () => {

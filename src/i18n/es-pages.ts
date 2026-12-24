@@ -879,12 +879,12 @@ export const pagesEs: Record<string, string> = {
   "1 sandbox at a time": "1 sandbox a la vez",
   "{n} sandboxes at a time": "{n} sandboxes a la vez",
   "Everything in Basic": "Todo lo de Basic",
-  "Up to ${usd} a month of model calls on Intelligence’s keys, into the workspace AI pool":
-    "Hasta ${usd} al mes en llamadas a modelos con las llaves de Intelligence, para la bolsa de IA del workspace",
+  "Includes ${usd} of AI credits a month (about 30% of the price), into the workspace pool":
+    "Incluye ${usd} de créditos de IA al mes (cerca del 30% del precio), para la bolsa del workspace",
   "Billed monthly · taxes included": "Cobro mensual · impuestos incluidos",
-  "Model calls: your key first, ours with a seat.": "Llamadas a modelos: primero tu llave; la nuestra, con asiento.",
-  "A workspace or personal provider key is always used first and never counts against a plan. Only members with a paid seat can run on Intelligence’s keys, up to the AI pool of the workspace’s seats for the period. When it runs out, calls on our keys stop until the next period; there are no overage charges.":
-    "Siempre se usa primero una llave de proveedor del workspace o personal, y nunca cuenta contra un plan. Solo los miembros con asiento de pago pueden usar las llaves de Intelligence, hasta la bolsa de IA de los asientos del workspace en el periodo. Cuando se agota, las llamadas con nuestras llaves se detienen hasta el siguiente periodo; no hay cargos extra.",
+  "AI credits included, then your key.": "Créditos de IA incluidos; después, tu llave.",
+  "Every paid seat includes AI credits on Intelligence’s keys, pooled for the workspace and used first. When they run out, calls continue on your workspace or personal provider key if it serves that model, and that provider bills you directly; an owner or admin can turn this off. Without such a key, calls stop until the next period. Intelligence never charges overage. Basic always uses your own key.":
+    "Cada asiento de pago incluye créditos de IA con las llaves de Intelligence, en una bolsa del workspace que se usa primero. Cuando se agotan, las llamadas siguen con la llave de proveedor del workspace o la tuya si sirve ese modelo, y ese proveedor te factura directamente; un owner o admin puede apagarlo. Sin esa llave, las llamadas se detienen hasta el siguiente periodo. Intelligence nunca cobra excedentes. Basic siempre usa tu propia llave.",
   "/ seat / mo": "/ asiento / mes",
   "Free": "Gratis",
   "One invoice, one pool, a hard cap.": "Una factura, una bolsa, un tope duro.",
@@ -902,7 +902,9 @@ export const pagesEs: Record<string, string> = {
   "Kanban, GitHub and ERD": "Kanban, GitHub y ERD",
   "MCP server": "Servidor MCP",
   "Coder in a cloud sandbox": "Coder en un sandbox en la nube",
-  "Model calls on Intelligence’s keys (per seat, per month)": "Llamadas a modelos con llaves de Intelligence (por asiento, al mes)",
+  "AI credits included (per seat, per month)": "Créditos de IA incluidos (por asiento, al mes)",
+  "When AI credits run out": "Cuando se agotan los créditos de IA",
+  "Your key, billed by your provider": "Tu llave, la factura tu proveedor",
   "Your own model key": "Tu propia llave de modelo",
   "Example: a team with {pro} Pro seat and {plus} Plus seats pays ${price} a month and shares {minutes} minutes.":
     "Ejemplo: un equipo con {pro} asiento Pro y {plus} asientos Plus paga ${price} al mes y comparte {minutes} minutos.",
@@ -927,9 +929,9 @@ export const pagesEs: Record<string, string> = {
   "What if I cancel or a payment fails?": "¿Y si cancelo o falla un pago?",
   "Cancelling from the billing portal keeps cloud computing until the end of the paid period. If a payment fails, new sandboxes pause while Stripe retries; running ones finish. If every retry fails, cloud computing stops.":
     "Si cancelas desde el portal de facturación, conservas el cómputo en la nube hasta el final del periodo pagado. Si falla un pago, los sandboxes nuevos se pausan mientras Stripe reintenta; los que corren terminan. Si fallan todos los reintentos, el cómputo en la nube se detiene.",
-  "Are model calls included?": "¿Las llamadas a modelos están incluidas?",
-  "Your workspace or personal provider key is always used first; your provider bills you and it never counts against a plan. Members with a paid seat can also run on Intelligence’s keys: each seat adds a monthly amount to one AI pool for the workspace (Plus $4, Pro $8, Ultra $16, Max $32). When the pool runs out, calls on our keys stop until the next period. Basic always needs your own key. You can also set a monthly model budget per workspace.":
-    "Siempre se usa primero la llave de proveedor del workspace o la tuya; tu proveedor te factura y nunca cuenta contra un plan. Los miembros con asiento de pago también pueden usar las llaves de Intelligence: cada asiento suma un monto mensual a una bolsa de IA del workspace (Plus $4, Pro $8, Ultra $16, Max $32). Cuando la bolsa se agota, las llamadas con nuestras llaves se detienen hasta el siguiente periodo. Basic siempre necesita tu propia llave. También puedes fijar un presupuesto mensual de modelos por workspace.",
+  "Are AI credits included?": "¿Los créditos de IA están incluidos?",
+  "Yes, on paid seats. Each seat includes AI credits on Intelligence’s keys, added to one pool for the workspace (Plus $6, Pro $12, Ultra $24, Max $48 a month) and used first. When the pool runs out, calls continue on your workspace or personal provider key if it serves that model; that provider bills you directly, not Intelligence. An owner or admin can turn that fallback off; then calls stop until the next period. Models the credits don’t cover always use your own key. Unused credits don’t carry over. Basic always needs your own key.":
+    "Sí, en los asientos de pago. Cada asiento incluye créditos de IA con las llaves de Intelligence, que se suman a una bolsa del workspace (Plus $6, Pro $12, Ultra $24, Max $48 al mes) y se usan primero. Cuando la bolsa se agota, las llamadas siguen con la llave de proveedor del workspace o la tuya si sirve ese modelo; ese proveedor te factura directamente, no Intelligence. Un owner o admin puede apagar ese respaldo; entonces las llamadas se detienen hasta el siguiente periodo. Los modelos que los créditos no cubren siempre usan tu propia llave. Los créditos no usados no se acumulan. Basic siempre necesita tu propia llave.",
   "Are taxes included?": "¿Los impuestos están incluidos?",
   "Yes. Listed prices include taxes. Stripe charges exactly the price on this page; nothing is added at checkout.":
     "Sí. Los precios publicados incluyen impuestos. Stripe cobra exactamente el precio de esta página; no se suma nada al pagar.",
@@ -949,6 +951,6 @@ export const pagesEs: Record<string, string> = {
     "Los minutos de cómputo en la nube tienen un tope duro por workspace y periodo de facturación. Cuando se agotan, los sandboxes nuevos se detienen hasta el siguiente periodo. No hay cobro por excedente.",
   "Stripe may retry a failed charge and notify your billing contact. While a payment is overdue, new cloud sandboxes are paused; if every retry fails, paid features end.":
     "Stripe puede reintentar un cargo fallido y avisar a tu contacto de facturación. Mientras un pago está vencido, los sandboxes nuevos en la nube se pausan; si fallan todos los reintentos, las funciones de pago terminan.",
-  "Model calls use your workspace’s or your own provider keys (BYOK) first; that provider bills you directly and their terms apply. Members with a paid seat may also use Intelligence’s model keys up to the monthly AI amount of the workspace’s seats shown on the pricing page. That amount has a hard stop per billing period, no overage billing, and unused amounts don’t carry over. Without a paid seat, a provider key is required.":
-    "Las llamadas a modelos usan primero las llaves de proveedor del workspace o las tuyas (BYOK); ese proveedor te factura directamente y se aplican sus términos. Los miembros con asiento de pago también pueden usar las llaves de modelos de Intelligence hasta el monto mensual de IA de los asientos del workspace que muestra la página de precios. Ese monto tiene un tope duro por periodo de facturación, sin cobro por excedente, y lo no usado no se acumula. Sin asiento de pago se requiere una llave de proveedor.",
+  "Paid seats include AI credits. Members with a paid seat use Intelligence’s model keys first, up to the monthly AI credits of the workspace’s seats shown on the pricing page. Credits have a hard stop per billing period, no overage billing, and unused credits don’t carry over. When they run out, model calls continue on your workspace’s or your own provider keys (BYOK) if one serves the model, unless an owner or admin turned that off; that usage is billed by the provider directly to you under its terms, and Intelligence doesn’t charge for it. Without a paid seat, a provider key is always required.":
+    "Los asientos de pago incluyen créditos de IA. Los miembros con asiento de pago usan primero las llaves de modelos de Intelligence, hasta los créditos de IA mensuales de los asientos del workspace que muestra la página de precios. Los créditos tienen un tope duro por periodo de facturación, sin cobro por excedente, y lo no usado no se acumula. Cuando se agotan, las llamadas a modelos siguen con las llaves de proveedor del workspace o las tuyas (BYOK) si alguna sirve el modelo, salvo que un owner o admin lo haya apagado; ese uso lo factura el proveedor directamente a ti según sus términos, e Intelligence no lo cobra. Sin asiento de pago siempre se requiere una llave de proveedor.",
 };

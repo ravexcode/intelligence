@@ -426,10 +426,10 @@ export const appEs: Record<string, string> = {
   "There is already an agent with that name.": "Ya existe un agente con ese nombre.",
   "Add a model provider key in your settings to run tests.":
     "Añade una clave de proveedor de modelos en tus ajustes para ejecutar pruebas.",
-  "Intelligence’s model keys are only for members with a paid seat. Add a workspace or personal provider key in Settings, or ask for a seat.":
-    "Las llaves de modelos de Intelligence son solo para miembros con asiento de pago. Añade una llave de proveedor del workspace o personal en Configuración, o pide un asiento.",
-  "This workspace used all the model calls included in its seats for this billing period. Use your own provider key or wait for the next period.":
-    "Este workspace usó todas las llamadas a modelos incluidas en sus asientos en este periodo de facturación. Usa tu propia llave de proveedor o espera al siguiente periodo.",
+  "Intelligence’s AI credits are only for members with a paid seat. Add a workspace or personal provider key in Settings, or ask for a seat.":
+    "Los créditos de IA de Intelligence son solo para miembros con asiento de pago. Añade una llave de proveedor del workspace o personal en Configuración, o pide un asiento.",
+  "This workspace used all the AI credits included in its seats for this period, and no own provider key took over: none serves this model, or an owner or admin turned that fallback off. Add a provider key in Settings, ask an owner to turn the fallback on, or wait for the next period.":
+    "Este workspace usó todos los créditos de IA incluidos en sus asientos en este periodo y ninguna llave propia tomó el relevo: ninguna sirve este modelo, o un owner o admin apagó ese respaldo. Añade una llave de proveedor en Configuración, pide a un owner que encienda el respaldo o espera al siguiente periodo.",
   "That model can’t run on Intelligence’s keys because its price is unknown. Choose another model or use your own provider key.":
     "Ese modelo no puede usarse con las llaves de Intelligence porque su precio es desconocido. Elige otro modelo o usa tu propia llave de proveedor.",
   "Write an input to test.": "Escribe una entrada para probar.",
@@ -1356,16 +1356,16 @@ export const appEs: Record<string, string> = {
     "Este workspace no tiene cómputo en la nube. Workflows, agentes, tableros y el servidor MCP siguen funcionando.",
   "Stripe returned an unexpected address.": "Stripe devolvió una dirección inesperada.",
   "Buy seats": "Comprar asientos",
-  "One seat per member who needs cloud computing. All included minutes go into one pool for the workspace, and each seat adds model calls on Intelligence’s keys to one AI pool. Billed monthly in USD by Stripe, taxes included; no team discount.":
-    "Un asiento por cada miembro que necesite cómputo en la nube. Todos los minutos incluidos van a una bolsa del workspace y cada asiento suma llamadas a modelos con las llaves de Intelligence a una bolsa de IA. Cobro mensual en USD por Stripe, impuestos incluidos; sin descuento por equipo.",
+  "One seat per member who needs cloud computing. All included minutes go into one pool for the workspace, and each seat adds AI credits, used first, to one pool. Billed monthly in USD by Stripe, taxes included; no team discount.":
+    "Un asiento por cada miembro que necesite cómputo en la nube. Todos los minutos incluidos van a una bolsa del workspace y cada asiento suma créditos de IA, que se usan primero, a una bolsa. Cobro mensual en USD por Stripe, impuestos incluidos; sin descuento por equipo.",
   "Sandbox": "Sandbox",
   "Minutes per seat": "Minutos por asiento",
-  "AI per seat": "IA por asiento",
+  "AI credits per seat": "Créditos de IA por asiento",
   "Price per seat": "Precio por asiento",
   "Seats": "Asientos",
   "{plan} seats": "Asientos {plan}",
-  "{seats} seats · {minutes} pool minutes and ${ai} of model calls per period · ${price} per month, taxes included":
-    "{seats} asientos · {minutes} minutos de bolsa y ${ai} en llamadas a modelos por periodo · ${price} al mes, impuestos incluidos",
+  "{seats} seats · {minutes} pool minutes and ${ai} of AI credits per period · ${price} per month, taxes included":
+    "{seats} asientos · {minutes} minutos de bolsa y ${ai} en créditos de IA por periodo · ${price} al mes, impuestos incluidos",
   "Continue to Stripe": "Continuar en Stripe",
   "Adding a seat is charged now for the rest of the period and adds its minutes to the pool in the same proportion. Removing a seat has no refund and doesn’t reduce this period’s pool; the next invoice uses the new number.":
     "Añadir un asiento se cobra ya por el resto del periodo y suma sus minutos a la bolsa en la misma proporción. Quitar un asiento no tiene reembolso ni reduce la bolsa de este periodo; la próxima factura usa la cantidad nueva.",
@@ -1393,17 +1393,29 @@ export const appEs: Record<string, string> = {
     "El equipo de Intelligence añadió {minutes} minutos por periodo y un asiento {plan} para los miembros sin asiento.",
   "Payment method, invoices and cancellation": "Método de pago, facturas y cancelación",
   "Minute pool": "Bolsa de minutos",
-  "AI pool": "Bolsa de IA",
-  "AI pool used": "Bolsa de IA usada",
-  "{used} of {total} of model calls on Intelligence’s keys used this period.":
-    "{used} de {total} en llamadas a modelos con las llaves de Intelligence usados este periodo.",
-  "You can run on Intelligence’s keys when the workspace and you have no provider key. The pool resets on {date}; when it runs out, those calls stop. Your own keys never count.":
-    "Puedes usar las llaves de Intelligence cuando ni el workspace ni tú tienen llave de proveedor. La bolsa se reinicia el {date}; cuando se agota, esas llamadas se detienen. Tus propias llaves nunca cuentan.",
-  "You don’t have a paid seat, so your runs need a workspace or personal provider key. The pool resets on {date}.":
-    "No tienes asiento de pago, así que tus runs necesitan una llave de proveedor del workspace o personal. La bolsa se reinicia el {date}.",
+  "Included AI credits": "Créditos de IA incluidos",
+  "AI credits used": "Créditos de IA usados",
+  "{used} of {total} of included AI credits used this period.":
+    "{used} de {total} en créditos de IA incluidos usados este periodo.",
+  "Your model calls use these credits first. They reset on {date}.":
+    "Tus llamadas a modelos usan primero estos créditos. Se reinician el {date}.",
+  "You don’t have a paid seat, so your runs need a workspace or personal provider key. The credits reset on {date}.":
+    "No tienes asiento de pago, así que tus runs necesitan una llave de proveedor del workspace o personal. Los créditos se reinician el {date}.",
+  "When they run out:": "Cuando se agoten:",
+  "calls continue on a workspace or personal provider key that serves the model. That provider bills you directly, not Intelligence.":
+    "las llamadas siguen con una llave de proveedor del workspace o personal que sirva el modelo. Ese proveedor te factura directamente, no Intelligence.",
+  "calls stop until {date}. An owner or admin turned off the fallback to your own keys.":
+    "las llamadas se detienen hasta el {date}. Un owner o admin apagó el respaldo con llaves propias.",
+  "{n} calls ran on your own keys after the credits ran out this period (about {usd}, billed by your provider).":
+    "{n} llamadas corrieron con llaves propias tras agotarse los créditos este periodo (unos {usd}, los factura el proveedor).",
+  "Use our own provider keys when the included AI credits run out": "Usar nuestras propias llaves de proveedor cuando se agoten los créditos de IA incluidos",
+  "On: calls continue on the workspace’s or the member’s provider key that serves the model, billed by that provider. Off: calls stop until the next period.":
+    "Encendido: las llamadas siguen con la llave de proveedor del workspace o del miembro que sirva el modelo, y la factura ese proveedor. Apagado: las llamadas se detienen hasta el siguiente periodo.",
+  "Off: when the credits run out, model calls stop until the next period, even if a provider key exists.":
+    "Apagado: cuando se agotan los créditos, las llamadas a modelos se detienen hasta el siguiente periodo, aunque exista una llave de proveedor.",
   "Only the workspace owner can buy seats.": "Solo el owner del workspace puede comprar asientos.",
-  "Model calls use the workspace’s provider key first, then the key of the member who started them; the provider bills you and they never count against a plan. Only members with a paid seat can fall back to Intelligence’s keys, up to the AI pool. Prices include taxes.":
-    "Las llamadas a modelos usan primero la llave de proveedor del workspace y después la del miembro que las inició; el proveedor te factura y nunca cuentan contra un plan. Solo los miembros con asiento de pago pueden recurrir a las llaves de Intelligence, hasta la bolsa de IA. Los precios incluyen impuestos.",
+  "Members with a paid seat use the included AI credits first, then a workspace or personal provider key if an owner or admin allows it; that provider bills that usage directly, never Intelligence. Members without a paid seat always use a provider key. Prices include taxes.":
+    "Los miembros con asiento de pago usan primero los créditos de IA incluidos y después una llave de proveedor del workspace o personal si un owner o admin lo permite; ese uso lo factura el proveedor directamente, nunca Intelligence. Los miembros sin asiento de pago siempre usan una llave de proveedor. Los precios incluyen impuestos.",
   "You don’t have a cloud computing seat in this workspace, so you can’t start Coder tasks or corrections. The owner or an admin can assign you one.":
     "No tienes asiento de cómputo en la nube en este workspace, así que no puedes iniciar tareas ni correcciones del Coder. El owner o un admin pueden asignarte uno.",
   "The last payment failed. New Coder tasks and corrections are paused while Stripe retries the charge.":

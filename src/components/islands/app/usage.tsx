@@ -86,7 +86,7 @@ function UsageData({ i18n, data, limits, ai }: { i18n: Ready['i18n']; data: Usag
       )}
       {ai && (ai.poolUsd > 0 || ai.spentUsd > 0) && (
         <section class="ap-section">
-          <h2>{t('AI pool')}</h2>
+          <h2>{t('Included AI credits')}</h2>
           <AiPoolMeter i18n={i18n} usage={ai} />
         </section>
       )}

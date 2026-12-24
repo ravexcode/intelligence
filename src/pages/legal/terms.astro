@@ -140,7 +140,7 @@ const { t, l } = useI18n(Astro.url);
             <li><strong>{t("Failed payments.")}</strong> {t("Stripe may retry a failed charge and notify your billing contact. While a payment is overdue, new cloud sandboxes are paused; if every retry fails, paid features end.")}</li>
           </ul>
           <p>
-            {t("Model calls use your workspace’s or your own provider keys (BYOK) first; that provider bills you directly and their terms apply. Members with a paid seat may also use Intelligence’s model keys up to the monthly AI amount of the workspace’s seats shown on the pricing page. That amount has a hard stop per billing period, no overage billing, and unused amounts don’t carry over. Without a paid seat, a provider key is required.")}
+            {t("Paid seats include AI credits. Members with a paid seat use Intelligence’s model keys first, up to the monthly AI credits of the workspace’s seats shown on the pricing page. Credits have a hard stop per billing period, no overage billing, and unused credits don’t carry over. When they run out, model calls continue on your workspace’s or your own provider keys (BYOK) if one serves the model, unless an owner or admin turned that off; that usage is billed by the provider directly to you under its terms, and Intelligence doesn’t charge for it. Without a paid seat, a provider key is always required.")}
           </p>
         </section>
 

@@ -18,7 +18,7 @@ const features = (id: keyof typeof PLANS): string[] => {
     t('{minutes} sandbox minutes per month into the workspace pool', { minutes: plan.includedMinutes }),
     t('Sandbox of {vcpus} vCPU and {memory} GB', { vcpus: plan.vcpus, memory: plan.memoryGb }),
     plan.maxConcurrent === 1 ? t('1 sandbox at a time') : t('{n} sandboxes at a time', { n: plan.maxConcurrent }),
-    t('Up to ${usd} a month of model calls on Intelligence’s keys, into the workspace AI pool', { usd: plan.platformLlmUsdMonthly }),
+    t('Includes ${usd} of AI credits a month (about 30% of the price), into the workspace pool', { usd: plan.platformLlmUsdMonthly }),
     t('Everything in Basic'),
   ];
 };
@@ -63,7 +63,7 @@ const features = (id: keyof typeof PLANS): string[] => {
       </div>
       <div class="pricing-note panel-1">
         <Icon name="lock" size={16} />
-        <p><strong>{t("Model calls: your key first, ours with a seat.")}</strong> {t("A workspace or personal provider key is always used first and never counts against a plan. Only members with a paid seat can run on Intelligence’s keys, up to the AI pool of the workspace’s seats for the period. When it runs out, calls on our keys stop until the next period; there are no overage charges.")}</p>
+        <p><strong>{t("AI credits included, then your key.")}</strong> {t("Every paid seat includes AI credits on Intelligence’s keys, pooled for the workspace and used first. When they run out, calls continue on your workspace or personal provider key if it serves that model, and that provider bills you directly; an owner or admin can turn this off. Without such a key, calls stop until the next period. Intelligence never charges overage. Basic always uses your own key.")}</p>
       </div>
     </div>
   </section>
@@ -107,8 +107,12 @@ const features = (id: keyof typeof PLANS): string[] => {
           {planList.map((plan) => <span class={plan.id === 'PRO' ? 'featured' : ''}>{plan.id === 'BASIC' ? '—' : <Icon name="check" size={14} />}</span>)}
         </div>
         <div class="compare-row">
-          <span>{t("Model calls on Intelligence’s keys (per seat, per month)")}</span>
+          <span>{t("AI credits included (per seat, per month)")}</span>
           {planList.map((plan) => <span class={plan.id === 'PRO' ? 'featured' : ''}>{plan.platformLlmUsdMonthly ? `$${plan.platformLlmUsdMonthly}` : '—'}</span>)}
+        </div>
+        <div class="compare-row">
+          <span>{t("When AI credits run out")}</span>
+          {planList.map((plan) => <span class={plan.id === 'PRO' ? 'featured' : ''}>{t("Your key, billed by your provider")}</span>)}
         </div>
         <div class="compare-row">
           <span>{t("Your own model key")}</span>
