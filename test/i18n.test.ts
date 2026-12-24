@@ -19,6 +19,7 @@ import { PLAN_STATUS } from '../src/components/islands/app/planner';
 import { CODER_EVENT_TEXT, CODER_STATUS } from '../src/components/islands/app/coder';
 import { CONNECTION_REASON, EVENT_TEXT } from '../src/components/islands/app/team-admin';
 import { appSections } from '../src/data/site';
+import { ESTIMATES, RUN_TEXT, STEP_TEXT, TRIAGE } from '../src/lib/landing-demo';
 
 /** Texts the islands translate through a variable, so the literal scan below misses them. */
 const extraTexts: string[] = [
@@ -42,6 +43,11 @@ const extraTexts: string[] = [
   ...Object.values(EVALUATION_STATUS),
   ...Object.values(CLOSED_TEXT),
   ...Object.values(STATE_TEXT),
+  // Landing page examples.
+  ...TRIAGE.map((node) => node.label),
+  ...Object.values(STEP_TEXT),
+  ...Object.values(RUN_TEXT),
+  ...ESTIMATES.map((item) => item.label),
 ];
 
 /** Words written the same in both languages. */

@@ -2,8 +2,17 @@
 import { useI18n } from '../i18n';
 import MarketingLayout from '../layouts/MarketingLayout.astro';
 import BlackHole from '../components/islands/BlackHole';
+import LandingRun from '../components/islands/landing/run-demo';
+import LandingPalette from '../components/islands/landing/palette-demo';
+import LandingCanvas from '../components/islands/landing/canvas-demo';
+import LandingVersions from '../components/islands/landing/versions-demo';
+import LandingStream from '../components/islands/landing/stream-demo';
+import LandingResume from '../components/islands/landing/resume-demo';
+import LandingDecision from '../components/islands/landing/decision-demo';
+import LandingBudget from '../components/islands/landing/budget-demo';
 import Icon from '../components/Icon.astro';
-import { appSections, llmProviders, nodeTypes, releaseStages, runLimits } from '../data/site';
+import { appSections, llmProviders, releaseStages, runLimits } from '../data/site';
+import '../styles/landing-demos.css';
 
 // Each step maps to a route in ../backend/src/routes/workflows.ts.
 const flow = [
@@ -15,27 +24,9 @@ const flow = [
 
 const sidebar = appSections.slice(0, 7);
 
-// Illustrative run. Node types, statuses and event names match the engine.
-const runSteps = [
-  { type: 'trigger', label: 'Start manually', state: 'Succeeded', tone: 'done' },
-  { type: 'agent', label: 'Summarize the issue', state: 'Succeeded', tone: 'done' },
-  { type: 'condition', label: 'Is it a bug?', state: 'Succeeded', tone: 'done' },
-  { type: 'human_approval', label: 'Approve the reply', state: 'Waiting', tone: 'wait' },
-  { type: 'http', label: 'Post the reply', state: 'Pending', tone: 'idle' },
-  { type: 'output', label: 'Result', state: 'Pending', tone: 'idle' },
-];
-
-const runEvents = [
-  { seq: 1, type: 'run.started' },
-  { seq: 2, type: 'step.started' },
-  { seq: 3, type: 'step.succeeded' },
-  { seq: 4, type: 'step.started' },
-  { seq: 5, type: 'step.succeeded' },
-  { seq: 6, type: 'run.waiting_approval' },
-  { seq: 7, type: 'approval.approved' },
-  { seq: 8, type: 'run.succeeded' },
-];
-const { t, l } = useI18n(Astro.url);
+// The examples are islands (src/components/islands/landing) with their logic in src/lib/landing-demo.ts.
+// They render their first state on the server, so the page reads the same without JS, and hydrate when visible.
+const { t, l, locale } = useI18n(Astro.url);
 ---
 
 <MarketingLayout bodyClass="landing">
@@ -58,36 +49,14 @@ const { t, l } = useI18n(Astro.url);
 
     <div class="container">
       <figure class="app">
-        <div class="app-window" role="img" aria-label={t("Example run of a six-step workflow, paused at a human approval step")}>
-          <div class="app-side">
+        <div class="app-window">
+          <div class="app-side" aria-hidden="true">
             <span class="app-title">Workspace</span>
             {sidebar.map((item) => (
               <span class:list={['app-nav', { on: item.id === 'runs' }]}><Icon name={item.icon} size={15} />{t(item.title)}</span>
             ))}
           </div>
-          <div class="app-main">
-            <div class="app-bar">
-              <span class="crumb">{t("Runs")}</span><Icon name="chevron" size={13} /><span>{t("Issue triage")}</span>
-              <span class="status wait">{t("Waiting for approval")}</span>
-            </div>
-            <div class="app-body">
-              <ol class="steps">
-                {runSteps.map((step) => (
-                  <li class={step.tone}>
-                    <i class="dot"></i>
-                    <span class="step-label">{t(step.label)}</span>
-                    <code>{step.type}</code>
-                    <span class="step-state">{t(step.state)}</span>
-                  </li>
-                ))}
-              </ol>
-              <div class="ask">
-                <strong>{t("Approve the reply")}</strong>
-                <p>{t("The agent drafted a reply to this issue. Nothing is posted until someone approves it.")}</p>
-                <div class="ask-actions"><span class="fake-btn solid">{t("Approve")}</span><span class="fake-btn">{t("Reject")}</span></div>
-              </div>
-            </div>
-          </div>
+          <LandingRun lang={locale} client:visible />
         </div>
         <figcaption>{t("Example run.")}</figcaption>
       </figure>
@@ -118,43 +87,21 @@ const { t, l } = useI18n(Astro.url);
       <div class="panel thirds">
         <article class="cell">
           <div class="visual">
-            <ul class="nodes">
-              {nodeTypes.map((node) => (
-                <li><Icon name={node.icon} size={15} /><code>{node.type}</code></li>
-              ))}
-            </ul>
+            <LandingPalette lang={locale} client:visible />
           </div>
           <p class="caption"><strong>{t("Six node types.")}</strong> {t("Triggers, agents, conditions, HTTP calls, approvals and outputs.")}</p>
         </article>
 
         <article class="cell">
           <div class="visual">
-            <div class="sketch">
-              <svg viewBox="0 0 280 170" aria-hidden="true">
-                <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M17 23c22-2 52-1 74 0 2 12 1 26 0 37-24 2-50 1-73 0-2-12-2-25-1-37Z" />
-                  <path d="M93 42c20-1 42 0 66 0m-9-6 10 6-9 7" />
-                  <path d="M163 23c26-2 58-1 88 0 2 13 1 25 0 37-30 2-60 1-87 0-2-12-2-24-1-37Z" />
-                  <path class="bad" d="M163 107c28-2 60-1 88 0 2 12 1 25 0 37-30 2-61 1-87 0-2-13-2-25-1-37Z" />
-                </g>
-                <text x="54" y="46">trigger</text>
-                <text x="207" y="46">output</text>
-                <text x="207" y="130">agent</text>
-              </svg>
-              <span class="error-tag">UNREACHABLE_NODE</span>
-            </div>
+            <LandingCanvas lang={locale} client:visible />
           </div>
           <p class="caption"><strong>{t("Errors on the shape.")}</strong> {t("Loose arrows, orphan nodes and cycles point to the element that caused them.")}</p>
         </article>
 
         <article class="cell">
           <div class="visual">
-            <ul class="versions">
-              <li><span>{t("Draft")}</span><em>Editable</em></li>
-              <li><span>{t("Version 3")}</span><em>{t("New runs use this")}</em></li>
-              <li><span>{t("Version 2")}</span><em>{t("Unchanged")}</em></li>
-              <li><span>{t("Version 1")}</span><em>{t("Unchanged")}</em></li>
-            </ul>
+            <LandingVersions lang={locale} client:visible />
           </div>
           <p class="caption"><strong>{t("Versions that stay put.")}</strong> {t("Editing the drawing never changes a published version or a run in progress.")}</p>
         </article>
@@ -169,29 +116,14 @@ const { t, l } = useI18n(Astro.url);
       <div class="panel wide-left">
         <article class="cell">
           <div class="visual tall">
-            <div class="stream">
-              <div class="stream-head"><code>GET /runs/:id/events</code><span>{t("Server-sent events")}</span></div>
-              <ol>
-                {runEvents.map((event) => (
-                  <li class:list={[{ wait: event.type === 'run.waiting_approval' }]}>
-                    <span>{event.seq}</span><code>{event.type}</code>
-                  </li>
-                ))}
-              </ol>
-            </div>
+            <LandingStream lang={locale} client:visible />
           </div>
           <p class="caption"><strong>{t("Live events, in order.")}</strong> {t("Reconnect or reload and the stream replays everything you missed before it goes live again.")}</p>
         </article>
 
         <article class="cell">
           <div class="visual tall">
-            <ul class="resume">
-              <li class="done"><i class="dot"></i>{t("Step 1")}<em>{t("Saved")}</em></li>
-              <li class="done"><i class="dot"></i>{t("Step 2")}<em>{t("Saved")}</em></li>
-              <li class="cut"><span>{t("Worker restarts")}</span></li>
-              <li class="wait"><i class="dot"></i>{t("Step 3")}<em>{t("Resumes here")}</em></li>
-              <li><i class="dot"></i>{t("Step 4")}<em>{t("Pending")}</em></li>
-            </ul>
+            <LandingResume lang={locale} client:visible />
           </div>
           <p class="caption"><strong>{t("Durable by design.")}</strong> {t("Step state lives in Postgres, so finished steps are not repeated.")}</p>
         </article>
@@ -212,24 +144,14 @@ const { t, l } = useI18n(Astro.url);
       <div class="panel halves">
         <article class="cell">
           <div class="visual">
-            <div class="decision">
-              <div><i class="dot wait"></i><code>WAITING_APPROVAL</code></div>
-              <div class="branches">
-                <div><span>{t("Approve")}</span><code class="ok">QUEUED</code><em>{t("The run resumes")}</em></div>
-                <div><span>{t("Reject")}</span><code class="no">FAILED</code><em>{t("The run stops")}</em></div>
-              </div>
-            </div>
+            <LandingDecision lang={locale} client:visible />
           </div>
           <p class="caption"><strong>{t("Human approval.")}</strong> {t("A run can pause for as long as it needs without holding a worker. The decision records who made it and when.")}</p>
         </article>
 
         <article class="cell">
           <div class="visual">
-            <div class="budget">
-              <div class="budget-row"><span>{t("Run budget")}</span><code>$0.50</code></div>
-              <div class="budget-track"><i></i></div>
-              <div class="budget-row"><span>{t("Next call could exceed it")}</span><code class="no">BUDGET_EXCEEDED</code></div>
-            </div>
+            <LandingBudget lang={locale} client:visible />
           </div>
           <p class="caption"><strong>{t("A budget per run.")}</strong> {t("Estimated cost is checked before each model call. If the call does not fit, it is not made.")}</p>
         </article>
@@ -342,23 +264,6 @@ const { t, l } = useI18n(Astro.url);
   .app-title { padding: 0 10px 12px; font-weight: 500; }
   .app-nav { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: var(--r-md); color: var(--text-dim); }
   .app-nav.on { background: var(--surface-3); color: var(--text); box-shadow: inset 2px 0 0 var(--accent); }
-  .app-bar { display: flex; align-items: center; gap: 8px; padding: 14px 20px; border-block-end: 1px solid var(--line); }
-  .crumb { color: var(--text-dim); }
-  .status { margin-inline-start: auto; font-size: var(--fs-sm); color: var(--warning); }
-  .app-body { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 28px; padding: 28px 20px 36px; align-items: start; }
-  .steps li { display: grid; grid-template-columns: auto minmax(0, 1fr) 120px 76px; align-items: center; gap: 14px; padding: 13px 10px; border-block-end: 1px solid var(--line); }
-  .steps li:last-child { border: 0; }
-  .steps .idle .step-label { color: var(--text-muted); }
-  .steps .wait { background: var(--surface-3); border-radius: var(--r-md); border-color: transparent; }
-  .steps code, .step-state { color: var(--text-dim); font-size: var(--fs-xs); }
-  .steps .wait code, .steps .wait .step-state { color: var(--text-muted); }
-  .step-state { text-align: end; }
-  .ask { padding: 18px; border: 1px solid var(--line-strong); border-radius: var(--r-lg); background: var(--surface); }
-  .ask strong { font-weight: 500; }
-  .ask p { margin-block: 8px 16px; color: var(--text-muted); }
-  .ask-actions { display: flex; gap: 8px; }
-  .fake-btn { padding: 6px 14px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface-2); font-size: var(--fs-sm); font-weight: 500; }
-  .fake-btn.solid { background: var(--accent); color: var(--on-accent); border-color: transparent; }
   .app figcaption { margin-block-start: 14px; font-size: var(--fs-sm); color: var(--text-dim); }
 
   /* Providers */
@@ -409,54 +314,9 @@ const { t, l } = useI18n(Astro.url);
   .caption { color: var(--text-dim); font-size: var(--fs-body); line-height: 1.5; max-inline-size: 48ch; }
   .caption strong { color: var(--text); font-weight: 500; }
 
-  .nodes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .nodes li { display: flex; align-items: center; gap: 9px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); color: var(--text-muted); min-inline-size: 0; }
-
-  .nodes :global(svg) { flex: none; }
-
-  .sketch { position: relative; max-inline-size: 320px; inline-size: 100%; margin-inline: auto; color: var(--text-muted); }
-  .sketch svg { inline-size: 100%; }
-  .sketch text { fill: var(--text-muted); font: var(--fs-caption) var(--font-mono); text-anchor: middle; }
-  .sketch .bad { stroke: var(--danger); stroke-dasharray: 5 5; }
-  .error-tag { position: absolute; inset-inline-start: 0; inset-block-end: 17%; padding: 4px 8px; border: 1px solid var(--danger); border-radius: var(--r-sm); background: var(--surface-3); color: var(--danger); font: var(--fs-caption) var(--font-mono); }
-
-  .versions { display: grid; gap: 8px; }
-  .versions li { display: flex; justify-content: space-between; gap: 12px; padding: 11px 14px; border: 1px solid var(--line); border-radius: var(--r-md); color: var(--text-muted); }
-  .versions em { color: var(--text-dim); font-size: var(--fs-sm); }
-  .versions li:first-child { border-style: dashed; border-color: var(--line-strong); }
-  .versions li:nth-child(2) { background: var(--surface-2); color: var(--text); }
-  .versions li:nth-child(2) em { color: var(--text-muted); }
-
-  .stream { align-self: stretch; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg-elev); }
-  .stream-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 12px 16px; border-block-end: 1px solid var(--line); color: var(--text-muted); font-size: var(--fs-sm); }
-  .stream ol { padding: 10px 16px; }
-  .stream li { display: grid; grid-template-columns: 28px 1fr; align-items: baseline; padding-block: 5px; color: var(--text-muted); }
-  .stream li span { color: var(--text-dim); font: var(--fs-xs) var(--font-mono); }
-  .stream li.wait code { color: var(--warning); }
-
-  .resume { display: grid; gap: 4px; }
-  .resume li { display: flex; align-items: center; gap: 12px; padding-block: 9px; color: var(--text-muted); }
-  .resume em { margin-inline-start: auto; font-size: var(--fs-sm); color: var(--text-dim); }
-  .resume .wait, .resume .wait em { color: var(--text); }
-  .resume .cut { gap: 12px; color: var(--text-dim); font-size: var(--fs-sm); }
-  .resume .cut::before, .resume .cut::after { content: ''; flex: 1; border-block-start: 1px dashed var(--line-strong); }
-
   .limits { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-lg); padding: var(--space-lg); background: var(--surface); }
   .limits dt { color: var(--text-dim); font-size: var(--fs-md); }
   .limits dd { margin-block-start: 4px; font: 500 var(--fs-card-title) / 1.25 var(--font-display); letter-spacing: -0.4px; font-variant-numeric: tabular-nums; }
-
-  .decision { display: grid; gap: 18px; max-inline-size: 400px; inline-size: 100%; margin-inline: auto; }
-  .decision > div:first-child { display: flex; align-items: center; gap: 10px; justify-self: center; padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: var(--r-md); }
-  .branches { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .branches > div { display: grid; gap: 4px; justify-items: start; padding: 14px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
-  .branches em { color: var(--text-dim); font-size: var(--fs-sm); }
-  .ok { color: var(--success); }
-  .no { color: var(--danger); }
-
-  .budget { display: grid; gap: 14px; max-inline-size: 400px; inline-size: 100%; margin-inline: auto; padding: 20px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
-  .budget-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; color: var(--text-muted); }
-  .budget-track { block-size: 6px; border-radius: var(--r-pill); background: var(--surface-3); overflow: clip; }
-  .budget-track i { display: block; block-size: 100%; inline-size: 92%; background: var(--accent); }
 
   .notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; margin-block-start: 56px; padding-inline: 28px; }
   .notes :global(svg) { color: var(--text-dim); }
@@ -492,7 +352,6 @@ const { t, l } = useI18n(Astro.url);
   @media (max-width: 960px) {
     .app-window { grid-template-columns: minmax(0, 1fr); }
     .app-side { display: none; }
-    .app-body { grid-template-columns: minmax(0, 1fr); }
     .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .flow li + li::before, .flow li + li::after { display: none; }
     .thirds, .wide-left { grid-template-columns: minmax(0, 1fr); }
@@ -506,8 +365,6 @@ const { t, l } = useI18n(Astro.url);
     .cell, .limits { padding: 20px; }
     .flow { grid-template-columns: minmax(0, 1fr); }
     .providers ul { justify-content: flex-start; }
-    .steps li { grid-template-columns: auto minmax(0, 1fr) auto; }
-    .steps code { display: none; }
     .stage, .stage li { grid-template-columns: minmax(0, 1fr); }
   }
 </style>
