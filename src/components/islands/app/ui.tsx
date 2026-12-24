@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { ArrowLeft, LoaderCircle, TriangleAlert } from 'lucide-preact';
 import { appI18n, type AppI18n } from '../../../i18n/app';
 import type { Locale } from '../../../i18n/core';
-import { errorMessage, type ApiError, type Workspace } from '../../../lib/api';
+import { errorMessage, errorTextMessage, type ApiError, type Workspace } from '../../../lib/api';
 import { createWorkspace, loadSession, type Session } from '../../../lib/session';
 
 export type Ready = { i18n: AppI18n; workspace: Workspace; session: Session };
@@ -77,7 +77,7 @@ export function Loading({ t }: Pick<AppI18n, 't'>) {
 }
 
 export function ErrorNote({ i18n, error, retry }: { i18n: AppI18n; error: unknown; retry?: () => void }) {
-  const text = typeof error === 'string' ? error : errorMessage(error, i18n.t);
+  const text = typeof error === 'string' ? errorTextMessage(error, i18n.t) : errorMessage(error, i18n.t);
   return (
     <div class="ap-error" role="alert">
       <TriangleAlert size={16} />

@@ -1,9 +1,9 @@
 import { describe, expect, it } from '@jest/globals';
-import { PLANS, SEAT_TIERS, planList, seatCount, seatsMinutes, seatsPrice } from '../src/data/plans';
+import { PLANS, SEAT_TIERS, planList, seatCount, seatsAiUsd, seatsMinutes, seatsPrice } from '../src/data/plans';
 import { pricingFaqs } from '../src/data/pricing';
-import { billingState, freeSeats, safeStripeUrl } from '../src/components/islands/app/billing';
+import { aiShare, billingState, freeSeats, safeStripeUrl } from '../src/components/islands/app/billing';
 import { sandboxLock } from '../src/components/islands/app/coder';
-import { ERROR_TEXT, errorMessage, type CoderStatus, type SandboxAllowance } from '../src/lib/api';
+import { ERROR_TEXT, errorMessage, errorTextMessage, type CoderStatus, type PlatformLlmUsage, type SandboxAllowance } from '../src/lib/api';
 
 describe('plans: the only plan config of the frontend', () => {
   it('matches the owner table (and backend/src/billing/plans.ts)', () => {
@@ -95,5 +95,48 @@ describe('Coder lock follows the seat', () => {
     for (const code of ['SANDBOX_SEAT_REQUIRED', 'BILLING_NO_FREE_SEAT', 'BILLING_SEATS_ASSIGNED', 'BILLING_NOT_CONFIGURED']) {
       expect(errorMessage({ status: 402, code, message: 'x' })).toBe(ERROR_TEXT[code]);
     }
+  });
+});
+
+describe('model calls on Intelligence keys and taxes', () => {
+  it('each paid seat adds its monthly AI amount to one pool (backend plans.ts: 4/8/16/32)', () => {
+    expect(planList.map((p) => p.platformLlmUsdMonthly)).toEqual([0, 4, 8, 16, 32]);
+    expect(seatsAiUsd({ PRO: 1, PLUS: 2 })).toBe(8 + 2 * 4);
+  });
+
+  it('the FAQ quotes the same AI amounts and says taxes are included', () => {
+    const answer = pricingFaqs.find((item) => item.q === 'Are model calls included?')?.a ?? '';
+    for (const tier of SEAT_TIERS) expect(answer).toContain(`${PLANS[tier].name} $${PLANS[tier].platformLlmUsdMonthly}`);
+    expect(pricingFaqs.find((item) => item.q === 'Are taxes included?')?.a).toMatch(/^Yes\. Listed prices include taxes\./);
+    expect(pricingFaqs.map((item) => item.a).join(' ')).not.toMatch(/taxes are not included|exclude taxes/i);
+  });
+
+  it('AI pool share counts reservations and never passes 100', () => {
+    const usage = (spentUsd: number, reservedUsd: number, poolUsd: number): PlatformLlmUsage => ({
+      eligible: true,
+      source: 'paid',
+      reason: null,
+      poolUsd,
+      paidPoolUsd: poolUsd,
+      operatorUsd: 0,
+      spentUsd,
+      reservedUsd,
+      remainingUsd: Math.max(0, poolUsd - spentUsd - reservedUsd),
+      periodStart: '2026-12-10T00:00:00.000Z',
+      periodEnd: '2027-01-10T00:00:00.000Z',
+    });
+    expect(aiShare(usage(1, 1, 4))).toBe(50);
+    expect(aiShare(usage(5, 0, 4))).toBe(100);
+    expect(aiShare(usage(0, 0, 0))).toBe(0);
+  });
+
+  it('translates the platform LLM codes, also inside stored run and playground errors', () => {
+    for (const code of ['LLM_KEY_REQUIRED', 'PLATFORM_LLM_QUOTA_EXCEEDED']) {
+      expect(errorMessage({ status: 402, code, message: 'x' })).toBe(ERROR_TEXT[code]);
+    }
+    expect(errorMessage({ status: 422, code: 'PLATFORM_LLM_PRICE_UNKNOWN', message: 'x' })).toBe(ERROR_TEXT.PLATFORM_LLM_PRICE_UNKNOWN);
+    expect(errorTextMessage('El workspace agotó el gasto de IA (código: PLATFORM_LLM_QUOTA_EXCEEDED)')).toBe(ERROR_TEXT.PLATFORM_LLM_QUOTA_EXCEEDED);
+    expect(errorTextMessage('Las llaves LLM del servidor son solo para asientos de pago (código: LLM_KEY_REQUIRED)')).toBe(ERROR_TEXT.LLM_KEY_REQUIRED);
+    expect(errorTextMessage('timeout del proveedor')).toBe('timeout del proveedor');
   });
 });

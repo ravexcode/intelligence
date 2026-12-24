@@ -185,6 +185,9 @@ export const ERROR_TEXT: Record<string, string> = {
   VALIDATION_ERROR: 'Check the form. Some values aren’t valid.',
   AGENT_NAME_TAKEN: 'There is already an agent with that name.',
   LLM_NOT_CONFIGURED: 'Add a model provider key in your settings to run tests.',
+  LLM_KEY_REQUIRED: 'Intelligence’s model keys are only for members with a paid seat. Add a workspace or personal provider key in Settings, or ask for a seat.',
+  PLATFORM_LLM_QUOTA_EXCEEDED: 'This workspace used all the model calls included in its seats for this billing period. Use your own provider key or wait for the next period.',
+  PLATFORM_LLM_PRICE_UNKNOWN: 'That model can’t run on Intelligence’s keys because its price is unknown. Choose another model or use your own provider key.',
   NO_TEST_CASES: 'Write an input to test.',
   CARD_CONFLICT: 'This card changed. Review it and try again.',
   COLUMN_NOT_EMPTY: 'Move or delete the cards before deleting the column.',
@@ -275,6 +278,15 @@ export const ERROR_TEXT: Record<string, string> = {
   MCP_TOOL_REQUIRES_MCP: 'Allow the MCP servers tool to choose MCP tools.',
   MCP_TOOL_NOT_ALLOWED: 'Some MCP tools are no longer allowed in this workspace. Review the list.',
 };
+
+/** Codes the backend also writes inside error text (run and playground errors are plain strings). */
+const TEXT_CODES = ['LLM_KEY_REQUIRED', 'PLATFORM_LLM_QUOTA_EXCEEDED', 'PLATFORM_LLM_PRICE_UNKNOWN', 'LLM_NOT_CONFIGURED'] as const;
+
+/** Translates a stored error text when it carries one of TEXT_CODES; otherwise returns it as is. */
+export function errorTextMessage(text: string, t: Translate = (value) => value): string {
+  const code = TEXT_CODES.find((candidate) => new RegExp(`\\b${candidate}\\b`).test(text));
+  return code ? t(ERROR_TEXT[code] as string) : text;
+}
 
 /** Field names a VALIDATION_ERROR points at (`config.model` becomes `model`). */
 export function invalidFields(error: unknown): string[] {
@@ -929,6 +941,25 @@ export type WorkspaceBilling = {
   me: SandboxAllowance;
   operatorGrant: { tier: SeatTier; monthlySeconds: number; maxConcurrent: number } | null;
   permissions: { manageBilling: boolean; assignSeats: boolean };
+  /** Model calls on Intelligence's keys this period (missing on older servers). */
+  platformLlm?: PlatformLlmUsage;
+};
+/**
+ * Intelligence's model keys: only members with a paid seat (or an operator grant)
+ * may use them, up to the workspace pool in USD. `eligible` is the caller.
+ */
+export type PlatformLlmUsage = {
+  eligible: boolean;
+  source: 'paid' | 'operator' | null;
+  reason: 'NO_SUBSCRIPTION' | 'SUBSCRIPTION_INACTIVE' | 'NO_SEAT' | 'NOT_MEMBER' | null;
+  poolUsd: number;
+  paidPoolUsd: number;
+  operatorUsd: number;
+  spentUsd: number;
+  reservedUsd: number;
+  remainingUsd: number;
+  periodStart: string;
+  periodEnd: string;
 };
 export type SeatChange = { seats: SeatCounts; poolSeconds: number; pending: boolean; invoiceUrl: string | null };
 

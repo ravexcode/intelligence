@@ -18,6 +18,7 @@ const features = (id: keyof typeof PLANS): string[] => {
     t('{minutes} sandbox minutes per month into the workspace pool', { minutes: plan.includedMinutes }),
     t('Sandbox of {vcpus} vCPU and {memory} GB', { vcpus: plan.vcpus, memory: plan.memoryGb }),
     plan.maxConcurrent === 1 ? t('1 sandbox at a time') : t('{n} sandboxes at a time', { n: plan.maxConcurrent }),
+    t('Up to ${usd} a month of model calls on Intelligence’s keys, into the workspace AI pool', { usd: plan.platformLlmUsdMonthly }),
     t('Everything in Basic'),
   ];
 };
@@ -43,7 +44,7 @@ const features = (id: keyof typeof PLANS): string[] => {
               <span class="ppt-amount">${plan.priceUsdMonthly}</span>
               <span class="ppt-per">{plan.id === 'BASIC' ? t('/ mo') : t('/ seat / mo')}</span>
             </div>
-            <p class="ppt-billed">{plan.id === 'BASIC' ? t('Free') : t('Billed monthly')}</p>
+            <p class="ppt-billed">{plan.id === 'BASIC' ? t('Free') : t('Billed monthly · taxes included')}</p>
             <a href={plan.id === 'BASIC' ? l('/auth/signup') : l('/dashboard/billing')} class={`btn ${plan.id === 'PRO' ? 'btn-primary' : 'btn-ghost'} ppt-cta`}>
               {plan.id === 'BASIC' ? t('Get started') : t('Buy seats')} <Icon name="arrow-right" size={15} />
             </a>
@@ -59,6 +60,10 @@ const features = (id: keyof typeof PLANS): string[] => {
       <div class="pricing-note panel-1">
         <Icon name="zap" size={16} />
         <p><strong>{t("One invoice, one pool, a hard cap.")}</strong> {t("Each member gets their own seat and plan. All included minutes go into one pool for the workspace, billed together on one monthly invoice by Stripe. When the pool runs out, new sandboxes stop until the next period. No overage, no team discount.")}</p>
+      </div>
+      <div class="pricing-note panel-1">
+        <Icon name="lock" size={16} />
+        <p><strong>{t("Model calls: your key first, ours with a seat.")}</strong> {t("A workspace or personal provider key is always used first and never counts against a plan. Only members with a paid seat can run on Intelligence’s keys, up to the AI pool of the workspace’s seats for the period. When it runs out, calls on our keys stop until the next period; there are no overage charges.")}</p>
       </div>
     </div>
   </section>
@@ -102,11 +107,15 @@ const features = (id: keyof typeof PLANS): string[] => {
           {planList.map((plan) => <span class={plan.id === 'PRO' ? 'featured' : ''}>{plan.id === 'BASIC' ? '—' : <Icon name="check" size={14} />}</span>)}
         </div>
         <div class="compare-row">
-          <span>{t("Model calls")}</span>
-          {planList.map((plan) => <span class={plan.id === 'PRO' ? 'featured' : ''}>{t("Your key")}</span>)}
+          <span>{t("Model calls on Intelligence’s keys (per seat, per month)")}</span>
+          {planList.map((plan) => <span class={plan.id === 'PRO' ? 'featured' : ''}>{plan.platformLlmUsdMonthly ? `$${plan.platformLlmUsdMonthly}` : '—'}</span>)}
+        </div>
+        <div class="compare-row">
+          <span>{t("Your own model key")}</span>
+          {planList.map((plan) => <span class={plan.id === 'PRO' ? 'featured' : ''}><Icon name="check" size={14} /></span>)}
         </div>
       </div>
-      <p class="pricing-foot">{t("Example: a team with {pro} Pro seat and {plus} Plus seats pays ${price} a month and shares {minutes} minutes.", { pro: 1, plus: 2, price: PLANS.PRO.priceUsdMonthly + 2 * PLANS.PLUS.priceUsdMonthly, minutes: PLANS.PRO.includedMinutes + 2 * PLANS.PLUS.includedMinutes })} {t("Prices in U.S. dollars; taxes are not included.")}</p>
+      <p class="pricing-foot">{t("Example: a team with {pro} Pro seat and {plus} Plus seats pays ${price} a month and shares {minutes} minutes.", { pro: 1, plus: 2, price: PLANS.PRO.priceUsdMonthly + 2 * PLANS.PLUS.priceUsdMonthly, minutes: PLANS.PRO.includedMinutes + 2 * PLANS.PLUS.includedMinutes })} {t("Prices in U.S. dollars, taxes included: Stripe charges exactly the listed price.")}</p>
     </div>
   </section>
 

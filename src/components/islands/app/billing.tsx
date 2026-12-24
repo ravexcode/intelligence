@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import type { LangProps } from '../../../i18n/app';
-import { api, type BillingSubscription, type Member, type SandboxAllowance, type WorkspaceBilling } from '../../../lib/api';
-import { PLANS, SEAT_TIERS, emptySeats, seatCount, seatsMinutes, seatsPrice, type SeatCounts, type SeatTier } from '../../../data/plans';
+import { api, type BillingSubscription, type Member, type PlatformLlmUsage, type SandboxAllowance, type WorkspaceBilling } from '../../../lib/api';
+import { PLANS, SEAT_TIERS, emptySeats, seatCount, seatsAiUsd, seatsMinutes, seatsPrice, type SeatCounts, type SeatTier } from '../../../data/plans';
 import { minutes, sandboxShare } from './coder';
 import { LoadStatus, PageHead, WithWorkspace, formatDate, useAction, useLoad, type Ready } from './ui';
 
@@ -74,6 +74,34 @@ function PoolMeter({ i18n, pool }: { i18n: Ready['i18n']; pool: SandboxAllowance
   );
 }
 
+/** Share (0-100) of the AI pool spent or reserved this period. */
+export function aiShare(usage: PlatformLlmUsage): number {
+  if (usage.poolUsd <= 0) return usage.spentUsd + usage.reservedUsd > 0 ? 100 : 0;
+  return Math.min(100, Math.round(((usage.spentUsd + usage.reservedUsd) / usage.poolUsd) * 100));
+}
+
+const usd = (value: number, lang: string) =>
+  new Intl.NumberFormat(lang === 'es' ? 'es-MX' : 'en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
+
+/** Model calls on Intelligence's keys this period; shown in Billing and Usage. */
+export function AiPoolMeter({ i18n, usage }: { i18n: Ready['i18n']; usage: PlatformLlmUsage }) {
+  const { t, lang } = i18n;
+  const share = aiShare(usage);
+  return (
+    <div class="ws-budget">
+      <p>{t('{used} of {total} of model calls on Intelligence’s keys used this period.', { used: usd(usage.spentUsd + usage.reservedUsd, lang), total: usd(usage.poolUsd, lang) })}</p>
+      <div class={`ws-meter${usage.remainingUsd <= 0 ? ' full' : share >= 80 ? ' high' : ''}`} role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={share} aria-label={t('AI pool used')}>
+        <span style={{ width: `${share}%` }} />
+      </div>
+      <p class="ap-hint">
+        {usage.eligible
+          ? t('You can run on Intelligence’s keys when the workspace and you have no provider key. The pool resets on {date}; when it runs out, those calls stop. Your own keys never count.', { date: formatDate(usage.periodEnd, lang) })
+          : t('You don’t have a paid seat, so your runs need a workspace or personal provider key. The pool resets on {date}.', { date: formatDate(usage.periodEnd, lang) })}
+      </p>
+    </div>
+  );
+}
+
 function MySeat({ i18n, me }: { i18n: Ready['i18n']; me: SandboxAllowance }) {
   const { t } = i18n;
   const seat = me.seat;
@@ -110,7 +138,7 @@ function Checkout({ i18n, workspace }: Ready) {
   return (
     <section class="ap-section" aria-labelledby="bl-buy">
       <h2 id="bl-buy">{t('Buy seats')}</h2>
-      <p class="ap-hint">{t('One seat per member who needs cloud computing. All included minutes go into one pool for the workspace. Billed monthly in USD by Stripe; no team discount.')}</p>
+      <p class="ap-hint">{t('One seat per member who needs cloud computing. All included minutes go into one pool for the workspace, and each seat adds model calls on Intelligence’s keys to one AI pool. Billed monthly in USD by Stripe, taxes included; no team discount.')}</p>
       <div class="ap-table-wrap">
         <table class="ap-table">
           <thead>
@@ -118,6 +146,7 @@ function Checkout({ i18n, workspace }: Ready) {
               <th scope="col">{t('Plan')}</th>
               <th scope="col">{t('Sandbox')}</th>
               <th scope="col" class="num">{t('Minutes per seat')}</th>
+              <th scope="col" class="num">{t('AI per seat')}</th>
               <th scope="col" class="num">{t('Price per seat')}</th>
               <th scope="col" class="num">{t('Seats')}</th>
             </tr>
@@ -128,6 +157,7 @@ function Checkout({ i18n, workspace }: Ready) {
                 <th scope="row">{PLANS[tier].name}</th>
                 <td data-label={t('Sandbox')}>{sizeText(t, tier)}</td>
                 <td class="num" data-label={t('Minutes per seat')}>{PLANS[tier].includedMinutes}</td>
+                <td class="num" data-label={t('AI per seat')}>${PLANS[tier].platformLlmUsdMonthly}</td>
                 <td class="num" data-label={t('Price per seat')}>${PLANS[tier].priceUsdMonthly}</td>
                 <td class="num" data-label={t('Seats')}>
                   <input
@@ -144,7 +174,7 @@ function Checkout({ i18n, workspace }: Ready) {
           </tbody>
         </table>
       </div>
-      <p>{t('{seats} seats · {minutes} pool minutes per period · ${price} per month', { seats: total, minutes: seatsMinutes(seats), price: seatsPrice(seats) })}</p>
+      <p>{t('{seats} seats · {minutes} pool minutes and ${ai} of model calls per period · ${price} per month, taxes included', { seats: total, minutes: seatsMinutes(seats), ai: seatsAiUsd(seats), price: seatsPrice(seats) })}</p>
       {action.error && <p class="ap-error" role="alert">{action.error}</p>}
       <button type="button" class="btn btn-accent" disabled={action.busy || total === 0} onClick={go}>
         {t('Continue to Stripe')}
@@ -339,6 +369,13 @@ function Billing(ready: Ready) {
         </section>
       )}
 
+      {billing.platformLlm && (hasSubscription || billing.platformLlm.poolUsd > 0) && (
+        <section class="ap-section" aria-labelledby="bl-ai">
+          <h2 id="bl-ai">{t('AI pool')}</h2>
+          <AiPoolMeter i18n={i18n} usage={billing.platformLlm} />
+        </section>
+      )}
+
       {hasSubscription && (billing.permissions.manageBilling || billing.permissions.assignSeats) && (
         <SeatQuantities {...ready} billing={billing} reload={reload} key={JSON.stringify(billing.seats)} />
       )}
@@ -346,7 +383,7 @@ function Billing(ready: Ready) {
 
       {!hasSubscription && billing.configured && (billing.permissions.manageBilling ? <Checkout {...ready} /> : <p class="ap-hint">{t('Only the workspace owner can buy seats.')}</p>)}
 
-      <p class="ap-hint">{t('Model calls are not part of any plan. Runs use the workspace’s provider key first, then the key of the member who started them, and the provider bills you.')}</p>
+      <p class="ap-hint">{t('Model calls use the workspace’s provider key first, then the key of the member who started them; the provider bills you and they never count against a plan. Only members with a paid seat can fall back to Intelligence’s keys, up to the AI pool. Prices include taxes.')}</p>
     </>
   );
 }

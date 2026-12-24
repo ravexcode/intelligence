@@ -510,8 +510,8 @@ export const pagesEs: Record<string, string> = {
   "Fees are non-refundable except where required by law or expressly stated in a signed order form. We do not provide prorated refunds for partial periods or unused runs.":
     "Las tarifas no son reembolsables salvo cuando lo exija la ley o conste expresamente en un formulario de pedido firmado. No damos reembolsos prorrateados por períodos parciales ni por ejecuciones sin usar.",
   "Taxes.": "Impuestos.",
-  "Fees exclude taxes, which you are responsible for, other than taxes on our net income.":
-    "Las tarifas no incluyen impuestos, que corren por tu cuenta, salvo los impuestos sobre nuestros ingresos netos.",
+  "Prices on the pricing page include taxes. We don’t add taxes on top at checkout: Stripe charges the listed price.":
+    "Los precios de la página de precios incluyen impuestos. No sumamos impuestos al pagar: Stripe cobra el precio publicado.",
   "Price changes.": "Cambios de precio.",
   "We may change prices with at least 30 days’ notice before your next renewal. Continuing the subscription after renewal means you accept the new price.":
     "Podemos cambiar los precios con al menos 30 días de aviso antes de tu próxima renovación. Continuar la suscripción después de la renovación significa que aceptas el nuevo precio.",
@@ -879,6 +879,12 @@ export const pagesEs: Record<string, string> = {
   "1 sandbox at a time": "1 sandbox a la vez",
   "{n} sandboxes at a time": "{n} sandboxes a la vez",
   "Everything in Basic": "Todo lo de Basic",
+  "Up to ${usd} a month of model calls on Intelligence’s keys, into the workspace AI pool":
+    "Hasta ${usd} al mes en llamadas a modelos con las llaves de Intelligence, para la bolsa de IA del workspace",
+  "Billed monthly · taxes included": "Cobro mensual · impuestos incluidos",
+  "Model calls: your key first, ours with a seat.": "Llamadas a modelos: primero tu llave; la nuestra, con asiento.",
+  "A workspace or personal provider key is always used first and never counts against a plan. Only members with a paid seat can run on Intelligence’s keys, up to the AI pool of the workspace’s seats for the period. When it runs out, calls on our keys stop until the next period; there are no overage charges.":
+    "Siempre se usa primero una llave de proveedor del workspace o personal, y nunca cuenta contra un plan. Solo los miembros con asiento de pago pueden usar las llaves de Intelligence, hasta la bolsa de IA de los asientos del workspace en el periodo. Cuando se agota, las llamadas con nuestras llaves se detienen hasta el siguiente periodo; no hay cargos extra.",
   "/ seat / mo": "/ asiento / mes",
   "Free": "Gratis",
   "One invoice, one pool, a hard cap.": "Una factura, una bolsa, un tope duro.",
@@ -896,11 +902,12 @@ export const pagesEs: Record<string, string> = {
   "Kanban, GitHub and ERD": "Kanban, GitHub y ERD",
   "MCP server": "Servidor MCP",
   "Coder in a cloud sandbox": "Coder en un sandbox en la nube",
-  "Model calls": "Llamadas a modelos",
-  "Your key": "Tu llave",
+  "Model calls on Intelligence’s keys (per seat, per month)": "Llamadas a modelos con llaves de Intelligence (por asiento, al mes)",
+  "Your own model key": "Tu propia llave de modelo",
   "Example: a team with {pro} Pro seat and {plus} Plus seats pays ${price} a month and shares {minutes} minutes.":
     "Ejemplo: un equipo con {pro} asiento Pro y {plus} asientos Plus paga ${price} al mes y comparte {minutes} minutos.",
-  "Prices in U.S. dollars; taxes are not included.": "Precios en dólares estadounidenses; impuestos no incluidos.",
+  "Prices in U.S. dollars, taxes included: Stripe charges exactly the listed price.":
+    "Precios en dólares estadounidenses, impuestos incluidos: Stripe cobra exactamente el precio publicado.",
   "Something missing? Write to": "¿Falta algo? Escribe a",
   "What is a minute?": "¿Qué es un minuto?",
   "Time a cloud sandbox exists, from creation to deletion, measured in seconds per Coder turn and rounded up. Idle time counts. It is not CPU time.":
@@ -921,13 +928,16 @@ export const pagesEs: Record<string, string> = {
   "Cancelling from the billing portal keeps cloud computing until the end of the paid period. If a payment fails, new sandboxes pause while Stripe retries; running ones finish. If every retry fails, cloud computing stops.":
     "Si cancelas desde el portal de facturación, conservas el cómputo en la nube hasta el final del periodo pagado. Si falla un pago, los sandboxes nuevos se pausan mientras Stripe reintenta; los que corren terminan. Si fallan todos los reintentos, el cómputo en la nube se detiene.",
   "Are model calls included?": "¿Las llamadas a modelos están incluidas?",
-  "No. Runs use the workspace’s provider key first, then the key of the member who started them, and the provider bills you directly. You can set a monthly model budget per workspace that stops new runs when it’s used up.":
-    "No. Los runs usan primero la llave de proveedor del workspace y después la del miembro que los inició, y el proveedor te factura directamente. Puedes fijar un presupuesto mensual de modelos por workspace que detiene los runs nuevos cuando se agota.",
+  "Your workspace or personal provider key is always used first; your provider bills you and it never counts against a plan. Members with a paid seat can also run on Intelligence’s keys: each seat adds a monthly amount to one AI pool for the workspace (Plus $4, Pro $8, Ultra $16, Max $32). When the pool runs out, calls on our keys stop until the next period. Basic always needs your own key. You can also set a monthly model budget per workspace.":
+    "Siempre se usa primero la llave de proveedor del workspace o la tuya; tu proveedor te factura y nunca cuenta contra un plan. Los miembros con asiento de pago también pueden usar las llaves de Intelligence: cada asiento suma un monto mensual a una bolsa de IA del workspace (Plus $4, Pro $8, Ultra $16, Max $32). Cuando la bolsa se agota, las llamadas con nuestras llaves se detienen hasta el siguiente periodo. Basic siempre necesita tu propia llave. También puedes fijar un presupuesto mensual de modelos por workspace.",
+  "Are taxes included?": "¿Los impuestos están incluidos?",
+  "Yes. Listed prices include taxes. Stripe charges exactly the price on this page; nothing is added at checkout.":
+    "Sí. Los precios publicados incluyen impuestos. Stripe cobra exactamente el precio de esta página; no se suma nada al pagar.",
   "No. The Coder works in a sandbox, pushes to its own intelligence/ branch and opens a pull request. A person decides the merge.":
     "No. El Coder trabaja en un sandbox, empuja a su propia rama intelligence/ y abre un pull request. Una persona decide el merge.",
   "Is there a free trial or yearly billing?": "¿Hay prueba gratis o pago anual?",
-  "No. Paid seats are billed monthly in U.S. dollars. Basic is free and has no cloud computing.":
-    "No. Los asientos de pago se cobran cada mes en dólares estadounidenses. Basic es gratis y no tiene cómputo en la nube.",
+  "No. Paid seats are billed monthly in U.S. dollars, taxes included. Basic is free and has no cloud computing.":
+    "No. Los asientos de pago se cobran cada mes en dólares estadounidenses, impuestos incluidos. Basic es gratis y no tiene cómputo en la nube.",
   // Terms §05 (billing)
   "Paid seats are billed monthly in advance in U.S. dollars through our payment processor, Stripe. Prices on the":
     "Los asientos de pago se cobran por adelantado cada mes en dólares estadounidenses a través de nuestro procesador de pagos, Stripe. Los precios de la",
@@ -939,6 +949,6 @@ export const pagesEs: Record<string, string> = {
     "Los minutos de cómputo en la nube tienen un tope duro por workspace y periodo de facturación. Cuando se agotan, los sandboxes nuevos se detienen hasta el siguiente periodo. No hay cobro por excedente.",
   "Stripe may retry a failed charge and notify your billing contact. While a payment is overdue, new cloud sandboxes are paused; if every retry fails, paid features end.":
     "Stripe puede reintentar un cargo fallido y avisar a tu contacto de facturación. Mientras un pago está vencido, los sandboxes nuevos en la nube se pausan; si fallan todos los reintentos, las funciones de pago terminan.",
-  "Intelligence does not bill model usage. Model calls use your own provider keys (BYOK); your provider bills you directly and their terms apply.":
-    "Intelligence no factura el uso de modelos. Las llamadas a modelos usan tus propias llaves de proveedor (BYOK); tu proveedor te factura directamente y se aplican sus términos.",
+  "Model calls use your workspace’s or your own provider keys (BYOK) first; that provider bills you directly and their terms apply. Members with a paid seat may also use Intelligence’s model keys up to the monthly AI amount of the workspace’s seats shown on the pricing page. That amount has a hard stop per billing period, no overage billing, and unused amounts don’t carry over. Without a paid seat, a provider key is required.":
+    "Las llamadas a modelos usan primero las llaves de proveedor del workspace o las tuyas (BYOK); ese proveedor te factura directamente y se aplican sus términos. Los miembros con asiento de pago también pueden usar las llaves de modelos de Intelligence hasta el monto mensual de IA de los asientos del workspace que muestra la página de precios. Ese monto tiene un tope duro por periodo de facturación, sin cobro por excedente, y lo no usado no se acumula. Sin asiento de pago se requiere una llave de proveedor.",
 };

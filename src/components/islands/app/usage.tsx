@@ -1,5 +1,6 @@
 import type { LangProps } from '../../../i18n/app';
-import { api, type Usage as UsageReport, type WorkspaceLimits } from '../../../lib/api';
+import { api, type PlatformLlmUsage, type Usage as UsageReport, type WorkspaceLimits } from '../../../lib/api';
+import { AiPoolMeter } from './billing';
 import { ModelMeters } from './meters';
 import { Empty, LoadStatus, PageHead, Status, WithWorkspace, formatCost, useLoad, type Ready } from './ui';
 import { BudgetMeter, canManageWorkspace, isLimits } from './workspace-settings';
@@ -9,6 +10,8 @@ function Usage({ i18n, workspace }: Ready) {
   const state = useLoad(() => api.usage(workspace.id), [workspace.id]);
   // Limits are for owners and admins; a failed read only hides the meter.
   const limits = useLoad(() => (canManageWorkspace(workspace.role) ? api.limits(workspace.id) : Promise.resolve(null)), [workspace.id, workspace.role]);
+  // AI pool on Intelligence's keys (any member can read billing); a failed read hides it.
+  const ai = useLoad(() => api.billing(workspace.id).then((billing) => billing.platformLlm ?? null, () => null), [workspace.id]);
   if (!state.data) {
     return (
       <>
@@ -17,7 +20,7 @@ function Usage({ i18n, workspace }: Ready) {
       </>
     );
   }
-  return <UsageData i18n={i18n} data={state.data} limits={isLimits(limits.data) ? limits.data : null} />;
+  return <UsageData i18n={i18n} data={state.data} limits={isLimits(limits.data) ? limits.data : null} ai={ai.data ?? null} />;
 }
 
 type Totals = { calls: number; promptTokens: number; completionTokens: number; cost: string };
@@ -57,7 +60,7 @@ function Breakdown({ i18n, title, rows, none }: { i18n: Ready['i18n']; title: st
   );
 }
 
-function UsageData({ i18n, data, limits }: { i18n: Ready['i18n']; data: UsageReport; limits: WorkspaceLimits | null }) {
+function UsageData({ i18n, data, limits, ai }: { i18n: Ready['i18n']; data: UsageReport; limits: WorkspaceLimits | null; ai: PlatformLlmUsage | null }) {
   const { t, lang, l } = i18n;
   const number = new Intl.NumberFormat(lang);
   const { models } = data;
@@ -79,6 +82,12 @@ function UsageData({ i18n, data, limits }: { i18n: Ready['i18n']; data: UsageRep
           <p class="ap-hint">
             <a href={l('/dashboard/settings#limits')}>{t('Change the limit')}</a>
           </p>
+        </section>
+      )}
+      {ai && (ai.poolUsd > 0 || ai.spentUsd > 0) && (
+        <section class="ap-section">
+          <h2>{t('AI pool')}</h2>
+          <AiPoolMeter i18n={i18n} usage={ai} />
         </section>
       )}
       {data.runs.length === 0 && data.models.length === 0 && (

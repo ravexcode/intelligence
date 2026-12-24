@@ -426,6 +426,12 @@ export const appEs: Record<string, string> = {
   "There is already an agent with that name.": "Ya existe un agente con ese nombre.",
   "Add a model provider key in your settings to run tests.":
     "Añade una clave de proveedor de modelos en tus ajustes para ejecutar pruebas.",
+  "Intelligence’s model keys are only for members with a paid seat. Add a workspace or personal provider key in Settings, or ask for a seat.":
+    "Las llaves de modelos de Intelligence son solo para miembros con asiento de pago. Añade una llave de proveedor del workspace o personal en Configuración, o pide un asiento.",
+  "This workspace used all the model calls included in its seats for this billing period. Use your own provider key or wait for the next period.":
+    "Este workspace usó todas las llamadas a modelos incluidas en sus asientos en este periodo de facturación. Usa tu propia llave de proveedor o espera al siguiente periodo.",
+  "That model can’t run on Intelligence’s keys because its price is unknown. Choose another model or use your own provider key.":
+    "Ese modelo no puede usarse con las llaves de Intelligence porque su precio es desconocido. Elige otro modelo o usa tu propia llave de proveedor.",
   "Write an input to test.": "Escribe una entrada para probar.",
   "This card changed. Review it and try again.": "Esta tarjeta cambió. Revísala y vuelve a intentarlo.",
   "Move or delete the cards before deleting the column.": "Mueve o elimina las tarjetas antes de eliminar la columna.",
@@ -1345,14 +1351,16 @@ export const appEs: Record<string, string> = {
     "Este workspace no tiene cómputo en la nube. Workflows, agentes, tableros y el servidor MCP siguen funcionando.",
   "Stripe returned an unexpected address.": "Stripe devolvió una dirección inesperada.",
   "Buy seats": "Comprar asientos",
-  "One seat per member who needs cloud computing. All included minutes go into one pool for the workspace. Billed monthly in USD by Stripe; no team discount.":
-    "Un asiento por cada miembro que necesite cómputo en la nube. Todos los minutos incluidos van a una bolsa del workspace. Cobro mensual en USD por Stripe; sin descuento por equipo.",
+  "One seat per member who needs cloud computing. All included minutes go into one pool for the workspace, and each seat adds model calls on Intelligence’s keys to one AI pool. Billed monthly in USD by Stripe, taxes included; no team discount.":
+    "Un asiento por cada miembro que necesite cómputo en la nube. Todos los minutos incluidos van a una bolsa del workspace y cada asiento suma llamadas a modelos con las llaves de Intelligence a una bolsa de IA. Cobro mensual en USD por Stripe, impuestos incluidos; sin descuento por equipo.",
   "Sandbox": "Sandbox",
   "Minutes per seat": "Minutos por asiento",
+  "AI per seat": "IA por asiento",
   "Price per seat": "Precio por asiento",
   "Seats": "Asientos",
   "{plan} seats": "Asientos {plan}",
-  "{seats} seats · {minutes} pool minutes per period · ${price} per month": "{seats} asientos · {minutes} minutos de bolsa por periodo · ${price} al mes",
+  "{seats} seats · {minutes} pool minutes and ${ai} of model calls per period · ${price} per month, taxes included":
+    "{seats} asientos · {minutes} minutos de bolsa y ${ai} en llamadas a modelos por periodo · ${price} al mes, impuestos incluidos",
   "Continue to Stripe": "Continuar en Stripe",
   "Adding a seat is charged now for the rest of the period and adds its minutes to the pool in the same proportion. Removing a seat has no refund and doesn’t reduce this period’s pool; the next invoice uses the new number.":
     "Añadir un asiento se cobra ya por el resto del periodo y suma sus minutos a la bolsa en la misma proporción. Quitar un asiento no tiene reembolso ni reduce la bolsa de este periodo; la próxima factura usa la cantidad nueva.",
@@ -1380,9 +1388,17 @@ export const appEs: Record<string, string> = {
     "El equipo de Intelligence añadió {minutes} minutos por periodo y un asiento {plan} para los miembros sin asiento.",
   "Payment method, invoices and cancellation": "Método de pago, facturas y cancelación",
   "Minute pool": "Bolsa de minutos",
+  "AI pool": "Bolsa de IA",
+  "AI pool used": "Bolsa de IA usada",
+  "{used} of {total} of model calls on Intelligence’s keys used this period.":
+    "{used} de {total} en llamadas a modelos con las llaves de Intelligence usados este periodo.",
+  "You can run on Intelligence’s keys when the workspace and you have no provider key. The pool resets on {date}; when it runs out, those calls stop. Your own keys never count.":
+    "Puedes usar las llaves de Intelligence cuando ni el workspace ni tú tienen llave de proveedor. La bolsa se reinicia el {date}; cuando se agota, esas llamadas se detienen. Tus propias llaves nunca cuentan.",
+  "You don’t have a paid seat, so your runs need a workspace or personal provider key. The pool resets on {date}.":
+    "No tienes asiento de pago, así que tus runs necesitan una llave de proveedor del workspace o personal. La bolsa se reinicia el {date}.",
   "Only the workspace owner can buy seats.": "Solo el owner del workspace puede comprar asientos.",
-  "Model calls are not part of any plan. Runs use the workspace’s provider key first, then the key of the member who started them, and the provider bills you.":
-    "Las llamadas a modelos no forman parte de ningún plan. Los runs usan primero la llave de proveedor del workspace y después la del miembro que los inició, y el proveedor te factura.",
+  "Model calls use the workspace’s provider key first, then the key of the member who started them; the provider bills you and they never count against a plan. Only members with a paid seat can fall back to Intelligence’s keys, up to the AI pool. Prices include taxes.":
+    "Las llamadas a modelos usan primero la llave de proveedor del workspace y después la del miembro que las inició; el proveedor te factura y nunca cuentan contra un plan. Solo los miembros con asiento de pago pueden recurrir a las llaves de Intelligence, hasta la bolsa de IA. Los precios incluyen impuestos.",
   "You don’t have a cloud computing seat in this workspace, so you can’t start Coder tasks or corrections. The owner or an admin can assign you one.":
     "No tienes asiento de cómputo en la nube en este workspace, así que no puedes iniciar tareas ni correcciones del Coder. El owner o un admin pueden asignarte uno.",
   "The last payment failed. New Coder tasks and corrections are paused while Stripe retries the charge.":

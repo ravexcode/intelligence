@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { ArrowLeft, RotateCcw } from 'lucide-preact';
 import type { AppI18n, LangProps } from '../../../i18n/app';
-import { api, type ApiError, type RunQuery, type RunStep, type RunSummary } from '../../../lib/api';
+import { api, errorTextMessage, type ApiError, type RunQuery, type RunStep, type RunSummary } from '../../../lib/api';
 import { openEventStream, type StreamStatus } from '../../../lib/stream';
 import { Decision } from './approvals';
 import { NODE_LABELS } from './node-types';
@@ -377,7 +377,7 @@ function RunDetail({ i18n, workspace, id }: Ready & { id: string }) {
                   </p>
                 )}
                 {step && step.attempt > 1 && <p class="ap-meta">{t('Attempt {n}', { n: step.attempt })}</p>}
-                {step?.error && <p class="ap-step-error">{step.error.message ?? step.error.code}</p>}
+                {step?.error && <p class="ap-step-error">{errorTextMessage(step.error.message ?? step.error.code ?? '', t)}</p>}
                 {step &&
                   run.children
                     ?.filter((child) => child.parentStepId === step.id)

@@ -319,7 +319,8 @@ function TestAgent({ i18n, agentId, versions, onRan }: { i18n: AppI18n; agentId:
   const [input, setInput] = useState('');
   const [result, setResult] = useState<AgentTestResponse>();
   const test = useAction(i18n);
-  const missingProvider = (test.reason as ApiError | undefined)?.code === 'LLM_NOT_CONFIGURED';
+  const reasonCode = (test.reason as ApiError | undefined)?.code;
+  const missingProvider = reasonCode === 'LLM_NOT_CONFIGURED' || reasonCode === 'LLM_KEY_REQUIRED';
   const outcome = result?.data[0];
   return (
     <form
