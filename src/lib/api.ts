@@ -227,6 +227,9 @@ export const ERROR_TEXT: Record<string, string> = {
   CODER_TASK_ACTIVE: 'This card already has a Coder task running.',
   CODER_TASK_BUSY: 'The Coder is still working on this task. Wait until the turn ends.',
   CODER_TASK_NOT_CANCELLABLE: 'This Coder task already finished.',
+  SANDBOX_ENTITLEMENT_REQUIRED: 'Cloud sandbox is a paid feature that isn’t active in this workspace.',
+  SANDBOX_QUOTA_EXCEEDED: 'This workspace used all its sandbox minutes for the month.',
+  SANDBOX_CONCURRENCY_LIMIT: 'This workspace already runs as many sandboxes at once as its plan allows. Wait for one to finish.',
   ISSUE_NOT_FOUND: 'That issue isn’t in this workspace.',
   BOARD_NOT_FOUND: 'That board was deleted.',
   ERD_VERSION_NOT_FOUND: 'That schema version doesn’t exist.',
@@ -848,8 +851,31 @@ export type CoderTask = {
 };
 export type CoderTaskDetail = CoderTask & { diffTruncated: boolean; messages: CoderMessage[] };
 export type CoderEvent = { seq: number; type: string; payload: Record<string, unknown>; createdAt?: string };
-/** `networkIsolation` is false on Codespaces: the sandbox can reach the internet. */
-export type CoderStatus = { configured: boolean; provider: string | null; networkIsolation: boolean | null };
+/** Paid cloud sandbox: entitlement and this month's metering (seconds, UTC month). */
+export type SandboxAllowance = {
+  enabled: boolean;
+  monthlySeconds: number;
+  usedSeconds: number;
+  reservedSeconds: number;
+  remainingSeconds: number;
+  maxConcurrent: number;
+  activeTasks: number;
+  activeCpuMs: number;
+  memoryMbSeconds: number;
+  periodStart: string;
+  periodEnd: string;
+};
+/**
+ * `sandbox` is the paid-feature state (missing on older servers). `upgradeUrl`
+ * is the payment-processor seam: null until the owner wires one up.
+ */
+export type CoderStatus = {
+  configured: boolean;
+  provider: string | null;
+  networkIsolation: boolean | null;
+  sandbox?: SandboxAllowance;
+  upgradeUrl?: string | null;
+};
 export type CoderTaskInput = { cardId: string; repositoryId: string; model: string; instructions?: string };
 
 // Triggers: backend/src/workflow/triggers.ts

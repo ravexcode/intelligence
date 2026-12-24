@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { LangProps } from '../../../i18n/app';
 import {
   api,
+  ERROR_TEXT,
   type BoardSummary,
   type CoderEvent,
   type CoderStatus,
@@ -9,6 +10,7 @@ import {
   type CoderTaskDetail,
   type CoderTaskStatus,
   type Repository,
+  type SandboxAllowance,
 } from '../../../lib/api';
 import { splitGitDiff } from '../../../lib/diff';
 import { openEventStream, type StreamStatus } from '../../../lib/stream';
@@ -17,9 +19,13 @@ import { BackLink, Empty, ErrorNote, Field, LoadState, PageHead, WithWorkspace, 
 
 /**
  * Coder (C51-C54, backend/src/routes/coder.ts). Each turn runs in a fresh
- * sandbox (GitHub Codespaces) that is deleted at the end; the server copies
- * the code in and the changes out, then opens the pull request itself.
- * Corrections start a new turn on the same branch. Nothing is ever merged.
+ * Vercel Sandbox that is deleted at the end; the server copies the code in and
+ * the changes out, then opens the pull request itself. Corrections start a new
+ * turn on the same branch. Nothing is ever merged.
+ *
+ * Cloud sandbox is a paid feature per workspace: the server decides (402
+ * SANDBOX_*); this view only shows the locked state and the monthly meter.
+ * There is no checkout here: `upgradeUrl` is the payment-processor seam.
  */
 
 export const CODER_STATUS: Record<CoderTaskStatus, string> = {
@@ -37,6 +43,9 @@ export const CODER_EVENT_TEXT: Record<string, string> = {
   'source.downloaded': 'Code downloaded',
   'sandbox.created': 'Sandbox created',
   'sandbox.warning': 'Sandbox warning',
+  'sandbox.reserved': 'Sandbox time reserved',
+  'sandbox.network': 'Sandbox network changed',
+  'sandbox.usage': 'Sandbox usage recorded',
   'repository.detected': 'Project detected',
   'exec.started': 'Command started',
   'exec.finished': 'Command finished',
@@ -55,6 +64,43 @@ export const CODER_EVENT_TEXT: Record<string, string> = {
 
 export const isCoderActive = (status: CoderTaskStatus) => status === 'QUEUED' || status === 'RUNNING';
 
+/** Why new turns can't start, decided from the server's status. Null = they can. */
+export type SandboxLock = 'unconfigured' | 'locked' | 'quota' | null;
+export function sandboxLock(status: CoderStatus | undefined): SandboxLock {
+  if (!status) return null;
+  if (!status.configured) return 'unconfigured';
+  // Older servers without the paid gate: the server still decides on submit.
+  if (!status.sandbox) return null;
+  if (!status.sandbox.enabled) return 'locked';
+  return status.sandbox.remainingSeconds < 120 ? 'quota' : null;
+}
+
+/** Percentage of the monthly sandbox minutes used (reservations included). */
+export function sandboxShare(sandbox: Pick<SandboxAllowance, 'monthlySeconds' | 'usedSeconds' | 'reservedSeconds'>): number {
+  if (sandbox.monthlySeconds <= 0) return 100;
+  return Math.min(100, Math.round(((sandbox.usedSeconds + sandbox.reservedSeconds) / sandbox.monthlySeconds) * 100));
+}
+
+/** Whole minutes, rounded up so usage is never under-reported. */
+export const minutes = (seconds: number): number => Math.ceil(Math.max(0, seconds) / 60);
+
+/** Only an https link leaves the app; anything else hides the button. */
+export function safeUpgradeUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  try {
+    return new URL(url).protocol === 'https:' ? url : null;
+  } catch {
+    return null;
+  }
+}
+
+/** A failed turn stores "CODE: message"; known codes get the translated text. */
+export function taskErrorText(error: string, t: (text: string) => string = (text) => text): string {
+  const code = /^([A-Z_]+):/.exec(error)?.[1];
+  const text = code ? ERROR_TEXT[code] : undefined;
+  return text ? t(text) : error;
+}
+
 const str = (value: unknown): string => (typeof value === 'string' ? value : '');
 const num = (value: unknown): number | null => (typeof value === 'number' ? value : null);
 
@@ -63,19 +109,70 @@ function StatusPill({ t, status }: { t: Ready['i18n']['t']; status: CoderTaskSta
   return <span class={`ap-status ${tone}`}>{t(CODER_STATUS[status])}</span>;
 }
 
-function SandboxNote({ i18n, status }: { i18n: Ready['i18n']; status: CoderStatus | undefined }) {
-  const { t } = i18n;
+/** Locked state, upgrade seam and monthly meter for the paid cloud sandbox. */
+function SandboxPanel({ i18n, status }: { i18n: Ready['i18n']; status: CoderStatus | undefined }) {
+  const { t, lang } = i18n;
+  const lock = sandboxLock(status);
   if (!status) return null;
-  if (!status.configured) {
+  if (lock === 'unconfigured') {
     return (
       <p class="ap-note" role="status">
-        {t('The Coder sandbox isn’t set up on this server yet. An admin needs to configure GitHub Codespaces.')}
+        {t('The Coder sandbox isn’t set up on this server yet. An admin needs to configure Vercel Sandbox.')}
       </p>
     );
   }
-  return status.networkIsolation === false ? (
-    <p class="ap-hint">{t('Each turn runs in a new GitHub Codespace that is deleted when it ends. The sandbox can reach the internet; it never gets your repository credentials.')}</p>
-  ) : null;
+  const sandbox = status.sandbox;
+  if (!sandbox) return null;
+  if (lock === 'locked') {
+    const upgrade = safeUpgradeUrl(status.upgradeUrl);
+    return (
+      <section class="ap-section cd-locked" aria-labelledby="cd-locked">
+        <h2 id="cd-locked">{t('Cloud sandbox is a paid feature')}</h2>
+        <p>{t('The Coder runs each turn in a disposable cloud sandbox. This workspace doesn’t have it yet, so new Coder tasks and corrections are turned off.')}</p>
+        <p class="ap-hint">{t('Existing tasks, diffs and pull requests stay available.')}</p>
+        {upgrade ? (
+          <a class="btn btn-accent" href={upgrade} target="_blank" rel="noopener noreferrer">
+            {t('Upgrade to use the cloud sandbox')}
+          </a>
+        ) : (
+          <p class="ap-note" role="status">{t('Ask the Intelligence team to turn it on for this workspace.')}</p>
+        )}
+      </section>
+    );
+  }
+  const share = sandboxShare(sandbox);
+  const month = new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(sandbox.periodStart));
+  return (
+    <div class="ws-budget cd-usage">
+      <p>
+        {t('{used} of {total} sandbox minutes used in {month}.', { used: minutes(sandbox.usedSeconds + sandbox.reservedSeconds), total: minutes(sandbox.monthlySeconds), month })}
+      </p>
+      <div
+        class={`ws-meter${lock === 'quota' ? ' full' : share >= 80 ? ' high' : ''}`}
+        role="meter"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={share}
+        aria-label={t('Sandbox minutes used')}
+      >
+        <span style={{ width: `${share}%` }} />
+      </div>
+      <p class="ap-hint">
+        {t('Active CPU {cpu} min · memory {memory} GB-h · {active} of {max} sandboxes at once', {
+          cpu: minutes(sandbox.activeCpuMs / 1000),
+          memory: (sandbox.memoryMbSeconds / 1024 / 3600).toFixed(2),
+          active: sandbox.activeTasks,
+          max: sandbox.maxConcurrent,
+        })}
+      </p>
+      {lock === 'quota' && (
+        <p class="ap-note" role="status">
+          {t('The sandbox minutes are used up. New turns are blocked until {date}.', { date: formatDate(sandbox.periodEnd, lang) })}
+        </p>
+      )}
+      <p class="ap-hint">{t('Each turn runs in a new sandbox that is deleted when it ends. Its network is closed except for package registries while dependencies install. It never gets your repository credentials.')}</p>
+    </div>
+  );
 }
 
 function NewTask({ i18n, workspace, status }: Ready & { status: CoderStatus | undefined }) {
@@ -92,7 +189,7 @@ function NewTask({ i18n, workspace, status }: Ready & { status: CoderStatus | un
   }, [workspace.id]);
   const board = useLoad(() => (boardId ? api.board(boardId) : Promise.resolve(null)), [boardId]);
   const save = useAction(i18n);
-  const disabled = save.busy || status?.configured === false;
+  const disabled = save.busy || sandboxLock(status) !== null;
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
     const values = new FormData(event.currentTarget as HTMLFormElement);
@@ -182,7 +279,7 @@ function TaskList(ready: Ready) {
   return (
     <>
       <PageHead title={t('Coder')} sub={t('Hand a card to the Coder: it changes the code in a disposable sandbox, runs the tests and opens a pull request.')} />
-      <SandboxNote i18n={i18n} status={status.data} />
+      <SandboxPanel i18n={i18n} status={status.data} />
       <LoadState i18n={i18n} state={state}>
         {(tasks: CoderTask[]) =>
           tasks.length === 0 ? (
@@ -345,10 +442,10 @@ function Changes({ i18n, task }: { i18n: Ready['i18n']; task: CoderTaskDetail })
   );
 }
 
-function Chat({ i18n, task, canEdit, onSent }: { i18n: Ready['i18n']; task: CoderTaskDetail; canEdit: boolean; onSent: () => void }) {
+function Chat({ i18n, task, canEdit, locked, onSent }: { i18n: Ready['i18n']; task: CoderTaskDetail; canEdit: boolean; locked: SandboxLock; onSent: () => void }) {
   const { t, lang } = i18n;
   const send = useAction(i18n);
-  const busy = isCoderActive(task.status);
+  const busy = isCoderActive(task.status) || locked !== null;
   return (
     <section class="ap-section" aria-labelledby="cd-chat">
       <h2 id="cd-chat">{t('Corrections')}</h2>
@@ -381,7 +478,22 @@ function Chat({ i18n, task, canEdit, onSent }: { i18n: Ready['i18n']; task: Code
               .then((ok) => ok && form.reset());
           }}
         >
-          <Field t={t} id="cd-message" label={t('Ask for a change')} hint={busy ? t('Wait until the current turn ends.') : t('Starts a new turn in a new sandbox on the same branch and pushes a commit.')}>
+          <Field
+            t={t}
+            id="cd-message"
+            label={t('Ask for a change')}
+            hint={
+              locked === 'locked'
+                ? t('Corrections need the cloud sandbox, a paid feature that isn’t active in this workspace.')
+                : locked === 'quota'
+                  ? t('The sandbox minutes are used up for this month.')
+                  : locked === 'unconfigured'
+                    ? t('The Coder sandbox isn’t set up on this server yet.')
+                    : busy
+                      ? t('Wait until the current turn ends.')
+                      : t('Starts a new turn in a new sandbox on the same branch and pushes a commit.')
+            }
+          >
             <textarea id="cd-message" name="content" class="textarea" rows={3} maxLength={10000} required disabled={busy || send.busy} aria-describedby="cd-message-hint" />
           </Field>
           {send.error && <ErrorNote i18n={i18n} error={send.error} />}
@@ -401,6 +513,7 @@ function TaskDetail({ i18n, workspace, id }: Ready & { id: string }) {
   const canEdit = workspace.role !== 'VIEWER';
   const [live, setLive] = useState(true);
   const state = useLoad(() => api.coderTask(id), [id], live ? 10_000 : 0);
+  const sandbox = useLoad(() => api.coderStatus(workspace.id), [workspace.id]);
   const task = state.data;
   useEffect(() => setLive(task ? isCoderActive(task.status) : true), [task?.status]);
   const cancel = useAction(i18n);
@@ -453,7 +566,7 @@ function TaskDetail({ i18n, workspace, id }: Ready & { id: string }) {
                 </p>
               )}
               {task.status === 'FAILED' && <ErrorNote i18n={i18n} error={t('The Coder couldn’t finish this turn.')} />}
-              {task.status === 'FAILED' && task.error && <p class="ap-hint">{task.error}</p>}
+              {task.status === 'FAILED' && task.error && <p class="ap-hint">{taskErrorText(task.error, t)}</p>}
               <dl class="pl-answers">
                 <div>
                   <dt>{t('Pull request')}</dt>
@@ -500,7 +613,7 @@ function TaskDetail({ i18n, workspace, id }: Ready & { id: string }) {
               )}
               <Activity i18n={i18n} task={task} onChange={reload} />
               {!isCoderActive(task.status) && <Changes i18n={i18n} task={task} />}
-              <Chat i18n={i18n} task={task} canEdit={canEdit} onSent={reload} />
+              <Chat i18n={i18n} task={task} canEdit={canEdit} locked={sandboxLock(sandbox.data)} onSent={() => { reload(); void sandbox.reload(); }} />
             </>
           )
         }

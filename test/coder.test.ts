@@ -1,7 +1,16 @@
 import { describe, expect, it } from '@jest/globals';
 import { splitGitDiff } from '../src/lib/diff';
-import { api, ERROR_TEXT } from '../src/lib/api';
-import { CODER_EVENT_TEXT, CODER_STATUS, isCoderActive } from '../src/components/islands/app/coder';
+import { api, ERROR_TEXT, errorMessage, type CoderStatus, type SandboxAllowance } from '../src/lib/api';
+import {
+  CODER_EVENT_TEXT,
+  CODER_STATUS,
+  isCoderActive,
+  minutes,
+  safeUpgradeUrl,
+  sandboxLock,
+  sandboxShare,
+  taskErrorText,
+} from '../src/components/islands/app/coder';
 
 const DIFF = [
   'diff --git a/src/index.js b/src/index.js',
@@ -58,5 +67,62 @@ describe('Coder (FE6)', () => {
     for (const code of ['CODER_NOT_CONFIGURED', 'CODER_TASK_ACTIVE', 'CODER_TASK_BUSY', 'CODER_TASK_NOT_CANCELLABLE', 'CODER_TASK_NOT_FOUND']) {
       expect(ERROR_TEXT[code]).toBeTruthy();
     }
+  });
+});
+
+const allowance = (overrides: Partial<SandboxAllowance> = {}): SandboxAllowance => ({
+  enabled: true,
+  monthlySeconds: 18_000,
+  usedSeconds: 3_600,
+  reservedSeconds: 0,
+  remainingSeconds: 14_400,
+  maxConcurrent: 1,
+  activeTasks: 0,
+  activeCpuMs: 0,
+  memoryMbSeconds: 0,
+  periodStart: '2026-12-01T00:00:00.000Z',
+  periodEnd: '2027-01-01T00:00:00.000Z',
+  ...overrides,
+});
+const status = (sandbox?: SandboxAllowance, configured = true): CoderStatus => ({
+  configured,
+  provider: configured ? 'vercel' : null,
+  networkIsolation: configured ? true : null,
+  ...(sandbox ? { sandbox } : {}),
+  upgradeUrl: null,
+});
+
+describe('Coder: paid cloud sandbox', () => {
+  it('locks from the server state: unconfigured, not entitled, out of minutes', () => {
+    expect(sandboxLock(undefined)).toBeNull();
+    expect(sandboxLock(status(allowance(), false))).toBe('unconfigured');
+    expect(sandboxLock(status(allowance({ enabled: false, monthlySeconds: 0 })))).toBe('locked');
+    expect(sandboxLock(status(allowance({ remainingSeconds: 119 })))).toBe('quota');
+    expect(sandboxLock(status(allowance()))).toBeNull();
+    // Older server without the gate: the UI doesn't invent a lock.
+    expect(sandboxLock(status(undefined))).toBeNull();
+  });
+
+  it('meters minutes with reservations and never under-reports', () => {
+    expect(sandboxShare(allowance())).toBe(20);
+    expect(sandboxShare(allowance({ reservedSeconds: 3_600 }))).toBe(40);
+    expect(sandboxShare(allowance({ usedSeconds: 99_999 }))).toBe(100);
+    expect(sandboxShare(allowance({ monthlySeconds: 0 }))).toBe(100);
+    expect(minutes(61)).toBe(2);
+    expect(minutes(0)).toBe(0);
+  });
+
+  it('only follows an https upgrade link (payment seam) and maps paid-feature errors', () => {
+    expect(safeUpgradeUrl('https://billing.example.com/upgrade')).toBe('https://billing.example.com/upgrade');
+    expect(safeUpgradeUrl('javascript:alert(1)')).toBeNull();
+    expect(safeUpgradeUrl('http://insecure.example.com')).toBeNull();
+    expect(safeUpgradeUrl(null)).toBeNull();
+    for (const code of ['SANDBOX_ENTITLEMENT_REQUIRED', 'SANDBOX_QUOTA_EXCEEDED', 'SANDBOX_CONCURRENCY_LIMIT']) {
+      expect(ERROR_TEXT[code]).toBeTruthy();
+      expect(errorMessage({ status: 402, code, message: 'x' })).toBe(ERROR_TEXT[code]);
+    }
+    expect(taskErrorText('SANDBOX_QUOTA_EXCEEDED: El workspace agotó su cuota')).toBe(ERROR_TEXT.SANDBOX_QUOTA_EXCEEDED);
+    expect(taskErrorText('CODER_TIMEOUT: El turno superó el tiempo máximo')).toBe('CODER_TIMEOUT: El turno superó el tiempo máximo');
+    for (const type of ['sandbox.reserved', 'sandbox.network', 'sandbox.usage']) expect(CODER_EVENT_TEXT[type]).toBeTruthy();
   });
 });
