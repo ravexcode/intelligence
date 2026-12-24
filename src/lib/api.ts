@@ -237,6 +237,7 @@ export const ERROR_TEXT: Record<string, string> = {
   SANDBOX_CONCURRENCY_LIMIT: 'You already run as many sandboxes at once as your seat allows. Wait for one to finish.',
   BILLING_NOT_CONFIGURED: 'Billing isn’t set up on this server yet.',
   BILLING_SUBSCRIPTION_EXISTS: 'This workspace already has a subscription. Change seats here or use the billing portal.',
+  BILLING_CHECKOUT_COMPLETED: 'A payment for this workspace already went through. Wait a few seconds for the seats to appear, then reload.',
   BILLING_NO_CUSTOMER: 'This workspace hasn’t paid for anything yet, so there is no billing portal.',
   BILLING_NO_SUBSCRIPTION: 'This workspace has no active subscription.',
   BILLING_NOT_ACTIVE: 'Fix the pending payment in the billing portal before you change seats.',
@@ -937,6 +938,8 @@ export type WorkspaceBilling = {
   /** OWNER/ADMIN only (null for others). */
   assigned: SeatCounts | null;
   assignments: SeatAssignment[] | null;
+  /** OWNER/ADMIN only (null for others): duplicate Stripe subscriptions not yet resolved (double charge). */
+  duplicateSubscriptions?: number | null;
   /** Workspace pool (no seat). */
   pool: SandboxAllowance;
   /** The caller's seat and the same pool. */

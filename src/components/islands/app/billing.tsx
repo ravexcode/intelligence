@@ -338,6 +338,11 @@ function Billing(ready: Ready) {
       {checkout === 'success' && <p class="ap-note" role="status">{t('Payment sent. Seats appear here as soon as Stripe confirms it, usually within seconds. Reload if they don’t.')}</p>}
       {checkout === 'cancelled' && <p class="ap-note" role="status">{t('Checkout was cancelled. Nothing was charged.')}</p>}
       {!billing.configured && <p class="ap-note" role="status">{t('Billing isn’t set up on this server yet.')}</p>}
+      {(billing.duplicateSubscriptions ?? 0) > 0 && (
+        <p class="ap-error" role="alert">
+          {t('This workspace has a second active Stripe subscription, so it may be charged twice. Only the first one counts. Support cancels and refunds the extra one; contact them if it isn’t gone soon.')}
+        </p>
+      )}
 
       <section class="ap-section" aria-labelledby="bl-plan">
         <h2 id="bl-plan">{t('Plan')}</h2>
