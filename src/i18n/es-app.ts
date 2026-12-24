@@ -1201,7 +1201,8 @@ export const appEs: Record<string, string> = {
   "Spending reaches an alert threshold": "El gasto llega a un umbral de alerta",
   "The server refused the connection. Check the host and port.": "El servidor rechazó la conexión. Revisa el host y el puerto.",
   "The server requires SSL.": "El servidor exige SSL.",
-  "The TLS certificate isn’t valid. Use sslmode=require or the provider’s certificate.": "El certificado TLS no es válido. Usa sslmode=require o el certificado del proveedor.",
+  "The TLS certificate can’t be verified. Use the host name on the provider’s certificate; for a private CA, ask the operator to add it.": "No se puede verificar el certificado TLS. Usa el host que figura en el certificado del proveedor; si es una CA privada, pide al operador que la añada.",
+  "Use sslmode=verify-full (or leave sslmode out): the certificate and host name must be verified.": "Usa sslmode=verify-full (o quita sslmode): el certificado y el nombre del host deben verificarse.",
   "Wrong user or password.": "Usuario o contraseña incorrectos.",
   // Z6: subworkflows and parallel branches
   "Parallel branches": "Ramas paralelas",

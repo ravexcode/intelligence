@@ -125,8 +125,8 @@ function Providers({ i18n }: { i18n: AppI18n }) {
 const CONNECTORS = [
   { name: 'Supabase', example: 'postgresql://postgres.…@….pooler.supabase.com:6543/postgres' },
   { name: 'InsForge', example: 'postgresql://' },
-  { name: 'Neon', example: 'postgresql://…@….neon.tech/neondb?sslmode=require' },
-  { name: 'Prisma Postgres', example: 'postgres://…@db.prisma.io:5432/postgres?sslmode=require' },
+  { name: 'Neon', example: 'postgresql://…@….neon.tech/neondb?sslmode=verify-full' },
+  { name: 'Prisma Postgres', example: 'postgres://…@db.prisma.io:5432/postgres?sslmode=verify-full' },
   { name: 'Turso', example: 'libsql://….turso.io?authToken=…' },
   { name: '', example: 'postgresql://' },
 ];
