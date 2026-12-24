@@ -270,6 +270,8 @@ export const ERROR_TEXT: Record<string, string> = {
   MCP_SERVER_EXISTS: 'There is already an MCP server with that name.',
   MCP_SERVER_NOT_FOUND: 'That MCP server was deleted.',
   MCP_URL_BLOCKED: 'That address is private or not allowed.',
+  MCP_URL_REJECTED: 'This server’s URL carries credentials, so it isn’t used. Delete it and add it again with the secret in a header.',
+  MCP_REDIRECT_REFUSED: 'The MCP server answered with a redirect. Use its final URL.',
   MCP_UNAUTHORIZED: 'The MCP server refused the headers.',
   MCP_HTTP_ERROR: 'The MCP server answered with an error.',
   MCP_RPC_ERROR: 'The MCP server answered with an error.',
@@ -993,8 +995,30 @@ export type NotificationEvent = (typeof NOTIFICATION_EVENTS)[number];
 export type ChannelProvider = 'slack' | 'discord';
 /** The webhook URL never comes back; `hint` is the host and its last characters. */
 export type NotificationChannel = { id: string; provider: ChannelProvider; name: string; hint: string; events: NotificationEvent[]; createdAt: string };
-/** Headers never come back; `hasHeaders` says whether there are any. */
-export type McpServer = { id: string; name: string; url: string; hasHeaders: boolean; allowedTools: string[]; enabled: boolean; createdAt: string };
+/** Headers never come back; `hasHeaders` says whether there are any. Only the origin of the URL is shown (R1). */
+export type McpServer = {
+  id: string;
+  name: string;
+  origin: string;
+  /** Saved before the URL rule: the server isn't used until it is added again. */
+  urlRejected: boolean;
+  hasHeaders: boolean;
+  allowedTools: string[];
+  enabled: boolean;
+  createdAt: string;
+};
+const MCP_SECRET_PARAM = /token|key|secret|pass|auth|sig|credential|session|bearer|jwt|code|cookie/i;
+/** Same rule as the backend (src/mcp/url.ts): https, no user or password, no fragment, no credential-like query parameter. */
+export const mcpUrlAllowed = (value: string): boolean => {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== 'https:' || url.username || url.password || url.hash) return false;
+  return ![...url.searchParams.keys()].some((name) => MCP_SECRET_PARAM.test(name));
+};
 export type McpTool = { name: string; description?: string; allowed: boolean };
 /** One MCP tool an agent can choose: `ref` is `serverId:tool`. */
 export type McpToolOption = { ref: string; serverId: string; serverName: string; serverEnabled: boolean; tool: string; selected?: boolean };

@@ -4,6 +4,7 @@ import type { AppI18n } from '../../../i18n/app';
 import {
   NOTIFICATION_EVENTS,
   api,
+  mcpUrlAllowed,
   type ChannelProvider,
   type ConnectionTest,
   type Integration,
@@ -285,7 +286,7 @@ function AddMcpServer({ i18n, workspaceId, onAdded }: { i18n: AppI18n; workspace
     const values = new FormData(form);
     const url = String(values.get('url') ?? '').trim();
     const headers = parseHeaders(String(values.get('headers') ?? ''));
-    if (!url.startsWith('https://')) return setInvalid('url');
+    if (!mcpUrlAllowed(url)) return setInvalid('url');
     if (headers === null) return setInvalid('headers');
     setInvalid('');
     const ok = await save.run(async () => {
@@ -299,7 +300,7 @@ function AddMcpServer({ i18n, workspaceId, onAdded }: { i18n: AppI18n; workspace
       <Field t={t} id="mcp-name" label={t('Name')}>
         <input id="mcp-name" name="name" class="input" required maxLength={100} />
       </Field>
-      <Field t={t} id="mcp-url" label={t('Server URL')} hint={t('HTTPS only. Private and local addresses are refused.')} invalid={invalid === 'url'}>
+      <Field t={t} id="mcp-url" label={t('Server URL')} hint={t('HTTPS only, with no password, token or key in it: put those in the headers. Private and local addresses are refused.')} invalid={invalid === 'url'}>
         <input id="mcp-url" name="url" class="input" type="url" required maxLength={2000} placeholder="https://" aria-invalid={invalid === 'url'} aria-describedby={invalid === 'url' ? 'mcp-url-error' : 'mcp-url-hint'} />
       </Field>
       <div class="ap-wide">
@@ -334,8 +335,9 @@ export function McpSection({ i18n, workspaceId, manage }: { i18n: AppI18n; works
                 <li key={server.id} class="mcp-server">
                   <span>
                     <strong>{server.name}</strong>
-                    <code>{server.url}</code>
+                    <code>{server.origin}</code>
                     <span class="ap-pill">{server.enabled ? t('On') : t('Off')}</span>
+                    {server.urlRejected && <span class="ap-pill">{t('Not used: its URL carries credentials. Delete it and add it again with headers.')}</span>}
                     <small>{t('{count} tools allowed', { count: server.allowedTools.length })}</small>
                     {server.hasHeaders && <small>{t('With headers')}</small>}
                   </span>

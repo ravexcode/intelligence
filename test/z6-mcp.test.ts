@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import { webcrypto } from 'node:crypto';
-import { API_URL, api, errorMessage, mcpToolOptions, type ApiError, type McpServer } from '../src/lib/api';
+import { API_URL, api, errorMessage, mcpToolOptions, mcpUrlAllowed, type ApiError, type McpServer } from '../src/lib/api';
 import { buildScene, parseScene, type Step } from '../src/lib/scene';
 import { configChanges } from '../src/components/islands/app/agent-lab';
 import { NODE_LABELS } from '../src/components/islands/app/node-types';
@@ -66,7 +66,8 @@ describe('MCP tools per agent', () => {
   const server = (extra: Partial<McpServer>): McpServer => ({
     id: 'srv',
     name: 'Docs',
-    url: 'https://mcp.example.com',
+    origin: 'https://mcp.example.com',
+    urlRejected: false,
     hasHeaders: false,
     allowedTools: ['search', 'fetch'],
     enabled: true,
@@ -118,6 +119,21 @@ describe('MCP tools per agent', () => {
     expect(errorMessage({ status: 422, code: 'MCP_TOOL_NOT_ALLOWED', message: 'x' }, createTranslate('es', appEs))).toBe(
       'Algunas herramientas MCP ya no están permitidas en este workspace. Revisa la lista.',
     );
+  });
+
+  it('R1: refuses credentials in the server URL, like the backend', () => {
+    expect(mcpUrlAllowed('https://mcp.example.com:8443/tenant/sse?region=eu')).toBe(true);
+    for (const url of [
+      'http://mcp.example.com/mcp',
+      'https://user:pass@mcp.example.com/mcp',
+      'https://mcp.example.com/mcp?token=x',
+      'https://mcp.example.com/mcp?api_key=x',
+      'https://mcp.example.com/mcp#access_token=x',
+      'not a url',
+    ]) {
+      expect(mcpUrlAllowed(url)).toBe(false);
+    }
+    expect(errorMessage({ status: 422, code: 'MCP_URL_REJECTED', message: 'x' }, createTranslate('es', appEs))).toMatch(/^La URL de este servidor lleva credenciales/);
   });
 });
 
