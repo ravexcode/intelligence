@@ -66,10 +66,16 @@ export function OneTimeSecret({ i18n, url, secret, onDone }: { i18n: AppI18n; ur
         </li>
       </ul>
       <p class="ap-hint">
-        {t('Sign each request: header {sig} with the HMAC-SHA256 of {payload}, and {ts} in Unix seconds, within 5 minutes.', {
-          sig: 'X-Intelligence-Signature: sha256=<hex>',
-          payload: '<timestamp>.<body>',
+        {t('Sign each request: header {sig} with the HMAC-SHA256 of {payload}, a unique {id} per delivery and {ts} in Unix seconds, within 5 minutes. Retries with the same delivery id start one run.', {
+          sig: 'X-Intelligence-Signature: v2=<hex>',
+          payload: 'v2:<timestamp>.<delivery>.<body>',
+          id: 'X-Intelligence-Delivery',
           ts: 'X-Intelligence-Timestamp',
+        })}
+      </p>
+      <p class="ap-hint">
+        {t('Older senders can still sign {legacy}; then the same signed timestamp and body start one run.', {
+          legacy: 'sha256=<hex> (<timestamp>.<body>)',
         })}
       </p>
       <button type="button" class="btn btn-ghost btn-sm" onClick={onDone}>
