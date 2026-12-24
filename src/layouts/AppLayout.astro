@@ -5,6 +5,7 @@ import {
   CircleCheck,
   CircleDot,
   ClipboardList,
+  CreditCard,
   SquareTerminal,
   Database,
   FastForward,
@@ -64,6 +65,7 @@ const groups = [
     items: [
       section('kanban', SquareKanban),
       section('usage', ChartColumn),
+      section('billing', CreditCard),
       section('artifacts', FileArchive),
       { id: 'people', title: 'Members', href: '/user/profiles', icon: UsersRound, ready: true },
       { id: 'settings', title: 'Settings', href: '/dashboard/settings', icon: Settings, ready: true },

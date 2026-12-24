@@ -10,7 +10,8 @@
  * auth-related entry is `sign_out_pending` = '1': a sign-out the server did
  * not confirm, which blocks renewing from the cookie until it does.
  */
-import type { Translate } from '../i18n/core';
+import type { Locale, Translate } from '../i18n/core';
+import type { SeatCounts, SeatTier } from '../data/plans';
 
 const API_URL_META = 'api-url';
 // Only used when no endpoint is configured (unit tests, local development).
@@ -227,9 +228,21 @@ export const ERROR_TEXT: Record<string, string> = {
   CODER_TASK_ACTIVE: 'This card already has a Coder task running.',
   CODER_TASK_BUSY: 'The Coder is still working on this task. Wait until the turn ends.',
   CODER_TASK_NOT_CANCELLABLE: 'This Coder task already finished.',
-  SANDBOX_ENTITLEMENT_REQUIRED: 'Cloud sandbox is a paid feature that isn’t active in this workspace.',
-  SANDBOX_QUOTA_EXCEEDED: 'This workspace used all its sandbox minutes for the month.',
-  SANDBOX_CONCURRENCY_LIMIT: 'This workspace already runs as many sandboxes at once as its plan allows. Wait for one to finish.',
+  SANDBOX_ENTITLEMENT_REQUIRED: 'Cloud computing isn’t active for you in this workspace: there is no active subscription or a payment failed.',
+  SANDBOX_SEAT_REQUIRED: 'You don’t have a cloud computing seat in this workspace. Ask the owner or an admin to assign one.',
+  SANDBOX_QUOTA_EXCEEDED: 'This workspace used all its sandbox minutes for this billing period.',
+  SANDBOX_CONCURRENCY_LIMIT: 'You already run as many sandboxes at once as your seat allows. Wait for one to finish.',
+  BILLING_NOT_CONFIGURED: 'Billing isn’t set up on this server yet.',
+  BILLING_SUBSCRIPTION_EXISTS: 'This workspace already has a subscription. Change seats here or use the billing portal.',
+  BILLING_NO_CUSTOMER: 'This workspace hasn’t paid for anything yet, so there is no billing portal.',
+  BILLING_NO_SUBSCRIPTION: 'This workspace has no active subscription.',
+  BILLING_NOT_ACTIVE: 'Fix the pending payment in the billing portal before you change seats.',
+  BILLING_SEATS_ASSIGNED: 'Free the assigned seats of that plan first.',
+  BILLING_LAST_SEAT: 'You can’t remove the last seat. Cancel the subscription in the billing portal instead.',
+  BILLING_NO_FREE_SEAT: 'There is no free seat of that plan. Buy one first.',
+  BILLING_NO_SEATS: 'Choose at least one seat.',
+  BILLING_ACTIVE_SUBSCRIPTION: 'Cancel the cloud computing subscription in the billing portal before deleting the workspace.',
+  SEAT_VIEWER: 'Viewers can’t start cloud tasks. Change their role first.',
   ISSUE_NOT_FOUND: 'That issue isn’t in this workspace.',
   BOARD_NOT_FOUND: 'That board was deleted.',
   ERD_VERSION_NOT_FOUND: 'That schema version doesn’t exist.',
@@ -851,7 +864,14 @@ export type CoderTask = {
 };
 export type CoderTaskDetail = CoderTask & { diffTruncated: boolean; messages: CoderMessage[] };
 export type CoderEvent = { seq: number; type: string; payload: Record<string, unknown>; createdAt?: string };
-/** Paid cloud sandbox: entitlement and this month's metering (seconds, UTC month). */
+/** Seat that decides sandbox size and concurrency for the person who starts a turn. */
+export type SandboxSeat = { source: 'paid' | 'operator'; tier: SeatTier; vcpus: number; memoryGb: number; maxConcurrent: number };
+export type SandboxBlockReason = 'NO_SUBSCRIPTION' | 'PAYMENT_PAST_DUE' | 'SUBSCRIPTION_INACTIVE' | 'NO_SEAT';
+/**
+ * Paid cloud computing: the caller's seat and the workspace's shared minute pool
+ * for the current billing period (seconds). Fields after `periodEnd` are missing
+ * on older servers.
+ */
 export type SandboxAllowance = {
   enabled: boolean;
   monthlySeconds: number;
@@ -864,10 +884,16 @@ export type SandboxAllowance = {
   memoryMbSeconds: number;
   periodStart: string;
   periodEnd: string;
+  reason?: SandboxBlockReason | null;
+  seat?: SandboxSeat | null;
+  paidPoolSeconds?: number;
+  operatorSeconds?: number;
+  subscriptionStatus?: string | null;
+  cancelAtPeriodEnd?: boolean;
 };
 /**
  * `sandbox` is the paid-feature state (missing on older servers). `upgradeUrl`
- * is the payment-processor seam: null until the owner wires one up.
+ * is an optional external link; without it the UI links to /dashboard/billing.
  */
 export type CoderStatus = {
   configured: boolean;
@@ -877,6 +903,34 @@ export type CoderStatus = {
   upgradeUrl?: string | null;
 };
 export type CoderTaskInput = { cardId: string; repositoryId: string; model: string; instructions?: string };
+
+// Billing: backend/src/routes/billing.ts (cloud computing seats, Stripe).
+export type BillingSubscription = {
+  /** Stripe status: active, trialing, past_due, unpaid, canceled, incomplete, incomplete_expired, paused. */
+  status: string | null;
+  currentPeriodStart: string | null;
+  currentPeriodEnd: string | null;
+  cancelAtPeriodEnd: boolean;
+  poolSeconds: number;
+  hasCustomer: boolean;
+};
+export type SeatAssignment = { userId: string; tier: SeatTier; name: string | null; email: string; assignedAt: string };
+export type WorkspaceBilling = {
+  configured: boolean;
+  subscription: BillingSubscription | null;
+  /** Seats bought per plan. */
+  seats: SeatCounts;
+  /** OWNER/ADMIN only (null for others). */
+  assigned: SeatCounts | null;
+  assignments: SeatAssignment[] | null;
+  /** Workspace pool (no seat). */
+  pool: SandboxAllowance;
+  /** The caller's seat and the same pool. */
+  me: SandboxAllowance;
+  operatorGrant: { tier: SeatTier; monthlySeconds: number; maxConcurrent: number } | null;
+  permissions: { manageBilling: boolean; assignSeats: boolean };
+};
+export type SeatChange = { seats: SeatCounts; poolSeconds: number; pending: boolean; invoiceUrl: string | null };
 
 // Triggers: backend/src/workflow/triggers.ts
 export type TriggerKind = 'MANUAL' | 'SCHEDULE' | 'WEBHOOK';
@@ -1277,6 +1331,19 @@ export const api = {
   sendCoderMessage: (id: string, content: string) => send<CoderTask & { messageId: string }>('POST', `/coder-tasks/${id}/messages`, { content }),
   /** Path of the live activity; read it with `openEventStream` (lib/stream.ts). */
   coderStreamPath: (id: string) => `/coder-tasks/${id}/stream`,
+
+  billing: (workspaceId: string) => request<WorkspaceBilling>(`/workspaces/${workspaceId}/billing`),
+  /** OWNER. Returns the Stripe Checkout URL; seats appear after Stripe confirms the payment. */
+  billingCheckout: (workspaceId: string, seats: Partial<SeatCounts>, locale: Locale) =>
+    send<{ url: string }>('POST', `/workspaces/${workspaceId}/billing/checkout`, { seats, locale }),
+  /** OWNER. Stripe Customer Portal: payment method, invoices, cancellation. */
+  billingPortal: (workspaceId: string, locale: Locale) => send<{ url: string }>('POST', `/workspaces/${workspaceId}/billing/portal`, { locale }),
+  /** OWNER. Adding is charged pro rata now (202 + invoiceUrl when the payment needs action); removing has no refund. */
+  setSeatQuantity: (workspaceId: string, tier: SeatTier, quantity: number) =>
+    send<SeatChange>('PUT', `/workspaces/${workspaceId}/billing/seats/${tier}`, { quantity }),
+  /** OWNER or ADMIN. `null` frees the seat. */
+  assignSeat: (workspaceId: string, userId: string, tier: SeatTier | null) =>
+    send<{ userId: string; tier: SeatTier | null }>('PUT', `/workspaces/${workspaceId}/billing/assignments/${userId}`, { tier }),
 
   artifacts: (workspaceId: string, kind?: string) => request<List<Artifact>>(`/workspaces/${workspaceId}/artifacts${query({ kind, limit: 200 })}`),
   /** A short-lived signed URL; the bucket is private. */

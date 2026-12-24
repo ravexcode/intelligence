@@ -2,66 +2,63 @@
 import { useI18n } from '../../i18n';
 import MarketingLayout from '../../layouts/MarketingLayout.astro';
 import Icon from '../../components/Icon.astro';
-import ProductPricingToggle from '../../components/islands/product-pricing-toggle';
 import ProductPricingFaq from '../../components/islands/product-pricing-faq';
+import { PLANS, planList } from '../../data/plans';
+import { pricingFaqs as faqs, workspaceRows } from '../../data/pricing';
 
-const faqs = [
-  { q: 'What counts as a run?', a: 'One execution of a published workflow version, from trigger to final output. Retries of a failed step stay inside the same run. Agent steps are billed as tokens at cost, on top of the run allowance.' },
-  { q: 'Can I bring my own model keys?', a: 'Yes. Standard and Scale support BYOK for any OpenAI-compatible provider, or you can use Intelligence credits. Keys are encrypted per workspace and never exposed to agents.' },
-  { q: 'What happens when I hit the run limit?', a: 'Running workflows finish. New runs are rejected with a clear 429 until the cycle resets or you upgrade. You can set an alert at 80% so it never surprises you.' },
-  { q: 'Do agents get direct push access?', a: 'No. The Coder works in a sandbox on its own branch and opens a pull request. A person always decides the merge, on every plan.' },
-  { q: 'Can I self-host?', a: 'The MCP server and runner can be deployed in your own cloud on Scale. The managed control plane stays optional. Talk to us for the architecture.' },
-  { q: 'Is there a free trial of Standard?', a: 'Yes, 14 days with the full feature set, no credit card. At the end you keep the Free plan unless you choose to upgrade.' },
-  { q: 'How is my data used for AI?', a: 'Your content is never used to train models. Runs, logs and repo data are retained per your workspace settings and can be deleted on request. See the privacy policy for subprocessors.' },
-  { q: 'What does support look like?', a: 'Community Discord on Free, email on Standard, and a shared channel with priority routing on Scale. All plans get status updates and the same incident postmortems.' },
-];
+// Every line here is enforced or provided by ../backend (src/billing/*, src/routes/billing.ts).
+// Don't add limits, support promises, trials, yearly prices or features the code doesn't have.
 
-const compare = [
-  { group: 'Workspace', rows: [
-    ['Workspaces', '2', 'Unlimited', 'Unlimited'],
-    ['Projects per workspace', '3', 'Unlimited', 'Unlimited'],
-    ['Members', '3', '25', 'Unlimited'],
-    ['Roles & permissions', 'Basic', 'Full', 'Full + SSO'],
-  ]},
-  { group: 'Execution', rows: [
-    ['Runs per month', '500', '10,000', 'Unlimited'],
-    ['Concurrent runs', '1', '10', 'Dedicated'],
-    ['Step-level traces', '7 days', '90 days', 'Unlimited'],
-    ['Priority execution', '—', '✓', '✓'],
-  ]},
-  { group: 'Agents & tools', rows: [
-    ['Agents', '2', '20', 'Unlimited'],
-    ['Playground cases', '5', '100', 'Unlimited'],
-    ['MCP servers', '1', '10', 'Unlimited'],
-    ['GitHub App', '—', '✓', '✓'],
-    ['Kanban & approvals', '—', '✓', '✓'],
-  ]},
-  { group: 'Security & billing', rows: [
-    ['Audit log', '—', '30 days', 'Unlimited'],
-    ['SSO / SAML', '—', '—', '✓'],
-    ['BYOK or credits', 'Credits', 'Either', 'Either'],
-    ['Support', 'Community', 'Email', 'Priority'],
-  ]},
-];
-const { t, l, locale } = useI18n(Astro.url);
+const { t, l } = useI18n(Astro.url);
+
+const features = (id: keyof typeof PLANS): string[] => {
+  if (id === 'BASIC') return [t('No cloud computing'), t('Workflows, agents, Kanban, GitHub, ERD, Planner and the MCP server'), t('Bring your own model key')];
+  const plan = PLANS[id];
+  return [
+    t('{minutes} sandbox minutes per month into the workspace pool', { minutes: plan.includedMinutes }),
+    t('Sandbox of {vcpus} vCPU and {memory} GB', { vcpus: plan.vcpus, memory: plan.memoryGb }),
+    plan.maxConcurrent === 1 ? t('1 sandbox at a time') : t('{n} sandboxes at a time', { n: plan.maxConcurrent }),
+    t('Everything in Basic'),
+  ];
+};
 ---
 
-<MarketingLayout title={t("Pricing · Intelligence")} description={t("Simple plans for solo builders, small teams and companies running agents in production.")} bodyClass="pricing-body">
+<MarketingLayout title={t("Pricing · Intelligence")} description={t("Basic is free. Paid seats add cloud computing for the Coder, with one shared pool of sandbox minutes per workspace.")} bodyClass="pricing-body">
   <section class="pricing-hero">
     <div class="container pricing-hero-inner">
       <h1 class="pricing-title">{t("Pricing")}</h1>
-      <p class="lede">{t("Start free, ship when it works, scale when it runs in production. Every plan includes the canvas, versioned agents and the MCP runtime.")}</p>
+      <p class="lede">{t("The workspace is the same on every plan. Paid seats add cloud computing: a disposable sandbox where the Coder changes your code, runs the tests and opens a pull request.")}</p>
     </div>
   </section>
 
   <section class="section pricing-section">
     <div class="container">
-      <ProductPricingToggle lang={locale} client:load />
+      <div class="ppt-grid">
+        {planList.map((plan) => (
+          <article class={`ppt-card panel-1${plan.id === 'PRO' ? ' featured' : ''}`}>
+            <header class="ppt-card-head">
+              <h2>{plan.name}</h2>
+            </header>
+            <div class="ppt-price">
+              <span class="ppt-amount">${plan.priceUsdMonthly}</span>
+              <span class="ppt-per">{plan.id === 'BASIC' ? t('/ mo') : t('/ seat / mo')}</span>
+            </div>
+            <p class="ppt-billed">{plan.id === 'BASIC' ? t('Free') : t('Billed monthly')}</p>
+            <a href={plan.id === 'BASIC' ? l('/auth/signup') : l('/dashboard/billing')} class={`btn ${plan.id === 'PRO' ? 'btn-primary' : 'btn-ghost'} ppt-cta`}>
+              {plan.id === 'BASIC' ? t('Get started') : t('Buy seats')} <Icon name="arrow-right" size={15} />
+            </a>
+            <ul class="ppt-features">
+              {features(plan.id).map((feature) => (
+                <li><Icon name="check" size={15} /> {feature}</li>
+              ))}
+            </ul>
+          </article>
+        ))}
+      </div>
 
       <div class="pricing-note panel-1">
         <Icon name="zap" size={16} />
-        <p><strong>{t("Runs are metered, seats are not.")}</strong> {t("A run is one workflow execution. Agent steps inside a run are billed as tokens at cost, with a hard budget you set per run and per workspace.")}</p>
-        <a href={l('/product/mcp')}>{t("How metering works")} <Icon name="arrow-right" size={13} /></a>
+        <p><strong>{t("One invoice, one pool, a hard cap.")}</strong> {t("Each member gets their own seat and plan. All included minutes go into one pool for the workspace, billed together on one monthly invoice by Stripe. When the pool runs out, new sandboxes stop until the next period. No overage, no team discount.")}</p>
       </div>
     </div>
   </section>
@@ -69,29 +66,47 @@ const { t, l, locale } = useI18n(Astro.url);
   <section class="section compare-section">
     <div class="container">
       <div class="section-head">
-        <h2 class="display-md">{t("Everything, side by side.")}</h2>
+        <h2 class="display-md">{t("Side by side.")}</h2>
       </div>
       <div class="compare panel-1">
         <div class="compare-head">
           <span></span>
-          <span>Free</span>
-          <span class="featured">Standard</span>
-          <span>Scale</span>
+          {planList.map((plan) => <span class={plan.id === 'PRO' ? 'featured' : ''}>{plan.name}</span>)}
         </div>
-        {compare.map((group) => (
-          <>
-            <p class="compare-group">{t(group.group)}</p>
-            {group.rows.map(([label, ...vals]) => (
-              <div class="compare-row">
-                <span>{t(label)}</span>
-                {vals.map((v, i) => (
-                  <span class={i === 1 ? 'featured' : ''}>{v === '✓' ? <Icon name="check" size={14} /> : t(v)}</span>
-                ))}
-              </div>
-            ))}
-          </>
+        <p class="compare-group">{t("Cloud computing (per seat)")}</p>
+        <div class="compare-row">
+          <span>{t("Price per month")}</span>
+          {planList.map((plan) => <span class={plan.id === 'PRO' ? 'featured' : ''}>${plan.priceUsdMonthly}</span>)}
+        </div>
+        <div class="compare-row">
+          <span>{t("Sandbox minutes into the pool")}</span>
+          {planList.map((plan) => <span class={plan.id === 'PRO' ? 'featured' : ''}>{plan.includedMinutes || '—'}</span>)}
+        </div>
+        <div class="compare-row">
+          <span>{t("Sandbox size")}</span>
+          {planList.map((plan) => <span class={plan.id === 'PRO' ? 'featured' : ''}>{plan.vcpus ? `${plan.vcpus} vCPU · ${plan.memoryGb} GB` : '—'}</span>)}
+        </div>
+        <div class="compare-row">
+          <span>{t("Sandboxes at a time")}</span>
+          {planList.map((plan) => <span class={plan.id === 'PRO' ? 'featured' : ''}>{plan.maxConcurrent || '—'}</span>)}
+        </div>
+        <p class="compare-group">{t("Workspace (every plan)")}</p>
+        {workspaceRows.map((label) => (
+          <div class="compare-row">
+            <span>{t(label)}</span>
+            {planList.map((plan) => <span class={plan.id === 'PRO' ? 'featured' : ''}><Icon name="check" size={14} /></span>)}
+          </div>
         ))}
+        <div class="compare-row">
+          <span>{t("Coder in a cloud sandbox")}</span>
+          {planList.map((plan) => <span class={plan.id === 'PRO' ? 'featured' : ''}>{plan.id === 'BASIC' ? '—' : <Icon name="check" size={14} />}</span>)}
+        </div>
+        <div class="compare-row">
+          <span>{t("Model calls")}</span>
+          {planList.map((plan) => <span class={plan.id === 'PRO' ? 'featured' : ''}>{t("Your key")}</span>)}
+        </div>
       </div>
+      <p class="pricing-foot">{t("Example: a team with {pro} Pro seat and {plus} Plus seats pays ${price} a month and shares {minutes} minutes.", { pro: 1, plus: 2, price: PLANS.PRO.priceUsdMonthly + 2 * PLANS.PLUS.priceUsdMonthly, minutes: PLANS.PRO.includedMinutes + 2 * PLANS.PLUS.includedMinutes })} {t("Prices in U.S. dollars; taxes are not included.")}</p>
     </div>
   </section>
 
@@ -99,25 +114,9 @@ const { t, l, locale } = useI18n(Astro.url);
     <div class="container faq-wrap">
       <div class="faq-copy">
         <h2 class="display-md">{t("Questions, answered.")}</h2>
-        <p class="lede">{t("Can't find what you need? Read the")} <a href={l('/product/mcp')} class="inline-link">{t("docs")}</a> {t("or write to")} <a href="mailto:contact@ravexcode.com" class="inline-link">contact@ravexcode.com</a>.</p>
+        <p class="lede">{t("Something missing? Write to")} <a href="mailto:contact@ravexcode.com" class="inline-link">contact@ravexcode.com</a>.</p>
       </div>
       <ProductPricingFaq items={faqs.map((item) => ({ q: t(item.q), a: t(item.a) }))} client:visible />
-    </div>
-  </section>
-
-  <section class="section">
-    <div class="container">
-      <div class="enterprise panel-1">
-        <div class="ent-copy">
-          <span class="tag">Scale+</span>
-          <h2 class="display-md">{t("Running agents across a company?")}</h2>
-          <p class="lede">{t("SSO, audit logs, dedicated sandboxes, custom budgets and a named engineer. We'll model your usage before you commit.")}</p>
-        </div>
-        <div class="ent-actions">
-          <a href="mailto:contact@ravexcode.com?subject=Intelligence%20Scale" class="btn btn-primary btn-lg">{t("Talk to sales")} <Icon name="arrow-right" size={15} /></a>
-          <a href={l('/product/about')} class="btn btn-ghost btn-lg">{t("About Intelligence")}</a>
-        </div>
-      </div>
     </div>
   </section>
 </MarketingLayout>
@@ -133,37 +132,14 @@ const { t, l, locale } = useI18n(Astro.url);
     letter-spacing: -0.0375em;
     margin: 0;
   }
-  .pricing-hero .lede { max-width: 56ch; text-align: center; }
+  .pricing-hero .lede { max-width: 60ch; text-align: center; }
 
-  /* Pricing cards island */
-  .ppt-root { display: flex; flex-direction: column; gap: var(--space-lg); }
-  .ppt-toggle-row { display: flex; flex-direction: column; align-items: center; gap: var(--space-xs); }
-  /* DESIGN.md pricing-tab: canvas pill, selected = surface-2 lift. */
-  .ppt-toggle {
-    display: inline-flex; padding: 3px; border-radius: var(--r-pill);
-    border: 1px solid var(--line); background: var(--bg);
-  }
-  .ppt-toggle button {
-    min-height: 36px; padding: 0 14px; border-radius: var(--r-pill); font-size: var(--fs-body-sm); font-weight: 500; color: var(--text-dim);
-    display: inline-flex; align-items: center; gap: 6px; transition: background .15s, color .15s;
-  }
-  .ppt-toggle button:hover { color: var(--text); }
-  .ppt-toggle button.on { background: var(--surface-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-strong); }
-  @media (pointer: coarse) { .ppt-toggle button { min-height: var(--tap); } }
-  .ppt-save { font-size: var(--fs-caption); background: var(--surface-3); color: var(--text-muted); padding: 1px 6px; border-radius: var(--r-pill); }
-  .ppt-note { font-size: var(--fs-caption); color: var(--text-dim); min-height: 16px; }
-  .ppt-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-sm); align-items: stretch; }
+  .ppt-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--space-sm); align-items: stretch; }
   .ppt-card { position: relative; padding: var(--space-lg); border-radius: var(--r-lg); display: flex; flex-direction: column; gap: var(--space-sm); }
   .ppt-card.featured { background: var(--surface-2); border-color: var(--line-strong); }
-  .ppt-flag {
-    position: absolute; top: -11px; left: 50%; transform: translateX(-50%);
-    font-size: var(--fs-caption); font-weight: 500;
-    padding: 2px 8px; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--surface-3); color: var(--text); white-space: nowrap;
-  }
   .ppt-card-head h2 { font-family: var(--font-display); font-size: var(--fs-headline); font-weight: 600; letter-spacing: -0.6px; margin-bottom: 6px; }
-  .ppt-card-head p { font-size: var(--fs-body-sm); color: var(--text-muted); line-height: 1.5; min-height: 42px; }
-  .ppt-price { display: flex; align-items: baseline; gap: 5px; margin-top: 4px; }
-  .ppt-amount { font-family: var(--font-display); font-size: clamp(40px, 4.6vw, var(--fs-display-lg)); font-weight: 600; letter-spacing: -0.032em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .ppt-price { display: flex; align-items: baseline; gap: 5px; margin-top: 4px; flex-wrap: wrap; }
+  .ppt-amount { font-family: var(--font-display); font-size: clamp(36px, 3.6vw, var(--fs-display-lg)); font-weight: 600; letter-spacing: -0.032em; line-height: 1; font-variant-numeric: tabular-nums; }
   .ppt-per { font-size: var(--fs-body-sm); color: var(--text-dim); }
   .ppt-billed { font-size: var(--fs-caption); color: var(--text-dim); min-height: 14px; }
   .ppt-cta { width: 100%; margin-top: 4px; }
@@ -179,13 +155,12 @@ const { t, l, locale } = useI18n(Astro.url);
   .pricing-note svg { color: var(--text-dim); flex: none; }
   .pricing-note p { flex: 1; min-width: 240px; font-size: var(--fs-sm); color: var(--text-muted); line-height: 1.55; }
   .pricing-note p strong { color: var(--text); font-weight: 500; }
-  .pricing-note a { display: inline-flex; align-items: center; gap: 5px; min-height: var(--tap); font-size: var(--fs-body-sm); color: var(--text); white-space: nowrap; text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 4px; }
-  .pricing-note a:hover { text-decoration-thickness: 2px; }
+  .pricing-foot { margin-top: var(--space-md); font-size: var(--fs-caption); color: var(--text-dim); }
 
   .compare-section { padding-top: 40px; }
   .compare { border-radius: var(--r-lg); overflow: hidden; }
   .compare-head, .compare-row {
-    display: grid; grid-template-columns: 1.6fr repeat(3, 1fr); gap: 10px;
+    display: grid; grid-template-columns: 1.6fr repeat(5, 1fr); gap: 10px;
     align-items: center; padding: 12px 20px; font-size: var(--fs-sm);
   }
   .compare-head {
@@ -217,18 +192,18 @@ const { t, l, locale } = useI18n(Astro.url);
   .pfaq-item.open .pfaq-chev { transform: rotate(180deg); }
   .pfaq-a { padding: 0 16px 16px; font-size: var(--fs-body-sm); line-height: 1.5; color: var(--text-muted); max-width: 68ch; }
 
-  /* DESIGN.md cta-banner: surface-1, 12px corners, 48px padding. */
-  .enterprise { position: relative; border-radius: var(--r-lg); padding: clamp(24px, 4vw, var(--space-xxl)); display: flex; align-items: center; justify-content: space-between; gap: var(--space-xl); flex-wrap: wrap; }
-  .ent-copy { display: flex; flex-direction: column; gap: 12px; max-width: 58ch; position: relative; }
-  .ent-actions { display: flex; gap: 9px; flex-wrap: wrap; position: relative; }
-
+  @media (max-width: 1200px) {
+    .ppt-grid { grid-template-columns: repeat(3, 1fr); }
+  }
   @media (max-width: 1000px) {
-    .ppt-grid { grid-template-columns: 1fr; }
+    .ppt-grid { grid-template-columns: 1fr 1fr; }
     .faq-wrap { grid-template-columns: 1fr; }
     .faq-copy { position: static; }
   }
   @media (max-width: 720px) {
-    .compare-head, .compare-row { grid-template-columns: 1.4fr repeat(3, .8fr); padding-inline: 12px; font-size: var(--fs-caption); }
+    .ppt-grid { grid-template-columns: 1fr; }
+    .compare { overflow-x: auto; }
+    .compare-head, .compare-row { grid-template-columns: 1.4fr repeat(5, .8fr); min-width: 560px; padding-inline: 12px; font-size: var(--fs-caption); }
     .compare-row > span:not(:first-child) { font-size: var(--fs-caption); }
     .pricing-hero { padding-top: 112px; }
   }

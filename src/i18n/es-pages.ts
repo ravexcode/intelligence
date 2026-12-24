@@ -866,4 +866,79 @@ export const pagesEs: Record<string, string> = {
   "Canvas": "Lienzo",
   "Draw directly in the workspace. Today you edit steps or import an .excalidraw file.":
     "Dibuja directamente en el workspace. Hoy editas pasos o importas un archivo .excalidraw.",
+  // Pricing (cloud computing seats)
+  "Basic is free. Paid seats add cloud computing for the Coder, with one shared pool of sandbox minutes per workspace.":
+    "Basic es gratis. Los asientos de pago añaden cómputo en la nube para el Coder, con una bolsa común de minutos de sandbox por workspace.",
+  "The workspace is the same on every plan. Paid seats add cloud computing: a disposable sandbox where the Coder changes your code, runs the tests and opens a pull request.":
+    "El workspace es el mismo en todos los planes. Los asientos de pago añaden cómputo en la nube: un sandbox desechable donde el Coder cambia tu código, ejecuta las pruebas y abre un pull request.",
+  "No cloud computing": "Sin cómputo en la nube",
+  "Workflows, agents, Kanban, GitHub, ERD, Planner and the MCP server": "Workflows, agentes, Kanban, GitHub, ERD, Planner y el servidor MCP",
+  "Bring your own model key": "Usa tu propia llave de modelo",
+  "{minutes} sandbox minutes per month into the workspace pool": "{minutes} minutos de sandbox al mes para la bolsa del workspace",
+  "Sandbox of {vcpus} vCPU and {memory} GB": "Sandbox de {vcpus} vCPU y {memory} GB",
+  "1 sandbox at a time": "1 sandbox a la vez",
+  "{n} sandboxes at a time": "{n} sandboxes a la vez",
+  "Everything in Basic": "Todo lo de Basic",
+  "/ seat / mo": "/ asiento / mes",
+  "Free": "Gratis",
+  "One invoice, one pool, a hard cap.": "Una factura, una bolsa, un tope duro.",
+  "Each member gets their own seat and plan. All included minutes go into one pool for the workspace, billed together on one monthly invoice by Stripe. When the pool runs out, new sandboxes stop until the next period. No overage, no team discount.":
+    "Cada miembro tiene su propio asiento y plan. Todos los minutos incluidos van a una bolsa del workspace, cobrados juntos en una factura mensual de Stripe. Cuando la bolsa se agota, los sandboxes nuevos se detienen hasta el siguiente periodo. Sin cargos extra ni descuento por equipo.",
+  "Side by side.": "Lado a lado.",
+  "Cloud computing (per seat)": "Cómputo en la nube (por asiento)",
+  "Price per month": "Precio al mes",
+  "Sandbox minutes into the pool": "Minutos de sandbox para la bolsa",
+  "Sandbox size": "Tamaño del sandbox",
+  "Sandboxes at a time": "Sandboxes a la vez",
+  "Workspace (every plan)": "Workspace (todos los planes)",
+  "Workflows and runs": "Workflows y ejecuciones",
+  "Agents and approvals": "Agentes y aprobaciones",
+  "Kanban, GitHub and ERD": "Kanban, GitHub y ERD",
+  "MCP server": "Servidor MCP",
+  "Coder in a cloud sandbox": "Coder en un sandbox en la nube",
+  "Model calls": "Llamadas a modelos",
+  "Your key": "Tu llave",
+  "Example: a team with {pro} Pro seat and {plus} Plus seats pays ${price} a month and shares {minutes} minutes.":
+    "Ejemplo: un equipo con {pro} asiento Pro y {plus} asientos Plus paga ${price} al mes y comparte {minutes} minutos.",
+  "Prices in U.S. dollars; taxes are not included.": "Precios en dólares estadounidenses; impuestos no incluidos.",
+  "Something missing? Write to": "¿Falta algo? Escribe a",
+  "What is a minute?": "¿Qué es un minuto?",
+  "Time a cloud sandbox exists, from creation to deletion, measured in seconds per Coder turn and rounded up. Idle time counts. It is not CPU time.":
+    "El tiempo que existe un sandbox en la nube, desde que se crea hasta que se borra, medido en segundos por turno del Coder y redondeado hacia arriba. El tiempo inactivo cuenta. No es tiempo de CPU.",
+  "How does a team share minutes?": "¿Cómo comparte minutos un equipo?",
+  "Every seat adds its minutes to one pool for the workspace and billing period. Any member with a seat draws from it. Size and how many sandboxes run at once follow the seat of the member who starts the task.":
+    "Cada asiento suma sus minutos a una bolsa del workspace por periodo de facturación. Cualquier miembro con asiento consume de ella. El tamaño y cuántos sandboxes corren a la vez siguen el asiento del miembro que inicia la tarea.",
+  "What happens when the pool runs out?": "¿Qué pasa cuando se agota la bolsa?",
+  "New sandboxes don’t start until the next billing period. A running turn reserved its time before it started, so it finishes within that reservation. There are no overage charges.":
+    "No arrancan sandboxes nuevos hasta el siguiente periodo de facturación. Un turno en curso reservó su tiempo antes de empezar, así que termina dentro de esa reserva. No hay cargos extra.",
+  "Can I add or remove seats during the month?": "¿Puedo añadir o quitar asientos durante el mes?",
+  "The workspace owner can. Adding a seat is charged right away for the rest of the period and adds its minutes in the same proportion. Removing a seat has no refund and doesn’t reduce this period’s pool; the next invoice uses the new number.":
+    "El owner del workspace puede. Añadir un asiento se cobra al momento por el resto del periodo y suma sus minutos en la misma proporción. Quitar un asiento no tiene reembolso ni reduce la bolsa de este periodo; la próxima factura usa la cantidad nueva.",
+  "Who can buy and assign seats?": "¿Quién puede comprar y asignar asientos?",
+  "Only the workspace owner opens Stripe Checkout and the billing portal. The owner or an admin assigns each seat to a member. Members without a seat can’t start cloud tasks.":
+    "Solo el owner del workspace abre Stripe Checkout y el portal de facturación. El owner o un admin asigna cada asiento a un miembro. Los miembros sin asiento no pueden iniciar tareas en la nube.",
+  "What if I cancel or a payment fails?": "¿Y si cancelo o falla un pago?",
+  "Cancelling from the billing portal keeps cloud computing until the end of the paid period. If a payment fails, new sandboxes pause while Stripe retries; running ones finish. If every retry fails, cloud computing stops.":
+    "Si cancelas desde el portal de facturación, conservas el cómputo en la nube hasta el final del periodo pagado. Si falla un pago, los sandboxes nuevos se pausan mientras Stripe reintenta; los que corren terminan. Si fallan todos los reintentos, el cómputo en la nube se detiene.",
+  "Are model calls included?": "¿Las llamadas a modelos están incluidas?",
+  "No. Runs use the workspace’s provider key first, then the key of the member who started them, and the provider bills you directly. You can set a monthly model budget per workspace that stops new runs when it’s used up.":
+    "No. Los runs usan primero la llave de proveedor del workspace y después la del miembro que los inició, y el proveedor te factura directamente. Puedes fijar un presupuesto mensual de modelos por workspace que detiene los runs nuevos cuando se agota.",
+  "No. The Coder works in a sandbox, pushes to its own intelligence/ branch and opens a pull request. A person decides the merge.":
+    "No. El Coder trabaja en un sandbox, empuja a su propia rama intelligence/ y abre un pull request. Una persona decide el merge.",
+  "Is there a free trial or yearly billing?": "¿Hay prueba gratis o pago anual?",
+  "No. Paid seats are billed monthly in U.S. dollars. Basic is free and has no cloud computing.":
+    "No. Los asientos de pago se cobran cada mes en dólares estadounidenses. Basic es gratis y no tiene cómputo en la nube.",
+  // Terms §05 (billing)
+  "Paid seats are billed monthly in advance in U.S. dollars through our payment processor, Stripe. Prices on the":
+    "Los asientos de pago se cobran por adelantado cada mes en dólares estadounidenses a través de nuestro procesador de pagos, Stripe. Los precios de la",
+  "are per seat per month. There is no yearly billing.": "son por asiento y por mes. No hay pago anual.",
+  "Fees are non-refundable except where required by law or expressly stated in a signed order form. Removing a seat during a period gives no refund, and unused sandbox minutes don’t carry over.":
+    "Las tarifas no son reembolsables salvo cuando lo exija la ley o lo diga expresamente un pedido firmado. Quitar un asiento durante un periodo no da reembolso y los minutos de sandbox no usados no se acumulan.",
+  "Hard cap.": "Tope duro.",
+  "Cloud computing minutes have a hard cap per workspace and billing period. When they run out, new sandboxes stop until the next period. There is no overage billing.":
+    "Los minutos de cómputo en la nube tienen un tope duro por workspace y periodo de facturación. Cuando se agotan, los sandboxes nuevos se detienen hasta el siguiente periodo. No hay cobro por excedente.",
+  "Stripe may retry a failed charge and notify your billing contact. While a payment is overdue, new cloud sandboxes are paused; if every retry fails, paid features end.":
+    "Stripe puede reintentar un cargo fallido y avisar a tu contacto de facturación. Mientras un pago está vencido, los sandboxes nuevos en la nube se pausan; si fallan todos los reintentos, las funciones de pago terminan.",
+  "Intelligence does not bill model usage. Model calls use your own provider keys (BYOK); your provider bills you directly and their terms apply.":
+    "Intelligence no factura el uso de modelos. Las llamadas a modelos usan tus propias llaves de proveedor (BYOK); tu proveedor te factura directamente y se aplican sus términos.",
 };

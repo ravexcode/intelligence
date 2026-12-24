@@ -129,18 +129,18 @@ const { t, l } = useI18n(Astro.url);
         <section id="billing">
           <h2><span class="num">05</span>{t("Plans, fees and billing")}</h2>
           <p>
-            {t("Paid plans are billed in advance in U.S. dollars, monthly or yearly, through our payment processor. Prices on the")} <a href={l('/product/pricing')}>{t("pricing page")}</a> {t("are shown per month; yearly plans display the discounted monthly equivalent and are charged for the full year at checkout.")}
+            {t("Paid seats are billed monthly in advance in U.S. dollars through our payment processor, Stripe. Prices on the")} <a href={l('/product/pricing')}>{t("pricing page")}</a> {t("are per seat per month. There is no yearly billing.")}
           </p>
           <ul>
             <li><strong>{t("Auto-renewal.")}</strong> {t("Subscriptions renew automatically until cancelled. You can cancel from the billing settings in your workspace; access continues until the end of the paid period.")}</li>
-            <li><strong>{t("Refunds.")}</strong> {t("Fees are non-refundable except where required by law or expressly stated in a signed order form. We do not provide prorated refunds for partial periods or unused runs.")}</li>
+            <li><strong>{t("Refunds.")}</strong> {t("Fees are non-refundable except where required by law or expressly stated in a signed order form. Removing a seat during a period gives no refund, and unused sandbox minutes don’t carry over.")}</li>
             <li><strong>{t("Taxes.")}</strong> {t("Fees exclude taxes, which you are responsible for, other than taxes on our net income.")}</li>
             <li><strong>{t("Price changes.")}</strong> {t("We may change prices with at least 30 days’ notice before your next renewal. Continuing the subscription after renewal means you accept the new price.")}</li>
-            <li><strong>{t("Overages and budgets.")}</strong> {t("Where a plan includes usage limits, you can set budgets and alerts. Work may pause when a limit is reached unless you enable overage billing.")}</li>
-            <li><strong>{t("Failed payments.")}</strong> {t("We may retry a failed charge, notify your billing contact and suspend paid features after a reasonable grace period.")}</li>
+            <li><strong>{t("Hard cap.")}</strong> {t("Cloud computing minutes have a hard cap per workspace and billing period. When they run out, new sandboxes stop until the next period. There is no overage billing.")}</li>
+            <li><strong>{t("Failed payments.")}</strong> {t("Stripe may retry a failed charge and notify your billing contact. While a payment is overdue, new cloud sandboxes are paused; if every retry fails, paid features end.")}</li>
           </ul>
           <p>
-            {t("Usage-based model charges are passed through at the rates shown in the workspace. If you bring your own model keys (BYOK), your provider bills you directly and their terms apply.")}
+            {t("Intelligence does not bill model usage. Model calls use your own provider keys (BYOK); your provider bills you directly and their terms apply.")}
           </p>
         </section>
 

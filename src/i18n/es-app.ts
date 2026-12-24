@@ -1323,4 +1323,93 @@ export const appEs: Record<string, string> = {
   "Cancel requested": "Cancelación pedida",
   "Turn completed": "Turno completado",
   "Turn failed": "Turno fallido",
+  // Billing (cloud computing seats)
+  "Cloud computing seats for the Coder and the shared pool of sandbox minutes.": "Asientos de cómputo en la nube para el Coder y la bolsa común de minutos de sandbox.",
+  "Basic · no cloud computing": "Basic · sin cómputo en la nube",
+  "Active": "Activa",
+  "Cancels at the end of the period": "Se cancela al final del periodo",
+  "Payment failed": "Pago fallido",
+  "Waiting for the first payment": "Esperando el primer pago",
+  "Ended": "Terminada",
+  "{vcpus} vCPU · {memory} GB · {max} at once": "{vcpus} vCPU · {memory} GB · {max} a la vez",
+  "{used} of {total} pool minutes used this period.": "{used} de {total} minutos de la bolsa usados en este periodo.",
+  "Pool minutes used": "Minutos de la bolsa usados",
+  "The pool resets on {date}. A minute is sandbox time from creation to deletion, not CPU time. When the pool runs out, new sandboxes don’t start; there are no overage charges.":
+    "La bolsa se renueva el {date}. Un minuto es tiempo de sandbox desde que se crea hasta que se borra, no tiempo de CPU. Cuando la bolsa se agota no arrancan sandboxes nuevos; no hay cargos extra.",
+  "Your seat: {plan} (granted by the Intelligence team) · {size}": "Tu asiento: {plan} (concedido por el equipo de Intelligence) · {size}",
+  "Your seat: {plan} · {size}": "Tu asiento: {plan} · {size}",
+  "The last payment failed. New cloud tasks are paused while Stripe retries; running ones finish.":
+    "El último pago falló. Las tareas nuevas en la nube quedan en pausa mientras Stripe reintenta; las que corren terminan.",
+  "You don’t have a seat. Ask the owner or an admin to assign one.": "No tienes asiento. Pide al owner o a un admin que te asigne uno.",
+  "This workspace has no cloud computing. Workflows, agents, boards and the MCP server still work.":
+    "Este workspace no tiene cómputo en la nube. Workflows, agentes, tableros y el servidor MCP siguen funcionando.",
+  "Stripe returned an unexpected address.": "Stripe devolvió una dirección inesperada.",
+  "Buy seats": "Comprar asientos",
+  "One seat per member who needs cloud computing. All included minutes go into one pool for the workspace. Billed monthly in USD by Stripe; no team discount.":
+    "Un asiento por cada miembro que necesite cómputo en la nube. Todos los minutos incluidos van a una bolsa del workspace. Cobro mensual en USD por Stripe; sin descuento por equipo.",
+  "Sandbox": "Sandbox",
+  "Minutes per seat": "Minutos por asiento",
+  "Price per seat": "Precio por asiento",
+  "Seats": "Asientos",
+  "{plan} seats": "Asientos {plan}",
+  "{seats} seats · {minutes} pool minutes per period · ${price} per month": "{seats} asientos · {minutes} minutos de bolsa por periodo · ${price} al mes",
+  "Continue to Stripe": "Continuar en Stripe",
+  "Adding a seat is charged now for the rest of the period and adds its minutes to the pool in the same proportion. Removing a seat has no refund and doesn’t reduce this period’s pool; the next invoice uses the new number.":
+    "Añadir un asiento se cobra ya por el resto del periodo y suma sus minutos a la bolsa en la misma proporción. Quitar un asiento no tiene reembolso ni reduce la bolsa de este periodo; la próxima factura usa la cantidad nueva.",
+  "Bought": "Comprados",
+  "Assigned": "Asignados",
+  "Change": "Cambiar",
+  "Save": "Guardar",
+  "Stripe is waiting for the payment. The seats are added once it’s paid.": "Stripe espera el pago. Los asientos se añaden cuando se pague.",
+  "Pay the invoice": "Pagar la factura",
+  "Who has a seat": "Quién tiene asiento",
+  "The sandbox size and how many run at once follow the seat of the member who starts the task. Members without a seat can’t start cloud tasks. Removing a seat stops that member’s running sandbox.":
+    "El tamaño del sandbox y cuántos corren a la vez siguen el asiento del miembro que inicia la tarea. Los miembros sin asiento no pueden iniciar tareas en la nube. Quitar un asiento detiene el sandbox en curso de ese miembro.",
+  "Seat": "Asiento",
+  "Seat of {name}": "Asiento de {name}",
+  "No seat": "Sin asiento",
+  "Payment sent. Seats appear here as soon as Stripe confirms it, usually within seconds. Reload if they don’t.":
+    "Pago enviado. Los asientos aparecen aquí en cuanto Stripe lo confirma, normalmente en segundos. Recarga si no aparecen.",
+  "Checkout was cancelled. Nothing was charged.": "Se canceló el pago. No se cobró nada.",
+  "Billing isn’t set up on this server yet.": "La facturación aún no está configurada en este servidor.",
+  "Access ends on {date}": "El acceso termina el {date}",
+  "Renews on {date}": "Se renueva el {date}",
+  "Stripe couldn’t charge the last invoice and is retrying. New cloud tasks are paused until it’s paid; if every retry fails, cloud computing stops.":
+    "Stripe no pudo cobrar la última factura y está reintentando. Las tareas nuevas en la nube quedan en pausa hasta que se pague; si fallan todos los reintentos, el cómputo en la nube se detiene.",
+  "The Intelligence team added {minutes} minutes per period and a {plan} seat for members without one.":
+    "El equipo de Intelligence añadió {minutes} minutos por periodo y un asiento {plan} para los miembros sin asiento.",
+  "Payment method, invoices and cancellation": "Método de pago, facturas y cancelación",
+  "Minute pool": "Bolsa de minutos",
+  "Only the workspace owner can buy seats.": "Solo el owner del workspace puede comprar asientos.",
+  "Model calls are not part of any plan. Runs use the workspace’s provider key first, then the key of the member who started them, and the provider bills you.":
+    "Las llamadas a modelos no forman parte de ningún plan. Los runs usan primero la llave de proveedor del workspace y después la del miembro que los inició, y el proveedor te factura.",
+  "You don’t have a cloud computing seat in this workspace, so you can’t start Coder tasks or corrections. The owner or an admin can assign you one.":
+    "No tienes asiento de cómputo en la nube en este workspace, así que no puedes iniciar tareas ni correcciones del Coder. El owner o un admin pueden asignarte uno.",
+  "The last payment failed. New Coder tasks and corrections are paused while Stripe retries the charge.":
+    "El último pago falló. Las tareas y correcciones nuevas del Coder quedan en pausa mientras Stripe reintenta el cobro.",
+  "The Coder runs each turn in a disposable cloud sandbox. This workspace doesn’t have cloud computing, so new Coder tasks and corrections are turned off.":
+    "El Coder ejecuta cada turno en un sandbox desechable en la nube. Este workspace no tiene cómputo en la nube, así que las tareas y correcciones nuevas del Coder están desactivadas.",
+  "Cloud computing is a paid feature": "El cómputo en la nube es de pago",
+  "See plans and seats": "Ver planes y asientos",
+  "{used} of {total} pool minutes used this billing period.": "{used} de {total} minutos de la bolsa usados en este periodo de facturación.",
+  "Your seat: {plan} · {vcpus} vCPU · {memory} GB · {active} of {max} sandboxes at once": "Tu asiento: {plan} · {vcpus} vCPU · {memory} GB · {active} de {max} sandboxes a la vez",
+  "{active} of {max} sandboxes at once": "{active} de {max} sandboxes a la vez",
+  "Active CPU {cpu} min · memory {memory} GB-h this period": "CPU activa {cpu} min · memoria {memory} GB-h en este periodo",
+  "Cloud computing isn’t active for you in this workspace: there is no active subscription or a payment failed.":
+    "El cómputo en la nube no está activo para ti en este workspace: no hay suscripción activa o un pago falló.",
+  "You don’t have a cloud computing seat in this workspace. Ask the owner or an admin to assign one.":
+    "No tienes asiento de cómputo en la nube en este workspace. Pide al owner o a un admin que te asigne uno.",
+  "This workspace used all its sandbox minutes for this billing period.": "Este workspace usó todos sus minutos de sandbox de este periodo de facturación.",
+  "You already run as many sandboxes at once as your seat allows. Wait for one to finish.": "Ya ejecutas tantos sandboxes a la vez como permite tu asiento. Espera a que termine uno.",
+  "This workspace already has a subscription. Change seats here or use the billing portal.": "Este workspace ya tiene una suscripción. Cambia los asientos aquí o usa el portal de facturación.",
+  "This workspace hasn’t paid for anything yet, so there is no billing portal.": "Este workspace aún no ha pagado nada, así que no hay portal de facturación.",
+  "This workspace has no active subscription.": "Este workspace no tiene una suscripción activa.",
+  "Fix the pending payment in the billing portal before you change seats.": "Resuelve el pago pendiente en el portal de facturación antes de cambiar asientos.",
+  "Free the assigned seats of that plan first.": "Libera primero los asientos asignados de ese plan.",
+  "You can’t remove the last seat. Cancel the subscription in the billing portal instead.": "No puedes quitar el último asiento. Cancela la suscripción en el portal de facturación.",
+  "There is no free seat of that plan. Buy one first.": "No queda ningún asiento libre de ese plan. Compra uno primero.",
+  "Choose at least one seat.": "Elige al menos un asiento.",
+  "Cancel the cloud computing subscription in the billing portal before deleting the workspace.":
+    "Cancela la suscripción de cómputo en la nube en el portal de facturación antes de borrar el workspace.",
+  "Viewers can’t start cloud tasks. Change their role first.": "Los VIEWER no pueden iniciar tareas en la nube. Cambia su rol primero.",
 };

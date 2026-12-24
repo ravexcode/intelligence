@@ -13,6 +13,7 @@ import {
   type SandboxAllowance,
 } from '../../../lib/api';
 import { splitGitDiff } from '../../../lib/diff';
+import { PLANS } from '../../../data/plans';
 import { openEventStream, type StreamStatus } from '../../../lib/stream';
 import { DiffView } from './agent-lab';
 import { BackLink, Empty, ErrorNote, Field, LoadState, PageHead, WithWorkspace, formatCost, formatDate, useAction, useLoad, type Ready } from './ui';
@@ -23,9 +24,10 @@ import { BackLink, Empty, ErrorNote, Field, LoadState, PageHead, WithWorkspace, 
  * the changes out, then opens the pull request itself. Corrections start a new
  * turn on the same branch. Nothing is ever merged.
  *
- * Cloud sandbox is a paid feature per workspace: the server decides (402
- * SANDBOX_*); this view only shows the locked state and the monthly meter.
- * There is no checkout here: `upgradeUrl` is the payment-processor seam.
+ * Cloud computing is a paid feature sold as seats (see billing.tsx): the server
+ * decides (402 SANDBOX_*); this view shows why new turns are off, the caller's
+ * seat and the workspace's shared minute pool, and links to /dashboard/billing
+ * (or to `upgradeUrl` when the server sets one).
  */
 
 export const CODER_STATUS: Record<CoderTaskStatus, string> = {
@@ -109,9 +111,9 @@ function StatusPill({ t, status }: { t: Ready['i18n']['t']; status: CoderTaskSta
   return <span class={`ap-status ${tone}`}>{t(CODER_STATUS[status])}</span>;
 }
 
-/** Locked state, upgrade seam and monthly meter for the paid cloud sandbox. */
+/** Locked state, seat and shared pool meter for paid cloud computing. */
 function SandboxPanel({ i18n, status }: { i18n: Ready['i18n']; status: CoderStatus | undefined }) {
-  const { t, lang } = i18n;
+  const { t, lang, l } = i18n;
   const lock = sandboxLock(status);
   if (!status) return null;
   if (lock === 'unconfigured') {
@@ -124,28 +126,36 @@ function SandboxPanel({ i18n, status }: { i18n: Ready['i18n']; status: CoderStat
   const sandbox = status.sandbox;
   if (!sandbox) return null;
   if (lock === 'locked') {
-    const upgrade = safeUpgradeUrl(status.upgradeUrl);
+    const external = safeUpgradeUrl(status.upgradeUrl);
+    const reason =
+      sandbox.reason === 'NO_SEAT'
+        ? t('You don’t have a cloud computing seat in this workspace, so you can’t start Coder tasks or corrections. The owner or an admin can assign you one.')
+        : sandbox.reason === 'PAYMENT_PAST_DUE'
+          ? t('The last payment failed. New Coder tasks and corrections are paused while Stripe retries the charge.')
+          : t('The Coder runs each turn in a disposable cloud sandbox. This workspace doesn’t have cloud computing, so new Coder tasks and corrections are turned off.');
     return (
       <section class="ap-section cd-locked" aria-labelledby="cd-locked">
-        <h2 id="cd-locked">{t('Cloud sandbox is a paid feature')}</h2>
-        <p>{t('The Coder runs each turn in a disposable cloud sandbox. This workspace doesn’t have it yet, so new Coder tasks and corrections are turned off.')}</p>
+        <h2 id="cd-locked">{t('Cloud computing is a paid feature')}</h2>
+        <p>{reason}</p>
         <p class="ap-hint">{t('Existing tasks, diffs and pull requests stay available.')}</p>
-        {upgrade ? (
-          <a class="btn btn-accent" href={upgrade} target="_blank" rel="noopener noreferrer">
-            {t('Upgrade to use the cloud sandbox')}
+        {external ? (
+          <a class="btn btn-accent" href={external} target="_blank" rel="noopener noreferrer">
+            {t('See plans and seats')}
           </a>
         ) : (
-          <p class="ap-note" role="status">{t('Ask the Intelligence team to turn it on for this workspace.')}</p>
+          <a class="btn btn-accent" href={l('/dashboard/billing')}>
+            {t('See plans and seats')}
+          </a>
         )}
       </section>
     );
   }
   const share = sandboxShare(sandbox);
-  const month = new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(sandbox.periodStart));
+  const seat = sandbox.seat;
   return (
     <div class="ws-budget cd-usage">
       <p>
-        {t('{used} of {total} sandbox minutes used in {month}.', { used: minutes(sandbox.usedSeconds + sandbox.reservedSeconds), total: minutes(sandbox.monthlySeconds), month })}
+        {t('{used} of {total} pool minutes used this billing period.', { used: minutes(sandbox.usedSeconds + sandbox.reservedSeconds), total: minutes(sandbox.monthlySeconds) })}
       </p>
       <div
         class={`ws-meter${lock === 'quota' ? ' full' : share >= 80 ? ' high' : ''}`}
@@ -158,11 +168,20 @@ function SandboxPanel({ i18n, status }: { i18n: Ready['i18n']; status: CoderStat
         <span style={{ width: `${share}%` }} />
       </div>
       <p class="ap-hint">
-        {t('Active CPU {cpu} min · memory {memory} GB-h · {active} of {max} sandboxes at once', {
+        {seat
+          ? t('Your seat: {plan} · {vcpus} vCPU · {memory} GB · {active} of {max} sandboxes at once', {
+              plan: PLANS[seat.tier].name,
+              vcpus: seat.vcpus,
+              memory: seat.memoryGb,
+              active: sandbox.activeTasks,
+              max: seat.maxConcurrent,
+            })
+          : t('{active} of {max} sandboxes at once', { active: sandbox.activeTasks, max: sandbox.maxConcurrent })}
+      </p>
+      <p class="ap-hint">
+        {t('Active CPU {cpu} min · memory {memory} GB-h this period', {
           cpu: minutes(sandbox.activeCpuMs / 1000),
           memory: (sandbox.memoryMbSeconds / 1024 / 3600).toFixed(2),
-          active: sandbox.activeTasks,
-          max: sandbox.maxConcurrent,
         })}
       </p>
       {lock === 'quota' && (

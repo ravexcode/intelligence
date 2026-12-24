@@ -77,37 +77,10 @@ export const appSections: AppSection[] = [
   { id: 'coder', title: 'Coder', description: 'Hand a card to the Coder: it changes the code in a disposable sandbox, runs the tests and opens a pull request.', icon: 'terminal', ready: true },
   { id: 'templates', title: 'Templates', description: 'Start from a ready workflow or agent and adapt it.', icon: 'layout', ready: true },
   { id: 'artifacts', title: 'Files', description: 'Exports and files produced by agents. Downloads use a link that expires in minutes.', icon: 'file', ready: true },
+  { id: 'billing', title: 'Billing', description: 'Cloud computing seats for the Coder and the shared pool of sandbox minutes.', icon: 'card', ready: true },
 ];
 
-export const pricing = [
-  {
-    name: 'Free',
-    price: 0,
-    yearly: 0,
-    blurb: 'For solo builders exploring agentic workflows.',
-    cta: 'Get started',
-    featured: false,
-    features: ['2 workspaces', '3 projects per workspace', '500 runs / month', 'Community support', 'Basic agent models', '7-day run history'],
-  },
-  {
-    name: 'Standard',
-    price: 19,
-    yearly: 15,
-    blurb: 'For small teams shipping with agents every day.',
-    cta: 'Start free trial',
-    featured: true,
-    features: ['Unlimited projects', '10,000 runs / month', 'Priority execution', 'GitHub App integration', 'Kanban & approvals', '90-day run history', 'Email support'],
-  },
-  {
-    name: 'Scale',
-    price: 49,
-    yearly: 39,
-    blurb: 'For companies running agents in production.',
-    cta: 'Talk to sales',
-    featured: false,
-    features: ['Unlimited runs', 'Dedicated sandboxes', 'SSO & audit log', 'Custom budgets & alerts', 'BYOK or credits', 'Priority support', 'Unlimited history'],
-  },
-];
+// Plans and prices: src/data/plans.ts (the only plan config of this repo).
 
 // Landing page facts. Keep them in step with ../backend and FEATURES.md.
 

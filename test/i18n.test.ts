@@ -2,7 +2,8 @@ import { describe, expect, it } from '@jest/globals';
 import { readFileSync, readdirSync } from 'node:fs';
 import { createTranslate, localeFromPath, localizePath, stripLocale } from '../src/i18n/core';
 import { appEs } from '../src/i18n/es-app';
-import { pricing } from '../src/data/site';
+import { pricingFaqs, workspaceRows } from '../src/data/pricing';
+import { STATE_TEXT } from '../src/components/islands/app/billing';
 import { pagesEs } from '../src/i18n/es-pages';
 import { ERROR_TEXT } from '../src/lib/api';
 import { TOOL_TEXT } from '../src/components/islands/app/agents';
@@ -40,6 +41,7 @@ const extraTexts: string[] = [
   ...Object.values(ROLE_LABELS),
   ...Object.values(EVALUATION_STATUS),
   ...Object.values(CLOSED_TEXT),
+  ...Object.values(STATE_TEXT),
 ];
 
 /** Words written the same in both languages. */
@@ -80,8 +82,9 @@ describe('Spanish copy', () => {
         if (!(text in dictionary) && !SAME.has(text)) missing.push(`${file}: ${text}`);
       }
     }
-    for (const plan of pricing) {
-      for (const text of [plan.blurb, plan.cta, ...plan.features]) if (!(text in appEs)) missing.push(`pricing: ${text}`);
+    // Pricing copy reaches the page through variables (src/data/pricing.ts).
+    for (const text of [...pricingFaqs.flatMap((item) => [item.q, item.a]), ...workspaceRows]) {
+      if (!(text in pagesEs) && !(text in appEs)) missing.push(`pricing: ${text}`);
     }
     for (const text of Object.values(ERROR_TEXT)) if (!(text in appEs)) missing.push(`errors: ${text}`);
     for (const text of extraTexts) if (!(text in appEs) && !SAME.has(text)) missing.push(`dynamic: ${text}`);
