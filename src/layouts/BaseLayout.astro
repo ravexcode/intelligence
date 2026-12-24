@@ -30,7 +30,10 @@ const spanishUrl = absolute(localizePath(Astro.url.pathname, 'es'));
 
 // Server-side env only: the endpoint is injected into the page for src/lib/api.ts
 // instead of exposing it through Astro's PUBLIC_* client convention.
+// API_URL is relative in production (`/api/v1`, proxied by Netlify, see netlify.toml);
+// BACKEND_API_URL is the absolute backend, used only for OAuth links.
 const apiUrl = import.meta.env.API_URL;
+const backendApiUrl = import.meta.env.BACKEND_API_URL;
 ---
 
 <!doctype html>
@@ -69,6 +72,7 @@ const apiUrl = import.meta.env.API_URL;
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#010101" />
     {apiUrl && <meta name="api-url" content={apiUrl} />}
+    {backendApiUrl && <meta name="backend-api-url" content={backendApiUrl} />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <!-- Inline so the opt-in is known before the external CSS arrives; animations live in global.css. -->
     <style is:inline>

@@ -37,8 +37,12 @@ a meta tag, so it is not exposed through Astro's `PUBLIC_*` convention. The
 browser still needs the endpoint to call the API, so it is visible in the served
 HTML.
 
-Production deploys run on Netlify: `netlify.toml` sets `API_URL` to the deployed
-Vercel backend for the build.
+Production deploys run on Netlify: `netlify.toml` sets `API_URL=/api/v1` (relative)
+and proxies `/api/*` to the Vercel backend with a 200 rewrite, so the refresh
+cookie lives on the frontend's host. `BACKEND_API_URL` (absolute backend) is
+used only for OAuth links, whose state cookie must stay on the backend host.
+`netlify.toml` values override the same keys set in the Netlify UI. Backend
+variables for this setup: `../backend/docs/deploy.md`.
 
 `src/lib/api.ts` is a typed client for the Express backend in `../backend`
 (authentication, workspaces, workflows, runs, approvals, usage, provider keys and

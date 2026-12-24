@@ -89,6 +89,27 @@ describe('openEventStream', () => {
     expect(statuses).toEqual(['connecting', 'stopped']);
   });
 
+  it('behind the Netlify proxy (26 s cut, 504 on timeout) it keeps reconnecting; a live connection resets the backoff', async () => {
+    let attempt = 0;
+    const requests: RequestInit[] = [];
+    globalThis.fetch = jest.fn(async (_url: string | URL | Request, init: RequestInit = {}) => {
+      requests.push(init);
+      attempt++;
+      if (attempt === 1) return response(200, ['id: 1\ndata: {}\n\n']); // cut by the proxy
+      if (attempt === 2) return response(504); // proxy timeout page
+      if (attempt === 3) return response(200, ['id: 2\ndata: {}\n\n']); // cut again
+      return response(200, [], true);
+    }) as typeof fetch;
+    const waits: number[] = [];
+    const seen: (number | null)[] = [];
+    const close = openEventStream('/boards/b1/stream', { onEvent: (event) => seen.push(event.id), sleep: async (ms) => void waits.push(ms) });
+    for (let i = 0; i < 20; i++) await flush();
+    close();
+    expect(seen).toEqual([1, 2]);
+    expect(waits).toEqual([1000, 2000, 1000]);
+    expect((requests[3]?.headers as Record<string, string>)['last-event-id']).toBe('2');
+  });
+
   it('does not retry a board it cannot read', async () => {
     globalThis.fetch = jest.fn(async () => response(404)) as typeof fetch;
     const statuses: StreamStatus[] = [];

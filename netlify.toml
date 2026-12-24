@@ -1,16 +1,46 @@
 # Netlify deploy for the static Astro frontend.
 # The API endpoint is a build-time variable read by BaseLayout.astro and
 # injected into the page; it is never exposed as a PUBLIC_* client variable.
+#
+# Same-origin API: the browser calls /api/v1 on this site and Netlify proxies
+# it to the backend (rule below). The refresh cookie (HttpOnly, SameSite=Strict,
+# Path=/api/v1/auth) then lives on this host, so sessions survive a reload even
+# though the backend is on another registrable domain.
+#
+# Precedence: values here override the same key set in the Netlify UI, CLI or
+# API (docs.netlify.com/build/environment-variables/overview, "Overrides").
+# The UI still holds an old absolute API_URL secret: delete it, because if
+# API_URL is ever removed from this file the UI value comes back and the
+# browser calls the backend cross-site again (no cookie, sessions drop).
 [build]
   command = "bun run build"
   publish = "dist"
 
 [build.environment]
-  API_URL = "https://intelligence-backend.vercel.app/api/v1"
+  # Relative on purpose: every API call goes through the proxy below.
+  API_URL = "/api/v1"
+  # Absolute backend, only for OAuth start/callback (the state cookie must be
+  # set and read on ONE host). Webhook URLs come from the backend itself.
+  BACKEND_API_URL = "https://intelligence-backend.vercel.app/api/v1"
   NODE_VERSION = "22"
-  # API_URL is public by design (it ships in the page HTML), but it is stored as
-  # a secret in the Netlify UI, which makes secrets scanning fail the build.
-  SECRETS_SCAN_OMIT_KEYS = "API_URL"
+  # API_URL is public by design (it ships in the page HTML), but it was stored
+  # as a secret in the Netlify UI, which makes secrets scanning fail the build.
+  SECRETS_SCAN_OMIT_KEYS = "API_URL,BACKEND_API_URL"
+
+# Same-origin API proxy. 200 = rewrite (the URL stays on this site).
+# force: never served from a file. signed: Netlify adds an x-nf-sign JWS
+# (HS256) with the value of the API_SIGNATURE_TOKEN env var (set it in the UI
+# with the Runtime scope); the backend verifies it with
+# NETLIFY_PROXY_SIGNATURE_SECRET before trusting x-nf-client-connection-ip for
+# rate limits. Proxied requests time out after 26 s: SSE streams reconnect
+# with Last-Event-ID (src/lib/stream.ts). Webhooks and OAuth use the backend
+# URL directly, not this proxy. Keep it above the 404 rules.
+[[redirects]]
+  from = "/api/*"
+  to = "https://intelligence-backend.vercel.app/api/:splat"
+  status = 200
+  force = true
+  signed = "API_SIGNATURE_TOKEN"
 
 # Unknown Spanish URLs get the Spanish 404; the rest use /404.html.
 [[redirects]]

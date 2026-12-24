@@ -14,6 +14,7 @@ import type { Locale, Translate } from '../i18n/core';
 import type { SeatCounts, SeatTier } from '../data/plans';
 
 const API_URL_META = 'api-url';
+const BACKEND_URL_META = 'backend-api-url';
 // Only used when no endpoint is configured (unit tests, local development).
 const LOCAL_API_URL = 'http://localhost:3000/api/v1';
 
@@ -21,6 +22,9 @@ const LOCAL_API_URL = 'http://localhost:3000/api/v1';
  * Reads the endpoint from the meta tag the layout renders. Islands are also
  * rendered at build time, where there is no document: links in that HTML must
  * use the same API_URL, because hydration does not correct attributes.
+ *
+ * In production API_URL is relative (`/api/v1`): Netlify proxies `/api/*` to
+ * the backend, so the refresh cookie lives on the frontend's own host.
  */
 export function resolveApiUrl(doc?: Document): string {
   const root = doc ?? (typeof document === 'undefined' ? undefined : document);
@@ -28,9 +32,21 @@ export function resolveApiUrl(doc?: Document): string {
   return root.querySelector(`meta[name="${API_URL_META}"]`)?.getAttribute('content') || LOCAL_API_URL;
 }
 
-export const API_URL = resolveApiUrl();
+/**
+ * Absolute backend URL (BACKEND_API_URL) for what must not go through the
+ * proxy: OAuth start and callback set and read the state cookie on ONE host,
+ * the backend's. Falls back to API_URL (local development, one host).
+ */
+export function resolveBackendUrl(doc?: Document): string {
+  const root = doc ?? (typeof document === 'undefined' ? undefined : document);
+  if (!root) return import.meta.env?.BACKEND_API_URL || resolveApiUrl(doc);
+  return root.querySelector(`meta[name="${BACKEND_URL_META}"]`)?.getAttribute('content') || resolveApiUrl(root);
+}
 
-const API_ORIGIN = API_URL.replace(/\/api\/v1\/?$/, '');
+export const API_URL = resolveApiUrl();
+export const BACKEND_API_URL = resolveBackendUrl();
+
+const API_ORIGIN = BACKEND_API_URL.replace(/\/api\/v1\/?$/, '');
 /** Where older versions kept the JWT. Removed on load; never written again. */
 export const LEGACY_TOKEN_KEY = 'subq_access_token';
 const REFRESH_LOCK = 'intelligence-auth-refresh';
@@ -185,8 +201,8 @@ export const ERROR_TEXT: Record<string, string> = {
   VALIDATION_ERROR: 'Check the form. Some values aren’t valid.',
   AGENT_NAME_TAKEN: 'There is already an agent with that name.',
   LLM_NOT_CONFIGURED: 'Add a model provider key in your settings to run tests.',
-  LLM_KEY_REQUIRED: 'Intelligence’s model keys are only for members with a paid seat. Add a workspace or personal provider key in Settings, or ask for a seat.',
-  PLATFORM_LLM_QUOTA_EXCEEDED: 'This workspace used all the model calls included in its seats for this billing period. Use your own provider key or wait for the next period.',
+  LLM_KEY_REQUIRED: 'Intelligence’s AI credits are only for members with a paid seat. Add a workspace or personal provider key in Settings, or ask for a seat.',
+  PLATFORM_LLM_QUOTA_EXCEEDED: 'This workspace used all the AI credits included in its seats for this period, and no own provider key took over: none serves this model, or an owner or admin turned that fallback off. Add a provider key in Settings, ask an owner to turn the fallback on, or wait for the next period.',
   PLATFORM_LLM_PRICE_UNKNOWN: 'That model can’t run on Intelligence’s keys because its price is unknown. Choose another model or use your own provider key.',
   NO_TEST_CASES: 'Write an input to test.',
   CARD_CONFLICT: 'This card changed. Review it and try again.',
@@ -945,13 +961,14 @@ export type WorkspaceBilling = {
   /** The caller's seat and the same pool. */
   me: SandboxAllowance;
   operatorGrant: { tier: SeatTier; monthlySeconds: number; maxConcurrent: number } | null;
-  permissions: { manageBilling: boolean; assignSeats: boolean };
+  permissions: { manageBilling: boolean; assignSeats: boolean; manageLlmFallback?: boolean };
   /** Model calls on Intelligence's keys this period (missing on older servers). */
   platformLlm?: PlatformLlmUsage;
 };
 /**
- * Intelligence's model keys: only members with a paid seat (or an operator grant)
- * may use them, up to the workspace pool in USD. `eligible` is the caller.
+ * Included AI credits on Intelligence's model keys: only members with a paid seat
+ * (or an operator grant) use them, first, up to the workspace pool in USD.
+ * `eligible` is the caller. `byokFallback`: what happens when they run out.
  */
 export type PlatformLlmUsage = {
   eligible: boolean;
@@ -965,6 +982,8 @@ export type PlatformLlmUsage = {
   remainingUsd: number;
   periodStart: string;
   periodEnd: string;
+  /** enabled: continue on a workspace or personal key (billed by the provider); off = hard stop. */
+  byokFallback?: { enabled: boolean; ownKeyCalls: number; ownKeyEstimatedUsd: number };
 };
 export type SeatChange = { seats: SeatCounts; poolSeconds: number; pending: boolean; invoiceUrl: string | null };
 
@@ -1167,8 +1186,8 @@ export const api = {
   health: () => request<{ status: string }>(`${API_ORIGIN}/health`),
 
   // The backend owns the OAuth flow and redirects back to /auth/callback.
-  oauthUrl: (provider: string) => `${API_URL}/auth/oauth/${provider}`,
-  githubAuthUrl: () => `${API_URL}/auth/oauth/github`,
+  oauthUrl: (provider: string) => `${BACKEND_API_URL}/auth/oauth/${provider}`,
+  githubAuthUrl: () => `${BACKEND_API_URL}/auth/oauth/github`,
   oauthProviders: () => request<{ providers: { id: string; label: string }[] }>('/auth/oauth/providers'),
   register: (email: string, password: string) => send<RegisterResponse>('POST', '/auth/register', { email, password }),
   /** `remember` asks for a persistent refresh cookie; otherwise it ends with the browser session. */
@@ -1402,6 +1421,8 @@ export const api = {
   /** OWNER or ADMIN. `null` frees the seat. */
   assignSeat: (workspaceId: string, userId: string, tier: SeatTier | null) =>
     send<{ userId: string; tier: SeatTier | null }>('PUT', `/workspaces/${workspaceId}/billing/assignments/${userId}`, { tier }),
+  /** OWNER or ADMIN. When the included AI credits run out: continue on own keys (true, default) or stop. */
+  setLlmFallback: (workspaceId: string, enabled: boolean) => send<{ enabled: boolean }>('PUT', `/workspaces/${workspaceId}/billing/llm-fallback`, { enabled }),
 
   artifacts: (workspaceId: string, kind?: string) => request<List<Artifact>>(`/workspaces/${workspaceId}/artifacts${query({ kind, limit: 200 })}`),
   /** A short-lived signed URL; the bucket is private. */

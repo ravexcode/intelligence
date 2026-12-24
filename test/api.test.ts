@@ -10,6 +10,7 @@ import {
   getAccessToken,
   refreshAccessToken,
   resolveApiUrl,
+  resolveBackendUrl,
   setAccessToken,
   setUnauthorizedHandler,
   signOutPending,
@@ -72,6 +73,29 @@ describe('api client', () => {
       expect(resolveApiUrl()).toBe('https://api.example.com/api/v1');
     } finally {
       meta.remove();
+    }
+  });
+
+  it('production: relative API_URL behind the Netlify proxy, OAuth on the absolute backend', () => {
+    const api = document.createElement('meta');
+    api.name = 'api-url';
+    api.content = '/api/v1';
+    document.head.appendChild(api);
+    try {
+      expect(resolveApiUrl()).toBe('/api/v1');
+      // Without BACKEND_API_URL the backend is the same URL (local development).
+      expect(resolveBackendUrl()).toBe('/api/v1');
+      const backend = document.createElement('meta');
+      backend.name = 'backend-api-url';
+      backend.content = 'https://intelligence-backend.vercel.app/api/v1';
+      document.head.appendChild(backend);
+      try {
+        expect(resolveBackendUrl()).toBe('https://intelligence-backend.vercel.app/api/v1');
+      } finally {
+        backend.remove();
+      }
+    } finally {
+      api.remove();
     }
   });
 
@@ -289,6 +313,13 @@ describe('api client', () => {
 
   it('points GitHub sign-in at the backend', () => {
     expect(api.githubAuthUrl()).toBe(`${API_URL}/auth/oauth/github`);
+  });
+
+  it('OWNER/ADMIN switch for the own-key fallback after the AI credits', async () => {
+    mockFetch({ '/workspaces/ws/billing/llm-fallback': () => json(200, { enabled: false }) });
+    await expect(api.setLlmFallback('ws', false)).resolves.toEqual({ enabled: false });
+    expect(calls[0]!.init.method).toBe('PUT');
+    expect(JSON.parse(String(calls[0]!.init.body))).toEqual({ enabled: false });
   });
 });
 
