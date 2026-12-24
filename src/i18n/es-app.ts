@@ -1232,14 +1232,14 @@ export const appEs: Record<string, string> = {
   // MCP tools chosen per agent
   "Call tools of the MCP servers an admin allowed in this workspace.": "Llama herramientas de los servidores MCP que un admin permitió en este workspace.",
   "MCP tools this agent can call": "Herramientas MCP que este agente puede llamar",
-  "Needs the MCP servers tool. Leave all unchecked to allow every tool the workspace allows.": "Requiere la herramienta Servidores MCP. Sin ninguna marcada, puede usar todas las que permite el workspace.",
+  "Needs the MCP servers tool. The agent can call only the tools you check; with none checked it can’t call any.": "Requiere la herramienta Servidores MCP. El agente solo puede llamar las herramientas que marques; sin ninguna marcada, no puede llamar ninguna.",
   "{server} (turned off)": "{server} (apagado)",
-  "{count} chosen tools are no longer allowed in this workspace; saving drops them. With nothing checked the agent can call every allowed tool.": "{count} herramientas elegidas ya no están permitidas en este workspace; al guardar se quitan. Sin ninguna marcada, el agente puede usar todas las permitidas.",
-  "MCP: every tool the workspace allows.": "MCP: todas las herramientas que permite el workspace.",
+  "{count} chosen tools are no longer allowed in this workspace; saving drops them. With nothing checked the agent can’t call any MCP tool.": "{count} herramientas elegidas ya no están permitidas en este workspace; al guardar se quitan. Sin ninguna marcada, el agente no puede llamar ninguna herramienta MCP.",
+  "MCP: no tool chosen, so the agent can’t call any.": "MCP: ninguna herramienta elegida, así que el agente no puede llamar ninguna.",
   "MCP: {tools}.": "MCP: {tools}.",
   "none still allowed": "ninguna sigue permitida",
   "MCP tools": "Herramientas MCP",
-  "Every allowed tool": "Todas las permitidas",
+  "No MCP tools": "Ninguna herramienta MCP",
   "Allow the MCP servers tool to choose MCP tools.": "Permite la herramienta Servidores MCP para elegir herramientas MCP.",
   "Some MCP tools are no longer allowed in this workspace. Review the list.": "Algunas herramientas MCP ya no están permitidas en este workspace. Revisa la lista.",
   // FE6: Coder (C51-C54)

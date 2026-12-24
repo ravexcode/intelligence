@@ -87,13 +87,13 @@ describe('MCP tools per agent', () => {
     const seen: string[] = [];
     globalThis.fetch = jest.fn(async (url: string | URL | Request) => {
       seen.push(String(url));
-      return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ mode: 'all', data: [], stale: [] }) };
+      return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ mode: 'none', data: [], stale: [] }) };
     }) as unknown as typeof fetch;
-    await expect(api.agentMcpTools('a1')).resolves.toEqual({ mode: 'all', data: [], stale: [] });
+    await expect(api.agentMcpTools('a1')).resolves.toEqual({ mode: 'none', data: [], stale: [] });
     expect(seen).toEqual([`${API_URL}/agents/a1/mcp-tools`]);
   });
 
-  it('compares the MCP choice of two versions; a missing list means every allowed tool', () => {
+  it('compares the MCP choice of two versions; an empty or missing list means no MCP tool (R2)', () => {
     const t = (text: string) => text;
     const version = (mcpTools?: string[]) => ({
       id: 'v',
@@ -111,7 +111,8 @@ describe('MCP tools per agent', () => {
       ...(mcpTools ? { mcpTools } : {}),
     });
     expect(configChanges(t, version(), version([]))).toEqual([]);
-    expect(configChanges(t, version(), version(['srv:search']))).toEqual([['MCP tools', 'Every allowed tool', 'search']]);
+    expect(configChanges(t, version(), version(['srv:search']))).toEqual([['MCP tools', 'No MCP tools', 'search']]);
+    expect(configChanges(createTranslate('es', appEs), version([]), version(['srv:search']))[0]?.[1]).toBe('Ninguna herramienta MCP');
   });
 
   it('maps the selection errors to plain text', () => {

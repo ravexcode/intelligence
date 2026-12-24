@@ -634,7 +634,7 @@ export type AgentConfig = {
   model: string;
   fallbackModel?: string | null;
   tools: string[];
-  /** MCP tools the agent may call, as `serverId:tool`. Empty: every tool the workspace allows. */
+  /** MCP tools the agent may call, as `serverId:tool`. Empty: none. */
   mcpTools?: string[];
   maxSteps: number;
   timeoutMs: number;
@@ -646,7 +646,7 @@ export type AgentVersion = Required<Omit<AgentConfig, 'note' | 'mcpTools'>> & {
   id: string;
   version: number;
   note: string | null;
-  /** MCP tools chosen by this version (`serverId:tool`); empty or missing: every allowed tool. */
+  /** MCP tools chosen by this version (`serverId:tool`); empty or missing: none. */
   mcpTools?: string[];
   /** Set when this version is a copy of an earlier one (`/versions/:v/restore`). */
   restoredFrom?: number | null;
@@ -1022,7 +1022,7 @@ export const mcpUrlAllowed = (value: string): boolean => {
 export type McpTool = { name: string; description?: string; allowed: boolean };
 /** One MCP tool an agent can choose: `ref` is `serverId:tool`. */
 export type McpToolOption = { ref: string; serverId: string; serverName: string; serverEnabled: boolean; tool: string; selected?: boolean };
-export type AgentMcpTools = { mode: 'all' | 'selected'; data: McpToolOption[]; stale: string[] };
+export type AgentMcpTools = { mode: 'none' | 'selected'; data: McpToolOption[]; stale: string[] };
 /** Choosable MCP tools from the workspace servers: the tools an admin allowed. */
 export const mcpToolOptions = (servers: McpServer[]): McpToolOption[] =>
   servers.flatMap((server) =>

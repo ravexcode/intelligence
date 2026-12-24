@@ -420,9 +420,9 @@ export function TestHistory({ i18n, agentId, versions, refresh }: Base & { refre
 /** Fields of two versions that differ, as [label, before, after]. */
 export function configChanges(t: AppI18n['t'], a: AgentVersion, b: AgentVersion): [string, string, string][] {
   const none = t('None');
-  // Older versions have no list: they allow every tool the workspace allows.
+  // An empty or missing list allows no MCP tool (R2).
   const mcpText = (version: AgentVersion) =>
-    version.mcpTools?.length ? [...version.mcpTools].map((ref) => ref.slice(ref.indexOf(':') + 1)).sort().join(', ') : t('Every allowed tool');
+    version.mcpTools?.length ? [...version.mcpTools].map((ref) => ref.slice(ref.indexOf(':') + 1)).sort().join(', ') : t('No MCP tools');
   const rows: [string, string, string][] = [
     [t('Model'), a.model, b.model],
     [t('Fallback model'), a.fallbackModel ?? none, b.fallbackModel ?? none],

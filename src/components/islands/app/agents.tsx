@@ -45,7 +45,7 @@ export const TOOL_TEXT: Record<string, { label: string; description: string }> =
 /** Choosable MCP tools and the chosen ones that are no longer allowed. */
 type McpChoice = { options: McpToolOption[]; stale?: string[] };
 
-/** Which MCP tools a version may call; empty means every tool the workspace allows. */
+/** Which MCP tools a version may call; none checked means no MCP tool at all. */
 function McpToolFields({ i18n: { t }, mcp, initial, disabled }: { i18n: AppI18n; mcp: McpChoice | null; initial?: AgentVersion | null; disabled: boolean }) {
   const chosen = initial?.mcpTools ?? [];
   // Without the list the choice can't be shown; keep it as it is instead of widening it.
@@ -56,7 +56,7 @@ function McpToolFields({ i18n: { t }, mcp, initial, disabled }: { i18n: AppI18n;
     <fieldset class="ap-tools-list ap-wide" disabled={disabled} aria-describedby="mcp-tools-hint">
       <legend class="label">{t('MCP tools this agent can call')}</legend>
       <p class="ap-hint" id="mcp-tools-hint">
-        {t('Needs the MCP servers tool. Leave all unchecked to allow every tool the workspace allows.')}
+        {t('Needs the MCP servers tool. The agent can call only the tools you check; with none checked it can’t call any.')}
       </p>
       {mcp.options.map((option) => (
         <label key={option.ref} class="checkbox">
@@ -71,7 +71,7 @@ function McpToolFields({ i18n: { t }, mcp, initial, disabled }: { i18n: AppI18n;
       ))}
       {stale.length > 0 && (
         <p class="ap-hint">
-          {t('{count} chosen tools are no longer allowed in this workspace; saving drops them. With nothing checked the agent can call every allowed tool.', { count: stale.length })}
+          {t('{count} chosen tools are no longer allowed in this workspace; saving drops them. With nothing checked the agent can’t call any MCP tool.', { count: stale.length })}
         </p>
       )}
     </fieldset>
@@ -519,8 +519,8 @@ function AgentDetailView({ i18n, workspace, id }: Ready & { id: string }) {
                 )}
                 {latest?.tools.includes('mcp') && mcp && (
                   <p class="ap-hint">
-                    {mcp.mode === 'all'
-                      ? t('MCP: every tool the workspace allows.')
+                    {mcp.mode === 'none'
+                      ? t('MCP: no tool chosen, so the agent can’t call any.')
                       : t('MCP: {tools}.', { tools: chosenMcp.map((option) => `${option.serverName} · ${option.tool}`).join(', ') || t('none still allowed') })}
                   </p>
                 )}
