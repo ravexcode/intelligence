@@ -223,9 +223,16 @@ export default function BlackHole({ class: className = '' }: { class?: string })
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: 'high-performance' });
+      // A software renderer (SwiftShader, llvmpipe) cannot keep up with the ray march: each
+      // frame blocks the main thread, and the islands next to the hero never hydrate.
+      renderer = new THREE.WebGLRenderer({
+        antialias: false,
+        alpha: false,
+        powerPreference: 'high-performance',
+        failIfMajorPerformanceCaveat: true,
+      });
     } catch {
-      return; // No WebGL: the hero keeps its plain dark background.
+      return; // No WebGL, or only a slow one: the hero keeps its plain dark background.
     }
     renderer.setClearColor(0x010101, 1);
     renderer.domElement.style.cssText = 'width:100%;height:100%;display:block';
@@ -275,6 +282,8 @@ export default function BlackHole({ class: className = '' }: { class?: string })
     let warm = false;
     let frames = 0;
     let elapsed = 0;
+    // Still too slow at the lowest resolution: keep the last frame and stop animating.
+    let stopped = false;
     const loop = (now: number) => {
       frame = requestAnimationFrame(loop);
       const delta = last ? now - last : 16;
@@ -297,6 +306,13 @@ export default function BlackHole({ class: className = '' }: { class?: string })
         if (warm && average > 21 && ratio > MIN_RATIO) {
           ratio = Math.max(MIN_RATIO, ratio * Math.max(0.65, Math.sqrt(17 / average)));
           resize();
+        } else if (warm && average > 60) {
+          stopped = true;
+          cancelAnimationFrame(frame);
+          fade = 1;
+          uniforms.uFade.value = 1;
+          render();
+          return;
         }
         warm = true;
         frames = 0;
@@ -315,7 +331,7 @@ export default function BlackHole({ class: className = '' }: { class?: string })
         uniforms.uFade.value = 1;
         render();
       }
-      if (visible && !motion.matches) frame = requestAnimationFrame(loop);
+      if (visible && !motion.matches && !stopped) frame = requestAnimationFrame(loop);
     };
 
     const ro = new ResizeObserver(resize);
