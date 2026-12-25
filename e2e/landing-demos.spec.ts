@@ -59,7 +59,8 @@ test.describe('landing examples (English)', () => {
     await canvas.getByRole('button', { name: 'Start', exact: true }).focus();
     await page.keyboard.press('Enter');
     await expect(canvas.getByRole('status')).toHaveText('Now choose the step it leads to.');
-    await canvas.getByRole('button', { name: 'AI agent', exact: true }).focus();
+    // After Validate the unreachable step is named "AI agent: has a problem".
+    await canvas.getByRole('button', { name: /^AI agent(: has a problem)?$/ }).focus();
     await page.keyboard.press('Enter');
     await canvas.getByRole('button', { name: 'Validate' }).click();
     await expect(canvas.getByText('Valid graph', { exact: true })).toBeVisible();
@@ -107,8 +108,9 @@ test.describe('landing examples (English)', () => {
     await versions.getByRole('button', { name: 'Start run' }).click();
     await versions.getByRole('button', { name: 'Edit draft' }).click();
     await versions.getByRole('button', { name: 'Publish' }).click();
-    await expect(versions.getByText('Version 4')).toBeVisible();
-    await expect(versions.getByText('Uses version 3')).toBeVisible();
+    // Not substring: "Same as version 4" and "Published version 4." also match.
+    await expect(versions.getByText('Version 4', { exact: true })).toBeVisible();
+    await expect(versions.getByText('Uses version 3', { exact: true })).toBeVisible();
   });
 
   test('resume: a restart repeats only the step in progress', async ({ page }) => {
