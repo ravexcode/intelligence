@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import { PLANS, SEAT_TIERS, planList, seatCount, seatsAiUsd, seatsMinutes, seatsPrice } from '../src/data/plans';
 import { pricingFaqs } from '../src/data/pricing';
-import { aiShare, billingState, fallbackState, freeSeats, safeStripeUrl } from '../src/components/islands/app/billing';
+import { aiShare, billingState, fallbackState, freeSeats, pendingInvoiceUrl, safeStripeUrl } from '../src/components/islands/app/billing';
 import { sandboxLock } from '../src/components/islands/app/coder';
 import { ERROR_TEXT, errorMessage, errorTextMessage, type CoderStatus, type PlatformLlmUsage, type SandboxAllowance } from '../src/lib/api';
 
@@ -161,5 +161,19 @@ describe('model calls on Intelligence keys and taxes', () => {
     expect(errorTextMessage('El workspace agotó el gasto de IA (código: PLATFORM_LLM_QUOTA_EXCEEDED)')).toBe(ERROR_TEXT.PLATFORM_LLM_QUOTA_EXCEEDED);
     expect(errorTextMessage('Las llaves LLM del servidor son solo para asientos de pago (código: LLM_KEY_REQUIRED)')).toBe(ERROR_TEXT.LLM_KEY_REQUIRED);
     expect(errorTextMessage('timeout del proveedor')).toBe('timeout del proveedor');
+  });
+});
+
+// S1 (Security review 2): a pending payment blocks a second checkout; the owner resumes it.
+describe('checkout with a pending payment', () => {
+  const pending = (invoiceUrl: unknown) => ({ status: 409, code: 'BILLING_PAYMENT_PENDING', message: 'x', details: { invoiceUrl } });
+  it('translates BILLING_PAYMENT_PENDING and links only to a Stripe-hosted invoice', () => {
+    expect(ERROR_TEXT.BILLING_PAYMENT_PENDING).toBeTruthy();
+    expect(errorMessage(pending(null))).toBe(ERROR_TEXT.BILLING_PAYMENT_PENDING);
+    expect(pendingInvoiceUrl(pending('https://invoice.stripe.com/i/acct_1/test_x'))).toBe('https://invoice.stripe.com/i/acct_1/test_x');
+    expect(pendingInvoiceUrl(pending('https://evil.example.com/stripe.com'))).toBeNull();
+    expect(pendingInvoiceUrl(pending(42))).toBeNull();
+    expect(pendingInvoiceUrl({ status: 409, code: 'BILLING_SUBSCRIPTION_EXISTS', details: { invoiceUrl: 'https://invoice.stripe.com/i/x' } })).toBeNull();
+    expect(pendingInvoiceUrl(undefined)).toBeNull();
   });
 });

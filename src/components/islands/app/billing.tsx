@@ -37,6 +37,15 @@ export function safeStripeUrl(url: string | null | undefined): string | null {
   }
 }
 
+/** S1: a checkout refused for a pending payment carries the invoice that resumes it. */
+export function pendingInvoiceUrl(error: unknown): string | null {
+  if (!error || typeof error !== 'object') return null;
+  const { code, details } = error as { code?: unknown; details?: unknown };
+  if (code !== 'BILLING_PAYMENT_PENDING' || !details || typeof details !== 'object') return null;
+  const url = (details as { invoiceUrl?: unknown }).invoiceUrl;
+  return typeof url === 'string' ? safeStripeUrl(url) : null;
+}
+
 /** Free seats per plan (bought − assigned). */
 export function freeSeats(seats: SeatCounts, assigned: SeatCounts | null): SeatCounts {
   const free = emptySeats();
@@ -225,6 +234,11 @@ function Checkout({ i18n, workspace }: Ready) {
       </div>
       <p>{t('{seats} seats · {minutes} pool minutes and ${ai} of AI credits per period · ${price} per month, taxes included', { seats: total, minutes: seatsMinutes(seats), ai: seatsAiUsd(seats), price: seatsPrice(seats) })}</p>
       {action.error && <p class="ap-error" role="alert">{action.error}</p>}
+      {pendingInvoiceUrl(action.reason) && (
+        <p>
+          <a href={pendingInvoiceUrl(action.reason)!} target="_blank" rel="noopener noreferrer">{t('Finish the pending payment')}</a>
+        </p>
+      )}
       <button type="button" class="btn btn-accent" disabled={action.busy || total === 0} onClick={go}>
         {t('Continue to Stripe')}
       </button>

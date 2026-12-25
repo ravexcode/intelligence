@@ -254,6 +254,7 @@ export const ERROR_TEXT: Record<string, string> = {
   BILLING_NOT_CONFIGURED: 'Billing isn’t set up on this server yet.',
   BILLING_SUBSCRIPTION_EXISTS: 'This workspace already has a subscription. Change seats here or use the billing portal.',
   BILLING_CHECKOUT_COMPLETED: 'A payment for this workspace already went through. Wait a few seconds for the seats to appear, then reload.',
+  BILLING_PAYMENT_PENDING: 'A payment for this workspace is still pending. Finish it from the invoice, or wait until Stripe resolves it, before you start another checkout.',
   BILLING_NO_CUSTOMER: 'This workspace hasn’t paid for anything yet, so there is no billing portal.',
   BILLING_NO_SUBSCRIPTION: 'This workspace has no active subscription.',
   BILLING_NOT_ACTIVE: 'Fix the pending payment in the billing portal before you change seats.',

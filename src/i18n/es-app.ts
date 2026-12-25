@@ -1436,6 +1436,8 @@ export const appEs: Record<string, string> = {
   "You already run as many sandboxes at once as your seat allows. Wait for one to finish.": "Ya ejecutas tantos sandboxes a la vez como permite tu asiento. Espera a que termine uno.",
   "This workspace already has a subscription. Change seats here or use the billing portal.": "Este workspace ya tiene una suscripción. Cambia los asientos aquí o usa el portal de facturación.",
   "A payment for this workspace already went through. Wait a few seconds for the seats to appear, then reload.": "Ya se completó un pago para este workspace. Espera unos segundos a que aparezcan los asientos y recarga.",
+  "A payment for this workspace is still pending. Finish it from the invoice, or wait until Stripe resolves it, before you start another checkout.": "Hay un pago pendiente para este workspace. Complétalo desde la factura o espera a que Stripe lo resuelva antes de iniciar otro pago.",
+  "Finish the pending payment": "Completar el pago pendiente",
   "This workspace has a second active Stripe subscription, so it may be charged twice. Only the first one counts. Support cancels and refunds the extra one; contact them if it isn’t gone soon.": "Este workspace tiene una segunda suscripción activa en Stripe, así que podría cobrarse dos veces. Solo cuenta la primera. Soporte cancela y reembolsa la sobrante; contáctalo si no desaparece pronto.",
   "This workspace hasn’t paid for anything yet, so there is no billing portal.": "Este workspace aún no ha pagado nada, así que no hay portal de facturación.",
   "This workspace has no active subscription.": "Este workspace no tiene una suscripción activa.",
