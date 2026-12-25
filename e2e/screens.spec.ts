@@ -33,6 +33,7 @@ test.describe('agents', () => {
         model: 'anthropic/claude-sonnet-4-5',
         fallbackModel: null,
         tools: ['github_read'],
+        mcpTools: [],
         maxSteps: 10,
         timeoutMs: 60_000,
         maxCost: null,

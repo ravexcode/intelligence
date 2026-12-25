@@ -11,7 +11,11 @@ test('pricing page renders the plans', async ({ page }) => {
   await page.goto('/product/pricing');
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pricing');
-  await expect(page.getByRole('group', { name: 'Billing period' })).toBeVisible();
+  // Monthly billing only: there is no billing-period switch any more.
+  for (const plan of ['Basic', 'Plus', 'Pro', 'Ultra', 'Max']) {
+    await expect(page.getByRole('heading', { name: plan, exact: true })).toBeVisible();
+  }
+  await expect(page.getByText('Billed monthly · taxes included')).toHaveCount(4);
 });
 
 test('unknown routes render the 404 page', async ({ page }) => {

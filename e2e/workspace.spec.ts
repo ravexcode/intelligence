@@ -331,7 +331,8 @@ for (const role of ['ADMIN', 'MEMBER']) {
     const main = page.getByRole('main');
     await expect(main.getByRole('heading', { level: 1 })).toHaveText('Team settings');
     await expect(main.getByRole('button', { name: 'Sign out' })).toHaveCount(0);
-    const name = main.getByLabel('Name', { exact: true });
+    // Webhooks, channels and MCP servers also have a Name field on this page.
+    const name = main.locator('#team-name');
     if (role === 'MEMBER') {
       await expect(name).toBeDisabled();
       await expect(main.getByText('Only team admins can change this.')).toBeVisible();

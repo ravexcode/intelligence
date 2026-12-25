@@ -247,7 +247,8 @@ test.describe('Database ERD (FE7)', () => {
     await page.goto('/es/dashboard/erd?id=e1');
     await expect(page.getByRole('heading', { name: 'Main database' })).toBeVisible();
     await page.getByText('Post', { exact: true }).click();
-    await expect(page.getByText('Post.authorId → User.id')).toBeVisible();
+    // The relation is listed under both tables; check the one just opened.
+    await expect(page.locator('#table-Post').getByText('Post.authorId → User.id')).toBeVisible();
     await expect(page.getByText('Al borrar: Cascade')).toBeVisible();
     await expect(page.getByText('ADMIN · MEMBER')).toBeVisible();
     await page.getByPlaceholder('Buscar una tabla o columna').fill('author');

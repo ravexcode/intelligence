@@ -211,7 +211,7 @@ test.describe('without JavaScript', () => {
     await expect(run.getByText('Summarize the issue')).toBeVisible();
     await expect(run.getByRole('button', { name: 'Approve' })).toBeDisabled();
     await expect(page.locator('.ld-stream li')).toHaveCount(16);
-    await expect(page.locator('.ld-versions').getByText('Version 3')).toBeVisible();
+    await expect(page.locator('.ld-versions').getByText('Version 3', { exact: true })).toBeVisible();
     await expect(page.locator('.ld-resume').getByText('Resumes here')).toBeVisible();
     await expect(page.locator('.ld-canvas [data-step="agent-1"]')).toHaveCount(1);
   });
