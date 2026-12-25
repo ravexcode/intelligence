@@ -373,7 +373,7 @@ function RunDetail({ i18n, workspace, id }: Ready & { id: string }) {
                 </div>
                 {step?.usage && step.usage.calls > 0 && (
                   <p class="ap-meta">
-                    {t('{calls} model calls, {tokens} tokens', { calls: step.usage.calls, tokens: step.usage.promptTokens + step.usage.completionTokens })}
+                    {t('{calls} model calls, {tokens} tokens', { calls: step.usage.calls, tokens: new Intl.NumberFormat(lang).format(step.usage.promptTokens + step.usage.completionTokens) })}
                   </p>
                 )}
                 {step && step.attempt > 1 && <p class="ap-meta">{t('Attempt {n}', { n: step.attempt })}</p>}
