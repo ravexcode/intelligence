@@ -271,7 +271,7 @@ function NewTask({ i18n, workspace, status }: Ready & { status: CoderStatus | un
         </select>
       </Field>
       <Field t={t} id="cd-model" label={t('Model')} hint={t('The model id your provider uses, for example anthropic/claude-sonnet-4-5.')}>
-        <input id="cd-model" name="model" class="input" required maxLength={100} placeholder="openai/gpt-4o-mini" disabled={disabled} aria-describedby="cd-model-hint" />
+        <input id="cd-model" name="model" class="input" required maxLength={100} placeholder="subq-savant-latest" disabled={disabled} aria-describedby="cd-model-hint" />
       </Field>
       <div class="ap-wide">
         <Field t={t} id="cd-instructions" label={t('Instructions (optional)')}>

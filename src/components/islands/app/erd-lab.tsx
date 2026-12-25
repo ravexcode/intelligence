@@ -508,7 +508,7 @@ export function AssistantSection({ i18n, schema, onSaved }: { i18n: AppI18n; sch
           <textarea id="erd-ask" class="textarea" rows={3} maxLength={5000} required value={message} placeholder={t('Add a createdAt column to every table')} onInput={(event) => setMessage(event.currentTarget.value)} />
         </Field>
         <Field t={t} id="erd-model" label={t('Model')}>
-          <input id="erd-model" class="input" required maxLength={100} value={model} placeholder="openai/gpt-4o-mini" onInput={(event) => setModel(event.currentTarget.value)} />
+          <input id="erd-model" class="input" required maxLength={100} value={model} placeholder="subq-savant-latest" onInput={(event) => setModel(event.currentTarget.value)} />
         </Field>
         {ask.error && <ErrorNote i18n={i18n} error={ask.error} />}
         <div class="ap-save ap-wide">

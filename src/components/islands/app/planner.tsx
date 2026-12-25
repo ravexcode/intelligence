@@ -64,7 +64,7 @@ function NewPlan({ i18n, workspace }: Ready) {
         <input id="pl-title" name="title" class="input" required maxLength={200} disabled={save.busy} />
       </Field>
       <Field t={t} id="pl-model" label={t('Model')} hint={t('The model id your provider uses, for example anthropic/claude-sonnet-4-5.')}>
-        <input id="pl-model" name="model" class="input" required maxLength={100} placeholder="openai/gpt-4o-mini" disabled={save.busy} aria-describedby="pl-model-hint" />
+        <input id="pl-model" name="model" class="input" required maxLength={100} placeholder="subq-savant-latest" disabled={save.busy} aria-describedby="pl-model-hint" />
       </Field>
       <fieldset class="ap-choices ap-wide" disabled={save.busy}>
         <legend class="label">{t('Plan from')}</legend>

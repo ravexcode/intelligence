@@ -1,4 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { PLANS, SEAT_TIERS, planList, seatCount, seatsAiUsd, seatsMinutes, seatsPrice } from '../src/data/plans';
 import { pricingFaqs } from '../src/data/pricing';
 import { aiShare, billingState, fallbackState, freeSeats, pendingInvoiceUrl, safeStripeUrl } from '../src/components/islands/app/billing';
@@ -161,6 +163,15 @@ describe('model calls on Intelligence keys and taxes', () => {
     expect(errorTextMessage('El workspace agotó el gasto de IA (código: PLATFORM_LLM_QUOTA_EXCEEDED)')).toBe(ERROR_TEXT.PLATFORM_LLM_QUOTA_EXCEEDED);
     expect(errorTextMessage('Las llaves LLM del servidor son solo para asientos de pago (código: LLM_KEY_REQUIRED)')).toBe(ERROR_TEXT.LLM_KEY_REQUIRED);
     expect(errorTextMessage('timeout del proveedor')).toBe('timeout del proveedor');
+  });
+
+  // The model fields suggest the model the server key serves (backend PLATFORM_LLM_PRICES).
+  it('model fields suggest subq-savant-latest, not a model the server key cannot serve', () => {
+    for (const file of ['planner.tsx', 'erd-lab.tsx', 'coder.tsx']) {
+      const source = readFileSync(join(process.cwd(), 'src/components/islands/app', file), 'utf8');
+      expect(source).toContain('placeholder="subq-savant-latest"');
+      expect(source).not.toContain('gpt-4o-mini');
+    }
   });
 });
 
