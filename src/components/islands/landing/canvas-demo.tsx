@@ -12,6 +12,7 @@ import {
   disconnectEdge,
   edgeLine,
   moveStep,
+  paletteType,
   removeStep,
   starterCanvas,
   validateSteps,
@@ -70,7 +71,9 @@ export default function LandingCanvas({ lang = 'en' }: Partial<LangProps>) {
 
   useEffect(() => {
     const add = (event: Event) => {
-      const type = (event as CustomEvent<NodeType>).detail;
+      // D1: validate the detail against PALETTE and drop unknown events.
+      const type = paletteType((event as CustomEvent<unknown>).detail);
+      if (!type) return;
       const next = addStep(latest.current, type);
       if (next === latest.current) return setMessage(t('The example canvas holds up to {count} steps.', { count: MAX_STEPS }));
       change(next, t('{name} added to the canvas.', { name: t(NODE_LABELS[type]) }));

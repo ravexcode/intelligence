@@ -221,6 +221,14 @@ export const PALETTE: NodeType[] = ['trigger', 'agent', 'condition', 'http', 'hu
 /** The palette island asks the canvas island to add a step through this window event. */
 export const ADD_STEP_EVENT = 'ld:add-step';
 
+/**
+ * D1: any script on the page can dispatch ADD_STEP_EVENT, so its `detail` is
+ * untrusted. Returns the palette type it names, or null for anything else.
+ */
+export function paletteType(detail: unknown): NodeType | null {
+  return typeof detail === 'string' && (PALETTE as string[]).includes(detail) ? (detail as NodeType) : null;
+}
+
 export type ProblemCode = 'MISSING_TRIGGER' | 'MULTIPLE_TRIGGERS' | 'MISSING_OUTPUT' | 'UNREACHABLE_NODE' | 'CYCLE';
 /** `id` is the step that caused it, or `graph`. */
 export type Problem = { code: ProblemCode; id: string };
@@ -259,7 +267,7 @@ export function moveStep(canvas: CanvasDemo, id: string, point: Point): CanvasDe
 const SLOTS: Point[] = [0, 1].flatMap((row) => [0, 1, 2].map((col) => ({ x: 16 + col * 96, y: 24 + row * 106 })));
 
 export function addStep(canvas: CanvasDemo, type: NodeType): CanvasDemo {
-  if (canvas.steps.length >= MAX_STEPS) return canvas;
+  if (canvas.steps.length >= MAX_STEPS || !paletteType(type)) return canvas;
   const taken = Object.values(canvas.points);
   const overlaps = (a: Point, b: Point) => Math.abs(a.x - b.x) < NODE.width && Math.abs(a.y - b.y) < NODE.height;
   const place = SLOTS.find((slot) => !taken.some((point) => overlaps(slot, point))) ?? { x: 112, y: 83 };

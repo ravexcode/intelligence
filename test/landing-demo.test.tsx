@@ -225,6 +225,11 @@ describe('example canvas', () => {
     expect(addStep(canvas, 'agent')).toBe(canvas);
   });
 
+  it('D1: addStep ignores a type that is not in the palette', () => {
+    const canvas = starterCanvas();
+    for (const type of ['<b>x</b>', '__proto__', 'loop'] as never[]) expect(addStep(canvas, type)).toBe(canvas);
+  });
+
   it('removes a step with the arrows that touch it', () => {
     const canvas = removeStep(connect(starterCanvas(), 'trigger-1', 'agent-1'), 'agent-1');
     expect(ids(canvas.steps)).toEqual(['trigger-1', 'output-1']);
@@ -399,6 +404,26 @@ describe('landing islands', () => {
     expect(node('http-4').getAttribute('transform')).toBe('translate(122 24)');
     key(node('http-4'), 'Delete');
     expect(node('http-4')).toBeNull();
+  });
+
+  // D1 (Security review 2): the event detail is untrusted; only PALETTE types add a step.
+  it('canvas: ignores add-step events whose detail is not a palette type', () => {
+    act(() => render(<LandingCanvas lang="en" />, container));
+    const count = () => container.querySelectorAll('[data-step]').length;
+    const before = count();
+    for (const detail of ['<img src=x onerror=alert(1)>', '__proto__', 'constructor', 'loop', 42, null, { type: 'agent' }]) {
+      act(() => {
+        window.dispatchEvent(new CustomEvent(ADD_STEP_EVENT, { detail }));
+      });
+    }
+    expect(count()).toBe(before);
+    expect(container.innerHTML).not.toContain('onerror');
+    expect(container.textContent).not.toContain('undefined');
+    // A palette type still works.
+    act(() => {
+      window.dispatchEvent(new CustomEvent(ADD_STEP_EVENT, { detail: 'agent' }));
+    });
+    expect(count()).toBe(before + 1);
   });
 
   it('stream: replays missed events after a reconnect', () => {
