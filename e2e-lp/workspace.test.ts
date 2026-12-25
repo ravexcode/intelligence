@@ -1,0 +1,342 @@
+import { test } from 'bun:test';
+import { expect, origin, withPage } from './lib';
+import { API, mockApi } from './mock-api';
+
+test('a visitor signs in and reaches the page they asked for', withPage(async ({ page }) => {
+  await mockApi(page, { signedIn: false });
+  await page.goto('/dashboard/workflows');
+  await expect(page).toHaveURL(/\/auth\/signin\/?\?next=/);
+  // An anonymous visit is not an expired session.
+  await expect(page.getByRole('alert')).toHaveCount(0);
+
+  await page.getByLabel('Email').fill('ana@example.com');
+  await page.getByLabel('Password', { exact: true }).fill('password-1');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+
+  await expect(page).toHaveURL(/\/dashboard\/workflows/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Workflows');
+  await expect(page.getByText('No workflows yet')).toBeVisible();
+}), 30_000);
+
+test('the OAuth callback trades the code and opens the dashboard in Spanish', withPage(async ({ page }) => {
+  const state = await mockApi(page, { signedIn: false });
+  let code: unknown;
+  await page.route(`${API}/auth/session/exchange`, (route) => {
+    code = (route.request().postDataJSON() as { code: string }).code;
+    state.signedIn = true;
+    return route.fulfill({ json: { accessToken: 'token', expiresIn: 900 } });
+  });
+  await page.addInitScript(() => localStorage.setItem('lang', 'es'));
+  await page.goto('/auth/callback#code=one-time');
+
+  await expect(page).toHaveURL(/\/es\/dashboard/);
+  expect(code).toBe('one-time');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Acme');
+}), 30_000);
+
+test('the language switcher changes the page and the document language', withPage(async ({ page }) => {
+  await page.goto('/product/pricing');
+  await page.getByRole('link', { name: 'Español' }).first().click();
+
+  await expect(page).toHaveURL(/\/es\/product\/pricing/);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Precios');
+}), 30_000);
+
+test('the run list follows the cursor past 100 runs', withPage(async ({ page }) => {
+  await mockApi(page);
+  const runs = Array.from({ length: 110 }, (_, index) => ({
+    id: `r${index}`,
+    status: 'SUCCEEDED',
+    cost: '0',
+    createdAt: '2026-12-01T00:00:00Z',
+    startedAt: null,
+    finishedAt: null,
+    workflow: { id: 'f1', name: `Run ${index}`, version: 1 },
+  }));
+  await page.route(`${API}/workspaces/w1/runs?*`, (route) => {
+    const query = new URL(route.request().url()).searchParams;
+    const start = query.has('cursor') ? runs.findIndex((run) => run.id === query.get('cursor')) + 1 : 0;
+    const data = runs.slice(start, start + Number(query.get('limit')));
+    const more = start + data.length < runs.length;
+    return route.fulfill({ json: { data, nextCursor: more ? data.at(-1)?.id : null } });
+  });
+
+  await page.goto('/dashboard/runs');
+  const rows = page.locator('tbody tr');
+  for (const total of [25, 50, 75, 100]) {
+    await expect(rows).toHaveCount(total);
+    await page.getByRole('button', { name: 'Show more' }).click();
+  }
+  await expect(rows).toHaveCount(110);
+  await expect(page.getByRole('link', { name: 'Run 109', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Show more' })).toBeHidden();
+}), 30_000);
+
+test('a new workflow protects edits while saving and before leaving', withPage(async ({ page }) => {
+  await mockApi(page);
+  await page.route(`${API}/workflows/f1`, (route) =>
+    route.fulfill({ json: { id: 'f1', name: 'Triage', description: null, draftScene: null, versions: [] } }),
+  );
+  let finishSave = () => {};
+  const saving = new Promise<void>((resolve) => (finishSave = resolve));
+  await page.route(`${API}/workflows/f1/draft`, async (route) => {
+    await saving;
+    await route.fulfill({ json: { id: 'f1' } });
+  });
+  const warnsOnLeave = () =>
+    page.evaluate(() => !window.dispatchEvent(new Event('beforeunload', { cancelable: true })));
+
+  await page.goto('/dashboard/workflows?id=f1');
+  const prompt = page.getByLabel('Instructions');
+  await expect(prompt).toBeVisible();
+  expect(await warnsOnLeave()).toBe(false);
+
+  await prompt.fill('Summarize the issue');
+  await expect.poll(warnsOnLeave).toBe(true);
+
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  await expect(prompt).toBeDisabled();
+  finishSave();
+  await expect(page.getByText('Draft saved.')).toBeVisible();
+  await expect(prompt).toBeEnabled();
+  expect(await warnsOnLeave()).toBe(false);
+}), 30_000);
+
+test('the built sign-in pages link GitHub to the configured API', async () => {
+  for (const path of ['/auth/signin', '/auth/signup', '/es/auth/signin', '/es/auth/signup']) {
+    const html = await (await fetch(new URL(path, origin))).text();
+    expect(html).toContain('href="https://api.example.com/api/v1/auth/oauth/github"');
+    expect(html).not.toContain('localhost:3000');
+  }
+});
+
+test('an account without a workspace is guided to its first project', withPage(async ({ page }) => {
+  await mockApi(page);
+  const sent: Record<string, unknown>[] = [];
+  let failWorkflow = true;
+  const created = (name: string, body: Record<string, unknown>) => {
+    sent.push({ name, ...body });
+    return { status: 201, json: { id: name, role: 'OWNER', slug: name, ...body } };
+  };
+  const workspaces: Record<string, unknown>[] = [];
+  await page.route(`${API}/workspaces`, (route) => {
+    if (route.request().method() !== 'POST') return route.fulfill({ json: { data: workspaces, nextCursor: null } });
+    const response = created('w2', route.request().postDataJSON());
+    workspaces.push(response.json);
+    return route.fulfill(response);
+  });
+  await page.route(`${API}/workspaces/w2/projects`, (route) =>
+    route.fulfill(created('p1', route.request().postDataJSON())),
+  );
+  await page.route(`${API}/workspaces/w2/workflows`, (route) => {
+    if (!failWorkflow) return route.fulfill(created('f1', route.request().postDataJSON()));
+    failWorkflow = false;
+    return route.fulfill({ status: 500, json: { error: { code: 'INTERNAL' } } });
+  });
+
+  await page.goto('/dashboard');
+  await expect(page).toHaveURL(/\/get-started/);
+  await page.getByRole('button', { name: 'Start a new project' }).click();
+
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByText('Enter a project name.')).toBeVisible();
+  await expect(page.getByLabel('Project name')).toBeFocused();
+  await page.getByLabel('Project name').fill('Apollo');
+  await page.keyboard.press('Enter');
+  await page.getByLabel('Description').fill('Triage issues');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByLabel('Workspace name').fill('Acme');
+  await page.getByLabel('First workflow (optional)').fill('Triage');
+  await page.getByRole('button', { name: 'Review your project' }).click();
+  await expect(page.getByRole('heading', { name: 'Apollo' })).toBeVisible();
+
+  // The workflow request fails once; the retry must not repeat what was created.
+  const launch = page.getByRole('button', { name: 'Launch' });
+  await launch.click();
+  await expect(page.locator('form.gs').getByRole('alert')).toBeVisible();
+  await expect(launch).toBeEnabled();
+  await launch.click();
+  await expect(page).toHaveURL(/\/dashboard\/workflows\/?\?id=f1/);
+  expect(sent).toEqual([
+    { name: 'Acme' },
+    { name: 'Apollo', description: 'Triage issues' },
+    { name: 'Triage', projectId: 'p1' },
+  ]);
+}), 30_000);
+
+test('the dashboard shows the week, model usage and projects', withPage(async ({ page }) => {
+  await mockApi(page);
+  const run = (id: string) => ({ id, status: 'SUCCEEDED', cost: '0', createdAt: new Date().toISOString() });
+  await page.route(`${API}/workspaces/w1/runs?*`, (route) =>
+    route.fulfill({ json: { data: [run('r1'), run('r2')], nextCursor: null } }),
+  );
+  await page.route(`${API}/workspaces/w1/usage`, (route) =>
+    route.fulfill({
+      json: {
+        since: '2026-12-01T00:00:00Z',
+        runs: [],
+        models: [
+          { provider: 'a', model: 'model-a', calls: 3, promptTokens: 1, completionTokens: 1, cost: '1.5' },
+          { provider: 'b', model: 'model-b', calls: 1, promptTokens: 1, completionTokens: 1, cost: '0.5' },
+        ],
+      },
+    }),
+  );
+  await page.route(`${API}/workspaces/w1/projects`, (route) =>
+    route.fulfill({ json: { data: [{ id: 'p1', name: 'Eclipze', description: null }] } }),
+  );
+  await page.route(`${API}/workspaces/w1/workflows`, (route) =>
+    route.fulfill({ json: { data: [{ id: 'f1', projectId: 'p1', name: 'Triage', latestVersion: 1, updatedAt: '2026-12-01T00:00:00Z' }] } }),
+  );
+
+  await page.goto('/dashboard');
+  await expect(page.getByText('+2 vs. last week')).toBeVisible();
+  await expect(page.getByText('2 runs this week')).toBeVisible();
+  await expect(page.getByText('model-a 75%')).toBeVisible();
+  await expect(page.getByText('$2.00 USD')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Eclipze' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Triage' })).toHaveAttribute('href', '/dashboard/workflows?id=f1');
+}), 30_000);
+
+test('workflows are grouped by project and created in the chosen one', withPage(async ({ page }) => {
+  await mockApi(page);
+  await page.route(`${API}/workspaces/w1/projects`, (route) =>
+    route.fulfill({ json: { data: [{ id: 'p1', name: 'Eclipze' }, { id: 'p2', name: 'Apollo' }] } }),
+  );
+  let sent: unknown;
+  await page.route(`${API}/workspaces/w1/workflows`, (route) => {
+    if (route.request().method() === 'POST') {
+      sent = route.request().postDataJSON();
+      return route.fulfill({ status: 201, json: { id: 'f2' } });
+    }
+    return route.fulfill({
+      json: { data: [{ id: 'f1', projectId: 'p2', name: 'Triage', description: null, latestVersion: 2, updatedAt: '2026-12-01T00:00:00Z' }] },
+    });
+  });
+
+  await page.goto('/dashboard/workflows');
+  await expect(page.getByRole('heading', { name: 'Apollo' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Eclipze' })).toBeHidden();
+  await expect(page.getByRole('link', { name: 'Triage' })).toHaveAttribute('href', '/dashboard/workflows?id=f1');
+
+  await page.getByLabel('New workflow name').fill('Report');
+  await page.getByLabel('Project', { exact: true }).selectOption('Apollo');
+  await page.getByRole('button', { name: 'Create workflow' }).click();
+  await expect(page).toHaveURL(/\?id=f2/);
+  expect(sent).toEqual({ name: 'Report', projectId: 'p2' });
+}), 30_000);
+
+test.skip('steps are placed, moved, connected and removed on the canvas (requires SVG coordinate hit testing and a screenshot)', () => {});
+
+test('a viewer can look around the canvas but not change it', withPage(async ({ page }) => {
+  await mockApi(page);
+  await page.route(`${API}/workspaces`, (route) =>
+    route.fulfill({ json: { data: [{ id: 'w1', name: 'Acme', slug: 'acme', role: 'VIEWER' }], nextCursor: null } }),
+  );
+  await page.route(`${API}/workflows/f1`, (route) =>
+    route.fulfill({ json: { id: 'f1', name: 'Triage', description: null, draftScene: null, versions: [] } }),
+  );
+  await page.goto('/dashboard/workflows?id=f1');
+  const canvas = page.getByRole('group', { name: 'Workflow canvas' });
+  const agent = canvas.getByRole('button', { name: 'AI agent', exact: true });
+  await agent.click();
+  await expect(agent).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Delete');
+  await expect(canvas.locator('.node')).toHaveCount(3);
+  await expect(page.getByRole('toolbar', { name: 'Canvas tools' })).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Zoom in' })).toBeVisible();
+}), 30_000);
+
+for (const role of ['ADMIN', 'MEMBER']) {
+  test(`team settings for the ${role} role`, withPage(async ({ page }) => {
+    await mockApi(page);
+    let team = { id: 'w1', name: 'Acme', slug: 'acme', role, description: null as string | null };
+    await page.route(`${API}/workspaces`, (route) => route.fulfill({ json: { data: [team] } }));
+    await page.route(`${API}/workspaces/w1`, (route) => {
+      expect(route.request().method()).toBe('PATCH');
+      team = { ...team, ...route.request().postDataJSON() };
+      return route.fulfill({ json: team });
+    });
+    await page.goto('/dashboard');
+    await page.getByRole('link', { name: 'Settings', exact: true }).click();
+
+    const main = page.getByRole('main');
+    await expect(main.getByRole('heading', { level: 1 })).toHaveText('Team settings');
+    await expect(main.getByRole('button', { name: 'Sign out' })).toHaveCount(0);
+    const name = main.getByLabel('Name', { exact: true });
+    if (role === 'MEMBER') {
+      await expect(name).toBeDisabled();
+      await expect(main.getByText('Only team admins can change this.')).toBeVisible();
+      return;
+    }
+    await name.fill('Support');
+    await main.getByLabel('Description (optional)').fill('Answers customers');
+    await main.getByRole('button', { name: 'Save changes' }).click();
+    await expect(main.getByText('Team saved.')).toBeVisible();
+    await expect(page.getByRole('complementary').locator('summary').first()).toHaveText('Support');
+    expect(team.description).toBe('Answers customers');
+  }), 30_000);
+}
+
+test('a user edits their name, password, language and connectors', withPage(async ({ page }) => {
+  await mockApi(page);
+  let user = { sub: 'u1', email: 'ana@example.com', emailVerified: true, name: null as string | null };
+  await page.route(`${API}/auth/me`, (route) => {
+    if (route.request().method() === 'PATCH') user = { ...user, ...route.request().postDataJSON() };
+    return route.fulfill({ json: { user } });
+  });
+  await page.route(`${API}/auth/change-password`, (route) =>
+    (route.request().postDataJSON() as { currentPassword: string }).currentPassword === 'old-password'
+      ? route.fulfill({ json: { accessToken: 'new-token' } })
+      : route.fulfill({ status: 400, json: { error: { code: 'INVALID_PASSWORD' } } }),
+  );
+  let connection: unknown;
+  await page.route(`${API}/connection-strings`, (route) => {
+    if (route.request().method() !== 'POST') return route.fulfill({ json: { data: [] } });
+    connection = route.request().postDataJSON();
+    return route.fulfill({ status: 201, json: { id: 'c1', name: 'Turso', hint: 'libsql://…' } });
+  });
+
+  await page.goto('/user/settings');
+  await page.locator('#me-name').fill('Ana Ruiz');
+  await page.getByRole('button', { name: 'Save name' }).click();
+  await expect(page.getByText('Name saved.')).toBeVisible();
+  await expect(page.locator('.ap-profile')).toContainText('Ana Ruiz');
+
+  await page.getByLabel('Current password').fill('wrong');
+  await page.getByLabel('New password').fill('new-password');
+  await page.getByRole('button', { name: 'Change password' }).click();
+  await expect(page.getByText('Your current password isn’t right.')).toBeVisible();
+  await page.getByLabel('Current password').fill('old-password');
+  await page.getByRole('button', { name: 'Change password' }).click();
+  await expect(page.getByText('Password changed.')).toBeVisible();
+  // The new token stays in memory: nothing auth-related reaches browser storage.
+  const authKeys = () =>
+    page.evaluate(() =>
+      [...Object.keys(localStorage), ...Object.keys(sessionStorage)].filter((key) => /token|auth|session/i.test(key)),
+    );
+  expect(await authKeys()).toEqual([]);
+
+  for (const name of ['Supabase', 'InsForge', 'Neon', 'Prisma Postgres', 'Turso']) {
+    await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
+  }
+  await page.getByRole('button', { name: 'Turso' }).click();
+  await page.getByLabel('Connection string').fill('libsql://db.turso.io?authToken=x');
+  await page.getByRole('button', { name: 'Save connection' }).click();
+  await expect.poll(() => connection).toEqual({ name: 'Turso', connectionString: 'libsql://db.turso.io?authToken=x' });
+
+  await expect(page.locator('#sessions').getByRole('heading', { name: 'Active sessions' })).toBeVisible();
+  await page.getByRole('link', { name: 'Español' }).click();
+  await expect(page).toHaveURL(/\/es\/user\/settings/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tu configuración');
+}), 30_000);
+
+test('settings stay read-only while the API cannot save them', withPage(async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/user/settings');
+  await expect(page.getByRole('button', { name: 'Save name' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Change password' })).toBeDisabled();
+  await page.goto('/dashboard/settings');
+  await expect(page.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+}), 30_000);
